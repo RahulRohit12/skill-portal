@@ -33,7 +33,7 @@ export const AppShell: React.FC = () => {
   return (
     <div className="min-h-screen bg-[#090b0e] text-slate-100 flex">
       {/* Mobile Top Header */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 h-14 bg-[#0c0e12] border-b border-[#191c24] z-30 px-4 flex items-center justify-between">
+      <div className="no-print lg:hidden fixed top-0 left-0 right-0 h-14 bg-[#0c0e12] border-b border-[#191c24] z-30 px-4 flex items-center justify-between">
         <button
           onClick={() => setSidebarOpen(true)}
           className="p-1.5 text-slate-400 hover:text-white rounded-lg"
@@ -42,44 +42,46 @@ export const AppShell: React.FC = () => {
           <Menu className="w-5 h-5" />
         </button>
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-[#0077b6] via-[#0096c7] to-[#00c2ff] flex items-center justify-center text-white shadow-sm">
+          <div className="w-7 h-7 rounded-lg bg-blue-600 border border-blue-400/30 flex items-center justify-center text-white">
             <GraduationCap className="w-4 h-4 text-white" />
           </div>
-          <span className="font-black text-sm tracking-tight text-white flex items-center">
-            SKILL<span className="text-[#00c2ff]">X</span> ACADEMY
+          <span className="font-semibold text-sm tracking-tight text-slate-100 flex items-center">
+            Skill<span className="text-blue-400 font-bold">X</span><span className="ml-1 text-slate-300 font-medium">Academy</span>
           </span>
         </div>
         <div className="w-6" />
       </div>
 
       {/* Full-Height Left Sidebar */}
-      <Sidebar isOpen={sidebarOpen} onCloseMobile={() => setSidebarOpen(false)} />
+      <div className="no-print">
+        <Sidebar isOpen={sidebarOpen} onCloseMobile={() => setSidebarOpen(false)} />
+      </div>
 
       {/* Main Workspace Frame */}
-      <div className="flex-1 lg:pl-[84px] min-w-0 flex flex-col min-h-screen pt-14 lg:pt-0 overflow-x-hidden">
-        <main className="flex-1 p-3 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto min-w-0">
+      <div className="print-reset-layout flex-1 lg:pl-[84px] min-w-0 flex flex-col min-h-screen pt-14 lg:pt-0 overflow-x-hidden">
+        <main className="print-reset-layout flex-1 p-3 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto min-w-0">
           <ErrorBoundary>
             <Outlet />
           </ErrorBoundary>
         </main>
       </div>
 
-      {/* Floating Blue Chat Widget Button */}
-      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40">
+      {/* Floating TAI Assistant Widget */}
+      <div className="no-print fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40">
         {!chatOpen ? (
           <button
             onClick={() => setChatOpen(true)}
-            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#00b4d8] hover:bg-[#0096c7] text-slate-950 flex items-center justify-center shadow-lg shadow-cyan-500/30 transition-all hover:scale-105"
+            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-blue-600 hover:bg-blue-500 border border-blue-400/30 text-white flex items-center justify-center shadow-lg shadow-black/40 transition-all hover:scale-105"
             title="Ask TAI Assistant"
           >
-            <MessageSquare className="w-5 h-5 fill-slate-950" />
+            <MessageSquare className="w-5 h-5" />
           </button>
         ) : (
           <div className="w-[calc(100vw-2rem)] sm:w-96 rounded-2xl bg-[#12151c] border border-[#1f2430] shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200">
             {/* Chat Header */}
             <div className="px-4 py-3 bg-[#161922] border-b border-[#1f2430] flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-[#00b4d8] text-slate-950 flex items-center justify-center text-xs font-bold">
+                <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs font-bold">
                   <Bot className="w-4 h-4" />
                 </div>
                 <div>

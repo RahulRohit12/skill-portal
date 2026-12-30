@@ -94,8 +94,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
               <GraduationCap className="w-5 h-5 text-white" />
             </div>
             <div className="flex flex-col">
-              <span className="font-extrabold text-base tracking-tight text-white flex items-center">
-                SKILL<span className="text-[#00c2ff]">X</span> ACADEMY
+              <span className="font-semibold text-base tracking-tight text-slate-100 flex items-center">
+                Skill<span className="text-blue-400 font-bold">X</span><span className="ml-1 text-slate-300 font-medium">Academy</span>
               </span>
               <span className="text-[10px] text-slate-400 -mt-0.5 tracking-wider uppercase font-semibold">
                 Learning Today, Leading Tomorrow

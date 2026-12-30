@@ -5,6 +5,7 @@ import {
   BookOpen,
   FileCheck2,
   FileText,
+  ScrollText,
   Building2,
   Briefcase,
   Bookmark,
@@ -108,6 +109,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
       items: [
         { to: '/company-questions', label: 'Company Questions', icon: Building2 },
         { to: '/jobs', label: 'Jobs & Drives', icon: Briefcase },
+        { to: '/resume', label: 'Resume Builder', icon: ScrollText },
         { to: '/attendance', label: 'Attendance', icon: QrCode },
       ]
     },
@@ -253,7 +255,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                 <input
                   type="text"
                   placeholder="Search portal, courses, topics..."
-                  className="w-full bg-[#141722] border border-[#1e2535] focus:border-[#00c2ff] text-slate-100 text-sm pl-10 pr-3 py-2 rounded-xl outline-none transition-all placeholder:text-slate-400 font-medium"
+                  className="w-full bg-[#141722] border border-[#1e2535] focus:border-blue-500 text-slate-100 text-sm pl-10 pr-3 py-2 rounded-xl outline-none transition-all placeholder:text-slate-400 font-medium"
                 />
               </div>
             ) : (
@@ -276,16 +278,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                 <NavLink
                   to="/admin/scanner"
                   onClick={onCloseMobile}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 text-sm font-bold text-[#00c2ff] hover:text-white bg-cyan-950/40 hover:bg-cyan-900/50 border border-cyan-800/40 rounded-xl transition-all text-left shadow-sm animate-in fade-in duration-200"
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium text-blue-300 hover:text-white bg-blue-950/35 hover:bg-blue-900/40 border border-blue-800/40 rounded-xl transition-all text-left animate-in fade-in duration-200"
                 >
-                  <ScanLine className="w-5 h-5 text-[#00c2ff] shrink-0" />
-                  <span className="whitespace-nowrap font-black">Admin Scanner</span>
+                  <ScanLine className="w-5 h-5 text-blue-400 shrink-0" />
+                  <span className="whitespace-nowrap font-semibold">Admin Scanner</span>
                 </NavLink>
               ) : (
                 <div className="flex justify-center">
                   <NavLink
                     to="/admin/scanner"
-                    className="w-12 h-12 rounded-xl bg-cyan-950/40 border border-cyan-800/40 flex items-center justify-center text-[#00c2ff] hover:scale-105 transition-transform"
+                    className="w-12 h-12 rounded-xl bg-blue-950/35 border border-blue-800/40 flex items-center justify-center text-blue-400 hover:bg-blue-900/40 transition-colors"
                     title="Admin Scanner"
                   >
                     <ScanLine className="w-5 h-5" />
@@ -298,16 +300,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                   onCloseMobile();
                   setShowQrModal(true);
                 }}
-                className="w-full flex items-center gap-3 px-3.5 py-2.5 text-sm font-bold text-slate-200 hover:text-white bg-[#141722] hover:bg-[#1c2232] border border-[#1e2535] rounded-xl transition-all text-left animate-in fade-in duration-200 shadow-sm"
+                className="w-full flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium text-slate-200 hover:text-white bg-[#141722] hover:bg-[#1c2232] border border-[#1e2535] rounded-xl transition-all text-left animate-in fade-in duration-200"
               >
-                <QrCode className="w-5 h-5 text-[#00c2ff] shrink-0" />
-                <span className="whitespace-nowrap font-bold">My Attendance QR</span>
+                <QrCode className="w-5 h-5 text-blue-400 shrink-0" />
+                <span className="whitespace-nowrap font-medium">My Attendance QR</span>
               </button>
             ) : (
               <div className="flex justify-center">
                 <button
                   onClick={() => setShowQrModal(true)}
-                  className="w-12 h-12 rounded-xl bg-[#141722] hover:bg-[#1c2232] border border-[#1e2535] flex items-center justify-center text-[#00c2ff] hover:scale-105 transition-transform"
+                  className="w-12 h-12 rounded-xl bg-[#141722] hover:bg-[#1c2232] border border-[#1e2535] flex items-center justify-center text-blue-400 hover:text-blue-300 transition-colors"
                   title="My Attendance QR"
                 >
                   <QrCode className="w-5 h-5" />
@@ -346,7 +348,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                               : 'justify-center w-12 h-12 mx-auto'
                           } rounded-xl text-sm transition-all font-bold group select-none ${
                             isActive
-                              ? 'bg-gradient-to-r from-cyan-500/20 via-sky-500/15 to-blue-600/10 text-white font-black border-2 border-[#00c2ff]/40 shadow-lg shadow-cyan-950/40'
+                              ? 'bg-[#161b28] text-white font-semibold border border-[#2a344d]'
                               : 'text-slate-300 hover:text-white hover:bg-[#141722] border border-transparent hover:border-[#1e2535]'
                           }`
                         }
@@ -356,7 +358,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                           <>
                             <Icon
                               className={`w-5 h-5 shrink-0 transition-colors ${
-                                isActive ? 'text-[#00c2ff]' : 'text-slate-400 group-hover:text-slate-200'
+                                isActive ? 'text-blue-400' : 'text-slate-400 group-hover:text-slate-200'
                               }`}
                             />
                             {isExpanded && (

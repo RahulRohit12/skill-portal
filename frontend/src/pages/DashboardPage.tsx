@@ -15,7 +15,8 @@ import {
   Code2,
   BookOpen,
   QrCode,
-  GraduationCap
+  GraduationCap,
+  ScrollText
 } from 'lucide-react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -157,109 +158,163 @@ export const DashboardPage: React.FC = () => {
     return <LoadingSpinner fullPage message="Loading your student learning dashboard..." />;
   }
 
+  const readinessScore = Math.min(
+    100,
+    Math.max(
+      12,
+      Math.round(
+        studentStats.courseProgress * 0.25 +
+          studentStats.assignmentProgress * 0.35 +
+          studentStats.testProgress * 0.25 +
+          Math.min(15, studentStats.correctSubmissions / 32)
+      )
+    )
+  );
+
   return (
     <div className="space-y-5 sm:space-y-6 max-w-[1440px] mx-auto pb-12">
-      {/* 1. UNIFIED WORKSPACE HEADER & QUICK STATS */}
-      <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-5 sm:p-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          {/* Left: Context Meta & Personalized Greeting */}
-          <div className="space-y-1.5 min-w-0">
-            <div className="flex items-center gap-2 text-[11px] font-medium text-slate-400">
-              <span className="inline-flex items-center gap-1.5 text-slate-300">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                Student Workspace
+      {/* 1. ARCHITECTURAL SAAS WORKSPACE HERO */}
+      <div className="relative rounded-2xl border border-[#222838] bg-gradient-to-br from-[#131a2c] via-[#10131c] to-[#0c0e14] p-5 sm:p-7 overflow-hidden">
+        {/* Subtle engineered dot matrix & directional top hairline */}
+        <div className="absolute inset-0 bg-[radial-gradient(#273047_1px,transparent_1px)] [background-size:20px_20px] opacity-35 pointer-events-none" />
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-500/45 to-transparent pointer-events-none" />
+
+        <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+          {/* Left: Brand Identity, Personalized Greeting & Primary Actions */}
+          <div className="space-y-4 min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#161c2d] border border-[#263047]">
+                <div className="w-5 h-5 rounded-md bg-blue-600 flex items-center justify-center text-white">
+                  <GraduationCap className="w-3.5 h-3.5" />
+                </div>
+                <span className="text-xs font-semibold text-slate-200 tracking-tight">
+                  Skill<span className="text-blue-400">X</span> Academy
+                </span>
+              </div>
+
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#141824] border border-[#22283a] text-[11px] font-medium text-slate-300">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                Batch 2026 · Engineering Track
               </span>
-              <span className="text-slate-600">/</span>
-              <span className="uppercase tracking-wider text-slate-500">Batch 2026</span>
             </div>
 
-            <h1 className="text-xl sm:text-2xl font-semibold text-slate-100 tracking-tight truncate">
-              Welcome back, {user?.fullName || 'Student'}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-400 max-w-xl leading-relaxed">
-              Track your daily coding consistency, upcoming coursework, and placement readiness.
-            </p>
-          </div>
-
-          {/* Right: Key Metric Tiles */}
-          <div className="grid grid-cols-3 sm:flex sm:items-center gap-2.5 shrink-0">
-            <div className="px-3.5 py-2.5 rounded-xl bg-[#161922] border border-[#232836] flex flex-col sm:flex-row items-center sm:items-center gap-2 sm:gap-3 text-center sm:text-left">
-              <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
-                <Flame className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-[11px] text-slate-400 font-medium block leading-tight">Streak</span>
-                <span className="text-sm font-semibold text-slate-100 tabular-nums whitespace-nowrap">
-                  {studentStats.currentStreak} {studentStats.currentStreak === 1 ? 'Day' : 'Days'}
-                </span>
-              </div>
-            </div>
-
-            <div className="px-3.5 py-2.5 rounded-xl bg-[#161922] border border-[#232836] flex flex-col sm:flex-row items-center sm:items-center gap-2 sm:gap-3 text-center sm:text-left">
-              <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
-                <Code2 className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-[11px] text-slate-400 font-medium block leading-tight">Solved</span>
-                <span className="text-sm font-semibold text-slate-100 tabular-nums whitespace-nowrap">
-                  {studentStats.correctSubmissions}
-                </span>
-              </div>
-            </div>
-
-            <Link
-              to="/courses"
-              className="px-3.5 py-2.5 rounded-xl bg-[#161922] hover:bg-[#1c202c] border border-[#232836] hover:border-slate-700 flex flex-col sm:flex-row items-center sm:items-center gap-2 sm:gap-3 text-center sm:text-left transition-colors group"
-            >
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
-                <GraduationCap className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <span className="text-[11px] text-slate-400 font-medium block leading-tight">Learn</span>
-                <span className="text-sm font-semibold text-slate-100 flex items-center justify-center sm:justify-start gap-0.5 whitespace-nowrap">
-                  <span>Courses</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-300 group-hover:translate-x-0.5 transition-all hidden sm:inline" />
-                </span>
-              </div>
-            </Link>
-          </div>
-        </div>
-
-        {/* Integrated Classroom Attendance Quick Bar */}
-        <div className="mt-5 pt-4 border-t border-[#1e222d] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[#161922] border border-[#232836] flex items-center justify-center text-blue-400 shrink-0">
-              <QrCode className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs sm:text-sm font-medium text-slate-200">
-                  Classroom Attendance Pass
-                </span>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] font-medium border border-emerald-500/20">
-                  Active
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 truncate">
-                Scan your student QR pass during classroom check-in.
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight">
+                Welcome back, {user?.fullName || 'Student'}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-400 mt-1.5 max-w-2xl leading-relaxed">
+                Track daily coding streaks, complete interactive lessons and timed assessments, and build an ATS-ready engineering resume for upcoming placement drives.
               </p>
             </div>
+
+            {/* Action Toolbar */}
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <Link
+                to="/courses"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-medium transition-colors"
+              >
+                <BookOpen className="w-4 h-4" />
+                <span>Continue Learning</span>
+              </Link>
+              <Link
+                to="/assignments"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#161b26] hover:bg-[#1d2433] border border-[#262e42] text-slate-200 text-xs sm:text-sm font-medium transition-colors"
+              >
+                <Code2 className="w-4 h-4 text-blue-400" />
+                <span>Practice Coding</span>
+              </Link>
+              <Link
+                to="/resume"
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#161b26] hover:bg-[#1d2433] border border-[#262e42] text-slate-200 text-xs sm:text-sm font-medium transition-colors"
+              >
+                <ScrollText className="w-4 h-4 text-emerald-400" />
+                <span>ATS Resume Builder</span>
+              </Link>
+              <button
+                onClick={() => setShowQrModal(true)}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#161b26] hover:bg-[#1d2433] border border-[#262e42] text-slate-300 hover:text-white text-xs sm:text-sm font-medium transition-colors"
+              >
+                <QrCode className="w-4 h-4 text-slate-400" />
+                <span>Show Attendance QR</span>
+              </button>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
-            <Link
-              to="/attendance"
-              className="px-3 py-1.5 rounded-lg bg-[#161922] hover:bg-[#1c202c] text-slate-300 hover:text-white text-xs font-medium transition-colors border border-[#232836] text-center"
-            >
-              Attendance Log
-            </Link>
-            <button
-              onClick={() => setShowQrModal(true)}
-              className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
-            >
-              <QrCode className="w-3.5 h-3.5" />
-              <span>Show QR Pass</span>
-            </button>
+          {/* Right: Structured Readiness & Activity Card */}
+          <div className="xl:w-[370px] shrink-0 rounded-xl bg-[#0c0f16]/90 border border-[#202636] p-4 sm:p-5 space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400 block">
+                  Placement Readiness
+                </span>
+                <div className="flex items-baseline gap-2 mt-1">
+                  <span className="text-2xl font-semibold text-white tabular-nums">
+                    {readinessScore}%
+                  </span>
+                  <span className="text-xs text-emerald-400 font-medium">
+                    On Track
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Based on courses, coding &amp; tests
+                </p>
+              </div>
+
+              {/* Clean Circular Readiness Ring */}
+              <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
+                <svg className="w-full h-full -rotate-90" viewBox="0 0 44 44">
+                  <circle cx="22" cy="22" r="18" fill="none" stroke="#1b2130" strokeWidth="4" />
+                  <circle
+                    cx="22"
+                    cy="22"
+                    r="18"
+                    fill="none"
+                    stroke="#3b82f6"
+                    strokeWidth="4"
+                    strokeDasharray="113.1"
+                    strokeDashoffset={113.1 - (113.1 * readinessScore) / 100}
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <Award className="w-4 h-4 text-blue-400 absolute" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5 pt-3.5 border-t border-[#1c2130]">
+              <div className="rounded-lg bg-[#121621] border border-[#1d2333] p-2.5">
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                  <Flame className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span>Streak</span>
+                </div>
+                <div className="text-sm font-semibold text-slate-100 tabular-nums mt-1">
+                  {studentStats.currentStreak} {studentStats.currentStreak === 1 ? 'Day' : 'Days'}
+                </div>
+              </div>
+
+              <div className="rounded-lg bg-[#121621] border border-[#1d2333] p-2.5">
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  <span>Solved</span>
+                </div>
+                <div className="text-sm font-semibold text-slate-100 tabular-nums mt-1">
+                  {studentStats.correctSubmissions}
+                </div>
+              </div>
+
+              <Link
+                to="/attendance"
+                className="rounded-lg bg-[#121621] hover:bg-[#171c2b] border border-[#1d2333] p-2.5 transition-colors block"
+              >
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                  <Clock className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                  <span>Check-in</span>
+                </div>
+                <div className="text-xs font-medium text-blue-400 mt-1.5 flex items-center gap-0.5">
+                  <span>Calendar</span>
+                  <ChevronRight className="w-3 h-3" />
+                </div>
+              </Link>
+            </div>
           </div>
         </div>
       </div>

@@ -24,6 +24,7 @@ const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage').then(
 const AdminScannerPage = lazy(() => import('./pages/AdminScannerPage').then(m => ({ default: m.AdminScannerPage })));
 const CompanyQuestionsPage = lazy(() => import('./pages/CompanyQuestionsPage').then(m => ({ default: m.CompanyQuestionsPage })));
 const JobsPage = lazy(() => import('./pages/JobsPage').then(m => ({ default: m.JobsPage })));
+const ResumeBuilderPage = lazy(() => import('./pages/ResumeBuilderPage').then(m => ({ default: m.ResumeBuilderPage })));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage').then(m => ({ default: m.NotificationsPage })));
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode; adminOnly?: boolean }> = ({
@@ -73,6 +74,7 @@ export const App: React.FC = () => {
                 <Route path="assignments/:id" element={<AssignmentDetailPage />} />
                 <Route path="company-questions" element={<CompanyQuestionsPage />} />
                 <Route path="jobs" element={<JobsPage />} />
+                <Route path="resume" element={<ResumeBuilderPage />} />
                 <Route path="coding" element={<CodingWorkspacePage />} />
                 <Route path="tests" element={<TestsPage />} />
                 <Route path="tests/:id/workspace" element={<TestWorkspacePage />} />
