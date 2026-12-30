@@ -25,6 +25,26 @@ import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
 export type ResumeTemplateId = 'latex-serif' | 'tech-sans' | 'executive-compact';
+export type AtsFontId = 'auto' | 'liberation-serif' | 'times' | 'calibri' | 'arial';
+
+const ATS_FONT_STACKS: Record<Exclude<AtsFontId, 'auto'>, { label: string; css: string }> = {
+  'liberation-serif': {
+    label: 'Liberation Serif (Tinos)',
+    css: '"Liberation Serif", "Tinos", "Times New Roman", Times, serif',
+  },
+  times: {
+    label: 'Times New Roman',
+    css: '"Times New Roman", Times, "Tinos", serif',
+  },
+  calibri: {
+    label: 'Calibri (Carlito)',
+    css: 'Calibri, "Carlito", "Segoe UI", Arial, sans-serif',
+  },
+  arial: {
+    label: 'Arial (Arimo)',
+    css: '"Liberation Sans", "Arimo", Arial, Helvetica, sans-serif',
+  },
+};
 
 export interface SkillGroup {
   id: string;
@@ -339,6 +359,7 @@ export const ResumeBuilderPage: React.FC = () => {
     if (saved === 'latex-serif' || saved === 'tech-sans' || saved === 'executive-compact') return saved;
     return 'latex-serif';
   });
+  const [fontChoice, setFontChoice] = useState<AtsFontId>('auto');
   const [profileData, setProfileData] = useState<any | null>(null);
   const [activeTab, setActiveTab] = useState<SectionTab>('header');
   const [copiedPlain, setCopiedPlain] = useState(false);
@@ -717,25 +738,32 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
     { id: 'extras', label: 'Certs & Languages', icon: Award },
   ];
 
+  const resolvedFontCss = useMemo(() => {
+    if (fontChoice !== 'auto') return ATS_FONT_STACKS[fontChoice].css;
+    if (templateId === 'latex-serif') return ATS_FONT_STACKS['liberation-serif'].css;
+    if (templateId === 'tech-sans') return ATS_FONT_STACKS.calibri.css;
+    return ATS_FONT_STACKS.arial.css;
+  }, [fontChoice, templateId]);
+
   const contactRow1 = [resume.location, resume.phone].filter((v) => v.trim());
   const contactRow2 = [resume.linkedin, resume.github, resume.portfolio].filter((v) => v.trim());
 
   // Render A4 Resume Sheet for all 3 100%-ATS templates
   const renderAtsSheet = () => {
-    // 1. EXACT CLASSIC LATEX SERIF (matching shared .tex verbatim)
+    // 1. EXACT CLASSIC LATEX SERIF (matching shared Liberation Serif PDF verbatim)
     if (templateId === 'latex-serif') {
       return (
         <div
           id="ats-resume-sheet"
-          style={{ fontFamily: '"Liberation Serif", Georgia, "Times New Roman", Times, serif' }}
-          className="mx-auto w-full max-w-[794px] min-h-[1123px] bg-white text-[#000000] px-11 py-8 rounded-lg shadow-2xl border border-slate-200"
+          style={{ fontFamily: resolvedFontCss }}
+          className="mx-auto w-full max-w-[794px] min-h-[1123px] bg-white text-[#000000] px-[48px] py-[34px] rounded-lg shadow-2xl border border-slate-200"
         >
           {/* Centered LaTeX Title + Links */}
           <div className="text-center mb-2">
-            <h1 className="text-[21px] font-bold uppercase tracking-[0.02em] text-black leading-tight mb-[3px]">
+            <h1 className="text-[23px] font-bold uppercase tracking-[0.015em] text-black leading-tight mb-[3px]">
               {resume.fullName || 'YOUR NAME'}
             </h1>
-            <p className="text-[12.5px] text-black leading-snug">
+            <p className="text-[13px] text-black leading-[1.3]">
               {contactRow1.join(' | ')}
               {contactRow1.length > 0 && resume.email.trim() ? ' | ' : ''}
               {resume.email.trim() && (
@@ -745,7 +773,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
               )}
             </p>
             {contactRow2.length > 0 && (
-              <p className="text-[12.5px] text-black leading-snug">
+              <p className="text-[13px] text-black leading-[1.3]">
                 {contactRow2.map((link, i) => (
                   <React.Fragment key={link + i}>
                     {i > 0 && ' | '}
@@ -765,21 +793,21 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
 
           {/* PROFESSIONAL SUMMARY */}
           {resume.summary.trim() && (
-            <section className="mt-2.5 mb-2">
-              <h2 className="text-[13px] font-bold uppercase text-black border-b-[0.75px] border-black pb-[1.5px] mb-1">
+            <section className="mt-[7px] mb-[6px]">
+              <h2 className="text-[13.5px] font-bold uppercase text-black border-b border-black pb-[1px] mb-[4px]">
                 PROFESSIONAL SUMMARY
               </h2>
-              <p className="text-[12.5px] leading-[1.28] text-black">{resume.summary}</p>
+              <p className="text-[13px] leading-[1.27] text-black">{resume.summary}</p>
             </section>
           )}
 
           {/* TECHNICAL SKILLS (leftmargin=0pt, label={}) */}
           {resume.skills.some((s) => s.category.trim() || s.items.trim()) && (
-            <section className="mt-2 mb-2">
-              <h2 className="text-[13px] font-bold uppercase text-black border-b-[0.75px] border-black pb-[1.5px] mb-1">
+            <section className="mt-[7px] mb-[6px]">
+              <h2 className="text-[13.5px] font-bold uppercase text-black border-b border-black pb-[1px] mb-[4px]">
                 TECHNICAL SKILLS
               </h2>
-              <div className="space-y-[1.5px] text-[12.5px] leading-[1.28] text-black">
+              <div className="space-y-[1px] text-[13px] leading-[1.27] text-black">
                 {resume.skills
                   .filter((s) => s.category.trim() || s.items.trim())
                   .map((s) => (
@@ -793,22 +821,22 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
 
           {/* EXPERIENCE (\entry{Role}{Company}{Date}) */}
           {resume.experiences.length > 0 && (
-            <section className="mt-2 mb-2">
-              <h2 className="text-[13px] font-bold uppercase text-black border-b-[0.75px] border-black pb-[1.5px] mb-1">
+            <section className="mt-[7px] mb-[6px]">
+              <h2 className="text-[13.5px] font-bold uppercase text-black border-b border-black pb-[1px] mb-[4px]">
                 EXPERIENCE
               </h2>
-              <div className="space-y-2">
+              <div className="space-y-[6px]">
                 {resume.experiences.map((ex) => (
                   <div key={ex.id}>
-                    <div className="flex items-baseline justify-between gap-4">
-                      <span className="text-[12.8px] font-bold text-black">{ex.role}</span>
-                      <span className="text-[12.5px] text-black tabular-nums shrink-0">{ex.dateRange}</span>
+                    <div className="flex items-baseline justify-between gap-4 leading-[1.25]">
+                      <span className="text-[13px] font-bold text-black">{ex.role}</span>
+                      <span className="text-[13px] text-black tabular-nums shrink-0">{ex.dateRange}</span>
                     </div>
                     {ex.company.trim() && (
-                      <div className="text-[12.5px] italic text-black mb-[2px]">{ex.company}</div>
+                      <div className="text-[13px] italic text-black leading-[1.25] mb-[2px]">{ex.company}</div>
                     )}
                     {ex.bullets.some((b) => b.trim()) && (
-                      <ul className="list-disc pl-5 space-y-[1px] text-[12.3px] leading-[1.28] text-black">
+                      <ul className="list-disc pl-[18px] space-y-[1px] text-[13px] leading-[1.27] text-black">
                         {ex.bullets
                           .filter((b) => b.trim())
                           .map((b, i) => (
@@ -824,22 +852,22 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
 
           {/* PROJECTS (\entry{Project}{Tech Stack}{Date}) */}
           {resume.projects.length > 0 && (
-            <section className="mt-2 mb-2">
-              <h2 className="text-[13px] font-bold uppercase text-black border-b-[0.75px] border-black pb-[1.5px] mb-1">
+            <section className="mt-[7px] mb-[6px]">
+              <h2 className="text-[13.5px] font-bold uppercase text-black border-b border-black pb-[1px] mb-[4px]">
                 PROJECTS
               </h2>
-              <div className="space-y-2">
+              <div className="space-y-[6px]">
                 {resume.projects.map((pr) => (
                   <div key={pr.id}>
-                    <div className="flex items-baseline justify-between gap-4">
-                      <span className="text-[12.8px] font-bold text-black">{pr.title}</span>
-                      <span className="text-[12.5px] text-black tabular-nums shrink-0">{pr.date}</span>
+                    <div className="flex items-baseline justify-between gap-4 leading-[1.25]">
+                      <span className="text-[13px] font-bold text-black">{pr.title}</span>
+                      <span className="text-[13px] text-black tabular-nums shrink-0">{pr.date}</span>
                     </div>
                     {pr.techStack.trim() && (
-                      <div className="text-[12.5px] italic text-black mb-[2px]">{pr.techStack}</div>
+                      <div className="text-[13px] italic text-black leading-[1.25] mb-[2px]">{pr.techStack}</div>
                     )}
                     {pr.bullets.some((b) => b.trim()) && (
-                      <ul className="list-disc pl-5 space-y-[1px] text-[12.3px] leading-[1.28] text-black">
+                      <ul className="list-disc pl-[18px] space-y-[1px] text-[13px] leading-[1.27] text-black">
                         {pr.bullets
                           .filter((b) => b.trim())
                           .map((b, i) => (
@@ -855,21 +883,21 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
 
           {/* EDUCATION (\entry{Degree | Score}{College}{Years}) */}
           {resume.educations.length > 0 && (
-            <section className="mt-2 mb-2">
-              <h2 className="text-[13px] font-bold uppercase text-black border-b-[0.75px] border-black pb-[1.5px] mb-1">
+            <section className="mt-[7px] mb-[6px]">
+              <h2 className="text-[13.5px] font-bold uppercase text-black border-b border-black pb-[1px] mb-[4px]">
                 EDUCATION
               </h2>
-              <div className="space-y-1.5">
+              <div className="space-y-[4px]">
                 {resume.educations.map((ed) => (
                   <div key={ed.id}>
-                    <div className="flex items-baseline justify-between gap-4">
-                      <span className="text-[12.8px] font-bold text-black">
+                    <div className="flex items-baseline justify-between gap-4 leading-[1.25]">
+                      <span className="text-[13px] font-bold text-black">
                         {ed.degree}
                         {ed.score.trim() ? ` | ${ed.score}` : ''}
                       </span>
-                      <span className="text-[12.5px] text-black tabular-nums shrink-0">{ed.years}</span>
+                      <span className="text-[13px] text-black tabular-nums shrink-0">{ed.years}</span>
                     </div>
-                    <div className="text-[12.5px] italic text-black">{ed.institution}</div>
+                    <div className="text-[13px] italic text-black leading-[1.25]">{ed.institution}</div>
                   </div>
                 ))}
               </div>
@@ -878,11 +906,11 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
 
           {/* CERTIFICATIONS */}
           {resume.certifications.some((c) => c.trim()) && (
-            <section className="mt-2 mb-2">
-              <h2 className="text-[13px] font-bold uppercase text-black border-b-[0.75px] border-black pb-[1.5px] mb-1">
+            <section className="mt-[7px] mb-[6px]">
+              <h2 className="text-[13.5px] font-bold uppercase text-black border-b border-black pb-[1px] mb-[4px]">
                 CERTIFICATIONS
               </h2>
-              <p className="text-[12.5px] leading-[1.28] text-black">
+              <p className="text-[13px] leading-[1.27] text-black">
                 {resume.certifications.filter((c) => c.trim()).join(' | ')}
               </p>
             </section>
@@ -890,11 +918,11 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
 
           {/* LANGUAGES */}
           {resume.languages.trim() && (
-            <section className="mt-2">
-              <h2 className="text-[13px] font-bold uppercase text-black border-b-[0.75px] border-black pb-[1.5px] mb-1">
+            <section className="mt-[7px]">
+              <h2 className="text-[13.5px] font-bold uppercase text-black border-b border-black pb-[1px] mb-[4px]">
                 LANGUAGES
               </h2>
-              <p className="text-[12.5px] leading-[1.28] text-black">{resume.languages}</p>
+              <p className="text-[13px] leading-[1.27] text-black">{resume.languages}</p>
             </section>
           )}
         </div>
@@ -906,7 +934,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
       return (
         <div
           id="ats-resume-sheet"
-          style={{ fontFamily: 'Calibri, "Segoe UI", Arial, Helvetica, sans-serif' }}
+          style={{ fontFamily: resolvedFontCss }}
           className="mx-auto w-full max-w-[794px] min-h-[1123px] bg-white text-[#111827] px-10 py-8 rounded-lg shadow-2xl border border-slate-200"
         >
           <div className="text-center mb-3">
@@ -1067,7 +1095,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
     return (
       <div
         id="ats-resume-sheet"
-        style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
+        style={{ fontFamily: resolvedFontCss }}
         className="mx-auto w-full max-w-[794px] min-h-[1123px] bg-white text-[#111111] px-9 py-7 rounded-lg shadow-2xl border border-slate-200"
       >
         <div className="border-b-2 border-[#111111] pb-2 mb-2.5">
@@ -1936,9 +1964,20 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
             <span className="text-xs font-medium text-slate-400">
               Live A4 Print Preview · {TEMPLATE_OPTIONS.find((t) => t.id === templateId)?.name}
             </span>
-            <span className="text-[11px] text-slate-500">
-              Tip: Select &ldquo;A4&rdquo;, &ldquo;Save as PDF&rdquo;, and uncheck &ldquo;Headers and footers&rdquo; when printing
-            </span>
+            <div className="flex items-center gap-2">
+              <label className="text-[11px] text-slate-400">ATS Font:</label>
+              <select
+                value={fontChoice}
+                onChange={(e) => setFontChoice(e.target.value as AtsFontId)}
+                className="px-2.5 py-1 rounded-lg bg-[#111318] border border-[#232836] text-[11px] font-medium text-slate-200 outline-none focus:border-blue-500"
+              >
+                <option value="auto">Auto (Template Standard)</option>
+                <option value="liberation-serif">Liberation Serif / Tinos (Exact PDF)</option>
+                <option value="times">Times New Roman</option>
+                <option value="calibri">Calibri / Carlito</option>
+                <option value="arial">Arial / Arimo</option>
+              </select>
+            </div>
           </div>
 
           <div className="overflow-x-auto pb-4 print-reset-layout">
