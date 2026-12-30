@@ -712,11 +712,16 @@ export const AssignmentDetailPage: React.FC = () => {
             <div className="space-y-2.5">
               {currentQuestions.map((q) => {
                 const isSolved = q.solved;
+                const isMcqQuestion =
+                  (q.options && q.options.length > 0) ||
+                  q.questionType?.startsWith('MCQ') ||
+                  q.questionType?.endsWith('CHOICE');
                 const isWebQuestion =
-                  (isWebLabAssignment && !/Scanner|System\.in|import java/i.test(q.starterCodeJava || '')) ||
-                  (q.id >= 701 && q.id <= 799) ||
-                  Boolean(q.starterCodeCss) ||
-                  /^(tags:|mincount:|contains:|css:)/i.test((q.testCases?.[0]?.inputData || '').trim());
+                  !isMcqQuestion &&
+                  ((isWebLabAssignment && !/Scanner|System\.in|import java/i.test(q.starterCodeJava || '')) ||
+                    (q.id >= 701 && q.id <= 799) ||
+                    Boolean(q.starterCodeCss) ||
+                    /^(tags:|mincount:|contains:|css:)/i.test((q.testCases?.[0]?.inputData || '').trim()));
                 const difficultyColor =
                   q.difficulty === 'EASY'
                     ? 'bg-emerald-950/60 text-emerald-400 border-emerald-800/40'
@@ -755,15 +760,21 @@ export const AssignmentDetailPage: React.FC = () => {
 
                         <div className="flex flex-wrap items-center gap-2 mt-1">
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-950/60 text-[#38bdf8] border border-sky-800/40 flex items-center gap-1">
-                            •) {isWebQuestion ? 'HTML / CSS LAB' : 'CODING'}
+                            •) {isMcqQuestion ? 'MCQ QUIZ' : isWebQuestion ? 'HTML / CSS LAB' : 'CODING'}
                           </span>
                           <span className="text-[11px] text-slate-400 flex items-center gap-1">
                             <Code2 className="w-3 h-3 text-[#00c2ff]" />{' '}
-                            {isWebQuestion ? 'Live Browser Preview' : isPythonMode ? 'Python 3' : 'OpenJDK 21'}
+                            {isMcqQuestion
+                              ? 'Interactive Quiz'
+                              : isWebQuestion
+                              ? 'Live Browser Preview'
+                              : isPythonMode
+                              ? 'Python 3'
+                              : 'OpenJDK 21'}
                           </span>
                           <span className="text-[11px] text-slate-400 flex items-center gap-1">
-                            <Sparkles className="w-3 h-3 text-amber-400" /> {q.testCases?.length || 1}{' '}
-                            {isWebQuestion ? 'checks' : 'test cases'}
+                            <Sparkles className="w-3 h-3 text-amber-400" />{' '}
+                            {isMcqQuestion ? `${q.options?.length || 4} options` : `${q.testCases?.length || 1} ${isWebQuestion ? 'checks' : 'test cases'}`}
                           </span>
                         </div>
                       </div>

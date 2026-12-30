@@ -5,6 +5,17 @@ import {
   EXTRA_SUBTOPICS,
   FULL_PROGRAMMING_AND_PYTHON_QUESTIONS,
 } from '../data/programmingCurriculumData';
+import {
+  DOMAIN_TOPICS,
+  DOMAIN_SUBTOPICS,
+  DOMAIN_QUESTIONS,
+} from '../data/domainAssignmentsData';
+
+export interface McqOption {
+  label: string;
+  text: string;
+  isCorrect: boolean;
+}
 
 export interface TestCase {
   id: number;
@@ -18,10 +29,11 @@ export interface AssignmentQuestion {
   id: number;
   subTopicId: number;
   title: string;
-  questionType: 'CODING' | 'SINGLE_CHOICE' | 'MULTI_CHOICE';
+  questionType: 'CODING' | 'MCQ_SINGLE' | 'MCQ_MULTI' | 'SINGLE_CHOICE' | 'MULTI_CHOICE';
   difficulty: 'EASY' | 'MEDIUM' | 'HARD';
   marks: number;
   description: string;
+  explanation?: string;
   inputFormat: string;
   outputFormat: string;
   constraints: string;
@@ -29,6 +41,7 @@ export interface AssignmentQuestion {
   starterCodePython?: string;
   starterCodeCss?: string;
   tags?: string;
+  options?: McqOption[];
   testCases: TestCase[];
   solved: boolean;
   bookmarked: boolean;
@@ -57,7 +70,7 @@ export interface SubTopic {
   status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
 }
 
-const STORAGE_KEY = 'sp_assignment_hierarchy_v8';
+const STORAGE_KEY = 'sp_assignment_hierarchy_v9';
 const SOLVED_KEY = 'sp_solved_questions_v3';
 
 // Default Topics for "Programming" (Assignment 3) and Assignment 1
@@ -87,36 +100,6 @@ export const DEFAULT_TOPICS: Topic[] = [
   {
     id: 4,
     assignmentId: 3,
-    title: 'Array',
-    description: 'Linear arrays, subarrays, multidimensional arrays, two pointers',
-    orderIndex: 4,
-  },
-
-  // For Assignment 1
-  {
-    id: 11,
-    assignmentId: 1,
-    title: 'Data Types',
-    description: 'Primitive types, Scanner input, type casting, arithmetic operators',
-    orderIndex: 1,
-  },
-  {
-    id: 12,
-    assignmentId: 1,
-    title: 'If Else & Conditionals',
-    description: 'Branching decisions, logical conditions, comparison operators',
-    orderIndex: 2,
-  },
-  {
-    id: 13,
-    assignmentId: 1,
-    title: 'Loops & Iterations',
-    description: 'For loops, while loops, accumulator logic, nested iteration patterns',
-    orderIndex: 3,
-  },
-  {
-    id: 14,
-    assignmentId: 1,
     title: 'Array',
     description: 'Linear arrays, subarrays, multidimensional arrays, two pointers',
     orderIndex: 4,
@@ -167,7 +150,8 @@ export const DEFAULT_TOPICS: Topic[] = [
     description: 'Multi-column CSS Grid dashboards and hover transition effects',
     orderIndex: 3,
   },
-  ...EXTRA_TOPICS,
+  ...EXTRA_TOPICS.filter((t) => t.assignmentId !== 1),
+  ...DOMAIN_TOPICS,
 ];
 
 // Default Sub-topics grouped under Topics
@@ -247,92 +231,6 @@ export const DEFAULT_SUBTOPICS: SubTopic[] = [
     id: 6,
     topicId: 4,
     assignmentId: 3,
-    sectionNumber: 6,
-    title: 'Multiple Array (2D Matrix)',
-    description: 'Multi-dimensional arrays, rows, columns, and matrix traversal',
-    questionCount: 1,
-    solvedCount: 0,
-    totalMarks: 10,
-    marksObtained: 0,
-    locked: false,
-    status: 'NOT_STARTED',
-  },
-
-  // Under Assignment 1
-  {
-    id: 11,
-    topicId: 11,
-    assignmentId: 1,
-    sectionNumber: 1,
-    title: 'Primitive Types & Scanner',
-    description: 'Variables, inputs, scanner reading, arithmetic expressions',
-    questionCount: 6,
-    solvedCount: 6,
-    totalMarks: 60,
-    marksObtained: 60,
-    locked: false,
-    status: 'COMPLETED',
-  },
-  {
-    id: 12,
-    topicId: 12,
-    assignmentId: 1,
-    sectionNumber: 2,
-    title: 'Conditionals & Branching',
-    description: 'If-else statements, relational operators, ternary logic',
-    questionCount: 3,
-    solvedCount: 1,
-    totalMarks: 30,
-    marksObtained: 10,
-    locked: false,
-    status: 'IN_PROGRESS',
-  },
-  {
-    id: 13,
-    topicId: 13,
-    assignmentId: 1,
-    sectionNumber: 3,
-    title: 'Loops & Iterations',
-    description: 'For loops, while loops, accumulator patterns',
-    questionCount: 3,
-    solvedCount: 0,
-    totalMarks: 30,
-    marksObtained: 0,
-    locked: false,
-    status: 'NOT_STARTED',
-  },
-  {
-    id: 14,
-    topicId: 14,
-    assignmentId: 1,
-    sectionNumber: 4,
-    title: 'Array Traversal',
-    description: '1D array manipulation, element searching, extrema finding',
-    questionCount: 3,
-    solvedCount: 0,
-    totalMarks: 30,
-    marksObtained: 0,
-    locked: false,
-    status: 'NOT_STARTED',
-  },
-  {
-    id: 15,
-    topicId: 14,
-    assignmentId: 1,
-    sectionNumber: 5,
-    title: 'Sub-array',
-    description: 'Sub-array slices, sliding windows, subarray sums',
-    questionCount: 1,
-    solvedCount: 0,
-    totalMarks: 10,
-    marksObtained: 0,
-    locked: false,
-    status: 'NOT_STARTED',
-  },
-  {
-    id: 16,
-    topicId: 14,
-    assignmentId: 1,
     sectionNumber: 6,
     title: 'Multiple Array (2D Matrix)',
     description: 'Multi-dimensional arrays, rows, columns, and matrix traversal',
@@ -432,6 +330,7 @@ export const DEFAULT_SUBTOPICS: SubTopic[] = [
     status: 'NOT_STARTED',
   },
   ...EXTRA_SUBTOPICS,
+  ...DOMAIN_SUBTOPICS,
 ];
 
 // Built-in Questions with Realistic Problem Statements & Real Test Cases
@@ -965,6 +864,7 @@ a { display: inline-block; margin-top: 8px; padding: 8px 16px; background: #0284
     solved: false,
     bookmarked: false,
   },
+  ...DOMAIN_QUESTIONS,
 ];
 
 class AssignmentStore {
@@ -987,6 +887,7 @@ class AssignmentStore {
         this.questions = parsed.questions || DEFAULT_QUESTIONS;
       } else {
         const oldStored =
+          localStorage.getItem('sp_assignment_hierarchy_v8') ||
           localStorage.getItem('sp_assignment_hierarchy_v7') ||
           localStorage.getItem('sp_assignment_hierarchy_v6') ||
           localStorage.getItem('sp_assignment_hierarchy_v5') ||
@@ -1341,6 +1242,15 @@ class Solution {
                 { id: 1, inputData: '1', expectedOutput: '1' }
               ];
 
+          const formattedOptions: McqOption[] | undefined =
+            Array.isArray(q.options) && q.options.length > 0
+              ? q.options.map((o: any) => ({
+                  label: o.label || o.optionLabel || 'A',
+                  text: o.text || o.optionText || '',
+                  isCorrect: Boolean(o.correct ?? o.isCorrect),
+                }))
+              : undefined;
+
           if (!existingQ) {
             this.questions.push({
               id: q.id,
@@ -1350,12 +1260,14 @@ class Solution {
               difficulty: q.difficulty || 'EASY',
               marks: q.marks || 10,
               description: q.description || q.title,
+              explanation: q.explanation || '',
               inputFormat: q.inputFormat || 'Standard input',
               outputFormat: q.outputFormat || 'Standard output',
               constraints: q.constraints || '1 <= n <= 10^5',
               starterCodeJava: q.starterCodeJava || `import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n        // Write solution here\n    }\n}`,
               starterCodePython: q.starterCodePython || `import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == "__main__":\n    solve()`,
               starterCodeCss: q.starterCodeJs || '',
+              options: formattedOptions,
               testCases: formattedTestCases,
               solved: q.status === 'SOLVED',
               bookmarked: !!q.bookmarked,
@@ -1364,15 +1276,18 @@ class Solution {
             existingQ.id = q.id;
             existingQ.subTopicId = subTopic!.id;
             if (q.title) existingQ.title = q.title;
+            if (q.questionType) existingQ.questionType = q.questionType;
             if (q.difficulty) existingQ.difficulty = q.difficulty;
             if (q.marks) existingQ.marks = q.marks;
             if (q.description) existingQ.description = q.description;
+            if (q.explanation) existingQ.explanation = q.explanation;
             if (q.inputFormat) existingQ.inputFormat = q.inputFormat;
             if (q.outputFormat) existingQ.outputFormat = q.outputFormat;
             if (q.constraints) existingQ.constraints = q.constraints;
             if (q.starterCodeJava) existingQ.starterCodeJava = q.starterCodeJava;
             if (q.starterCodePython) existingQ.starterCodePython = q.starterCodePython;
             if (q.starterCodeJs !== undefined) existingQ.starterCodeCss = q.starterCodeJs;
+            if (formattedOptions) existingQ.options = formattedOptions;
             if (rawTestCases) existingQ.testCases = formattedTestCases;
             if (q.status === 'SOLVED') existingQ.solved = true;
           }

@@ -353,7 +353,7 @@ public class AssignmentRepository {
             return s;
         }, assignmentId);
 
-        if (sections.isEmpty() && (assignmentId == 3L || assignmentId == 1L)) {
+        if (sections.isEmpty() && assignmentId == 3L) {
             seedDefaultSectionsIfMissing(assignmentId);
             sections = jdbcTemplate.query(sql, (rs, rowNum) -> {
                 AssignmentDto.SectionSummary s = new AssignmentDto.SectionSummary();
@@ -376,7 +376,7 @@ public class AssignmentRepository {
         String qSql;
         Object[] qParams;
         if (userId != null) {
-            qSql = "SELECT aq.section_id, q.id, q.title, q.description, q.question_type, q.difficulty, q.marks, " +
+            qSql = "SELECT aq.section_id, q.id, q.title, q.description, q.explanation, q.question_type, q.difficulty, q.marks, " +
                    "cp.id AS coding_problem_id, cp.problem_statement, cp.input_format, cp.output_format, cp.constraints, cp.starter_code_java, cp.starter_code_python, cp.starter_code_js, " +
                    "qa.status AS attempt_status, qa.marks_obtained, " +
                    "(CASE WHEN bm.id IS NOT NULL THEN 1 ELSE 0 END) AS is_bm " +
@@ -399,7 +399,7 @@ public class AssignmentRepository {
                    "ORDER BY s.section_number ASC, aq.order_index ASC";
             qParams = new Object[]{userId, userId, assignmentId};
         } else {
-            qSql = "SELECT aq.section_id, q.id, q.title, q.description, q.question_type, q.difficulty, q.marks, " +
+            qSql = "SELECT aq.section_id, q.id, q.title, q.description, q.explanation, q.question_type, q.difficulty, q.marks, " +
                    "cp.id AS coding_problem_id, cp.problem_statement, cp.input_format, cp.output_format, cp.constraints, cp.starter_code_java, cp.starter_code_python, cp.starter_code_js, " +
                    "'NOT_ATTEMPTED' AS attempt_status, 0 AS marks_obtained, 0 AS is_bm " +
                    "FROM assignment_questions aq " +
@@ -431,10 +431,30 @@ public class AssignmentRepository {
             }, assignmentId);
         } catch (Exception ignored) {}
 
+        // Batch load MCQ options for quiz questions in this assignment
+        String optSql = "SELECT qo.question_id, qo.option_label, qo.option_text, qo.is_correct " +
+                        "FROM question_options qo " +
+                        "JOIN assignment_questions aq ON aq.question_id = qo.question_id " +
+                        "JOIN assignment_sections s ON aq.section_id = s.id " +
+                        "WHERE s.assignment_id = ? " +
+                        "ORDER BY qo.question_id ASC, qo.order_index ASC";
+        Map<Long, List<AssignmentDto.QuestionOptionDto>> optionsByQId = new HashMap<>();
+        try {
+            jdbcTemplate.query(optSql, rs -> {
+                Long qId = rs.getLong("question_id");
+                AssignmentDto.QuestionOptionDto opt = new AssignmentDto.QuestionOptionDto();
+                opt.setLabel(rs.getString("option_label"));
+                opt.setText(rs.getString("option_text"));
+                opt.setCorrect(rs.getBoolean("is_correct"));
+                optionsByQId.computeIfAbsent(qId, k -> new ArrayList<>()).add(opt);
+            }, assignmentId);
+        } catch (Exception ignored) {}
+
         Map<Long, List<AssignmentDto.QuestionSummary>> questionsBySectionId = new HashMap<>();
         jdbcTemplate.query(qSql, rs -> {
             AssignmentDto.QuestionSummary q = new AssignmentDto.QuestionSummary();
-            q.setId(rs.getLong("id"));
+            long qId = rs.getLong("id");
+            q.setId(qId);
             q.setTitle(rs.getString("title"));
             q.setQuestionType(rs.getString("question_type"));
             q.setDifficulty(rs.getString("difficulty"));
@@ -443,8 +463,9 @@ public class AssignmentRepository {
             q.setStatus(attStatus != null ? attStatus : "NOT_ATTEMPTED");
             q.setMarksObtained(rs.getInt("marks_obtained"));
             q.setBookmarked(rs.getInt("is_bm") > 0);
+            q.setExplanation(rs.getString("explanation"));
 
-            // Populate rich coding problem details
+            // Populate rich coding or MCQ details
             String probStmt = rs.getString("problem_statement");
             q.setDescription(probStmt != null && !probStmt.isBlank() ? probStmt : rs.getString("description"));
             q.setInputFormat(rs.getString("input_format"));
@@ -459,6 +480,10 @@ public class AssignmentRepository {
                 q.setTestCases(testCasesByCpId.get(cpId));
             } else {
                 q.setTestCases(new ArrayList<>());
+            }
+
+            if (optionsByQId.containsKey(qId)) {
+                q.setOptions(optionsByQId.get(qId));
             }
 
             Long secId = rs.getLong("section_id");

@@ -70,6 +70,14 @@ export const CodingWorkspacePage: React.FC = () => {
   const [submitResult, setSubmitResult] = useState<SubmitCodeResult | null>(null);
   const [bookmarked, setBookmarked] = useState(false);
 
+  // Interactive MCQ Quiz State (for Java Quiz, SQL, Spring, JS assignments)
+  const [mcqOptions, setMcqOptions] = useState<Array<{ label: string; text: string; isCorrect: boolean }>>([]);
+  const [mcqQuestionType, setMcqQuestionType] = useState<string>('CODING');
+  const [mcqExplanation, setMcqExplanation] = useState<string>('');
+  const [mcqMarks, setMcqMarks] = useState<number>(10);
+  const [selectedMcqLabels, setSelectedMcqLabels] = useState<string[]>([]);
+  const [mcqResult, setMcqResult] = useState<{ correct: boolean; message: string; marksAwarded: number } | null>(null);
+
   // Fallback problem details
   const fallbackProblem: CodingProblemDetail = {
     id: 101,
@@ -106,6 +114,8 @@ class Solution {
     setLoading(true);
     setRunResult(null);
     setSubmitResult(null);
+    setSelectedMcqLabels([]);
+    setMcqResult(null);
 
     const initQuestion = async () => {
       // Detect whether student's domain is Python / Data Science (vs Java) so editor defaults to Python 3 seamlessly
@@ -137,6 +147,11 @@ class Solution {
       }
 
       if (storeQ) {
+        const qOptions = storeQ.options || [];
+        setMcqOptions(qOptions);
+        setMcqQuestionType(storeQ.questionType || 'CODING');
+        setMcqExplanation(storeQ.explanation || '');
+        setMcqMarks(storeQ.marks || 10);
         const pyStarter = storeQ.starterCodePython || defaultPythonStub;
         setProblem({
           id: storeQ.id,
@@ -192,6 +207,17 @@ class Solution {
         const res = await api.get(`/questions/${questionId}`);
         const qData = res.data?.data;
         const p = qData?.codingProblem;
+        setMcqQuestionType(qData?.questionType || 'CODING');
+        setMcqExplanation(qData?.explanation || '');
+        setMcqMarks(qData?.marks || 10);
+        const rawOpts = Array.isArray(qData?.options)
+          ? qData.options.map((o: any) => ({
+              label: o.optionLabel || o.label || 'A',
+              text: o.optionText || o.text || '',
+              isCorrect: Boolean(o.correct ?? o.isCorrect),
+            }))
+          : [];
+        setMcqOptions(rawOpts);
         if (p) {
           const sampleCases = p.sampleCases || [];
           const pyStarter = p.starterCodePython || defaultPythonStub;
@@ -240,6 +266,23 @@ class Solution {
             setActiveConsoleTab('preview');
             setWebFileTab(assignmentId === 6 ? 'css' : 'html');
           }
+        } else if (rawOpts.length > 0 || (qData?.questionType && qData.questionType !== 'CODING')) {
+          setProblem({
+            id: qData.id || questionId,
+            title: qData.title || 'Quiz Question',
+            slug: (qData.title || 'quiz-question').toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+            description: qData.description || '',
+            inputFormat: '',
+            outputFormat: '',
+            constraints: qData.tags || 'Multiple Choice Assessment',
+            difficulty: qData.difficulty || 'MEDIUM',
+            timeLimitMs: 2000,
+            memoryLimitMb: 256,
+            starterCodeJava: '',
+            starterCodePython: '',
+            starterCodeJs: '',
+            sampleTestCases: [],
+          });
         } else {
           setProblem(fallbackProblem);
           if (preferPython) {
@@ -734,10 +777,81 @@ class Solution {
     { id: 2, inputData: '20\n30\n', expectedOutput: '50' },
   ];
 
+  const isMcqQuiz =
+    mcqOptions.length > 0 ||
+    mcqQuestionType.startsWith('MCQ') ||
+    mcqQuestionType.endsWith('CHOICE');
+  const isMultiSelectMcq = mcqQuestionType.includes('MULTI');
+
+  const handleToggleMcqOption = (label: string) => {
+    if (mcqResult?.correct) return;
+    setMcqResult(null);
+    if (isMultiSelectMcq) {
+      setSelectedMcqLabels((prev) =>
+        prev.includes(label) ? prev.filter((l) => l !== label) : [...prev, label]
+      );
+    } else {
+      setSelectedMcqLabels([label]);
+    }
+  };
+
+  const handleSubmitMcqAnswer = () => {
+    if (selectedMcqLabels.length === 0) return;
+    const correctLabels = mcqOptions.filter((o) => o.isCorrect).map((o) => o.label).sort();
+    const chosenSorted = [...selectedMcqLabels].sort();
+    const isCorrect =
+      correctLabels.length > 0 &&
+      correctLabels.length === chosenSorted.length &&
+      correctLabels.every((val, idx) => val === chosenSorted[idx]);
+
+    const awarded = isCorrect ? mcqMarks : 0;
+    setMcqResult({
+      correct: isCorrect,
+      marksAwarded: awarded,
+      message: isCorrect
+        ? `Correct! You earned +${awarded} marks.`
+        : `Not quite right. Review the highlighted answer and explanation, then try again.`,
+    });
+
+    setHistory((prev) => [
+      {
+        id: Date.now(),
+        status: isCorrect ? 'ACCEPTED' : 'WRONG_ANSWER',
+        language: 'MCQ QUIZ',
+        passedCases: isCorrect ? 1 : 0,
+        totalCases: 1,
+        runtimeMs: 4,
+        submittedAt: new Date().toISOString(),
+      },
+      ...prev,
+    ]);
+
+    if (isCorrect) {
+      assignmentStore.markSolved(questionId);
+      confetti({
+        particleCount: 90,
+        spread: 70,
+        origin: { y: 0.6 },
+      });
+      api
+        .post('/coding/record-solved', {
+          questionId,
+          marks: awarded,
+          assignmentId: assignmentId || 1,
+          code: `MCQ:${chosenSorted.join(',')}`,
+          language: 'MCQ',
+          runtimeMs: 4,
+        })
+        .catch(() => {});
+    }
+  };
+
   const isJavaCodeActive =
+    !isMcqQuiz &&
     language === 'java' &&
     /class\s+Solution|import\s+java\.|public\s+static\s+void\s+main/i.test(code || '');
   const isWebLab =
+    !isMcqQuiz &&
     !isJavaCodeActive &&
     language !== 'python' &&
     assignmentId !== 10 &&
@@ -805,7 +919,7 @@ class Solution {
           </span>
 
           <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-950/60 text-[#38bdf8] border border-sky-800/50">
-            <Cpu className="w-3 h-3" /> {isWebLab ? 'HTML5 / CSS3 Lab' : language === 'python' ? 'Python 3' : 'OpenJDK 21'}
+            <Cpu className="w-3 h-3" /> {isMcqQuiz ? (isMultiSelectMcq ? 'MSQ Quiz' : 'MCQ Quiz') : isWebLab ? 'HTML5 / CSS3 Lab' : language === 'python' ? 'Python 3' : 'OpenJDK 21'}
           </span>
         </div>
 
@@ -949,15 +1063,22 @@ class Solution {
                 {/* Constraints */}
                 {activeProblem.constraints && (
                   <div className="space-y-1.5">
-                    <h4 className="font-bold text-xs text-white">Constraints</h4>
+                    <h4 className="font-bold text-xs text-white">{isMcqQuiz ? 'Topics / Tags' : 'Constraints'}</h4>
                     <pre className="bg-[#090b0e] border border-[#1f2430] rounded-xl p-2.5 font-mono text-[11px] text-amber-300">
                       {activeProblem.constraints}
                     </pre>
                   </div>
                 )}
 
+                {isMcqQuiz && mcqResult && mcqExplanation && (
+                  <div className="p-4 rounded-2xl bg-cyan-950/30 border border-cyan-800/40 space-y-1.5">
+                    <h4 className="font-bold text-xs text-[#00c2ff]">Detailed Explanation</h4>
+                    <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-line">{mcqExplanation}</p>
+                  </div>
+                )}
+
                 {/* Sample Cases */}
-                {sampleCases.map((sc, idx) => (
+                {!isMcqQuiz && sampleCases.map((sc, idx) => (
                   <div key={idx} className="space-y-2">
                     <h4 className="font-bold text-xs text-white">Sample Case {idx + 1}</h4>
                     <div>
@@ -1022,8 +1143,95 @@ class Solution {
           )}
         </div>
 
-        {/* Right Column: Code Editor & Bottom Console Pane */}
+        {/* Right Column: Interactive MCQ Quiz OR Code Editor + Console */}
         <div className="w-full lg:w-[55%] flex flex-col bg-[#0c0e12] overflow-hidden">
+          {isMcqQuiz ? (
+            <div className="flex-1 overflow-y-auto p-6 sm:p-8 flex flex-col justify-between space-y-6">
+              <div className="space-y-5">
+                <div className="flex items-center justify-between pb-3 border-b border-[#1f2430]">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-[#00c2ff]">
+                    {isMultiSelectMcq ? 'Select All Correct Options' : 'Choose the Best Option'}
+                  </span>
+                  <span className="text-xs font-bold text-emerald-400">+{mcqMarks} Marks</span>
+                </div>
+
+                <div className="space-y-3">
+                  {mcqOptions.map((opt) => {
+                    const isSelected = selectedMcqLabels.includes(opt.label);
+                    const showCorrectState = mcqResult !== null && opt.isCorrect;
+                    const showWrongSelected = mcqResult !== null && isSelected && !opt.isCorrect;
+                    return (
+                      <button
+                        key={opt.label}
+                        type="button"
+                        onClick={() => handleToggleMcqOption(opt.label)}
+                        className={`w-full text-left p-4 rounded-2xl border transition-all flex items-start gap-3.5 ${
+                          showCorrectState
+                            ? 'bg-emerald-950/40 border-emerald-500/60 text-emerald-200'
+                            : showWrongSelected
+                            ? 'bg-rose-950/40 border-rose-500/60 text-rose-200'
+                            : isSelected
+                            ? 'bg-[#00c2ff]/15 border-[#00c2ff] text-white'
+                            : 'bg-[#090b0e] hover:bg-[#121620] border-[#1f2430] text-slate-300'
+                        }`}
+                      >
+                        <span
+                          className={`w-7 h-7 rounded-xl text-xs font-black flex items-center justify-center shrink-0 ${
+                            showCorrectState
+                              ? 'bg-emerald-500 text-slate-950'
+                              : showWrongSelected
+                              ? 'bg-rose-500 text-white'
+                              : isSelected
+                              ? 'bg-[#00c2ff] text-slate-950'
+                              : 'bg-[#181c26] text-slate-300 border border-[#263147]'
+                          }`}
+                        >
+                          {opt.label}
+                        </span>
+                        <span className="text-xs sm:text-sm leading-relaxed pt-0.5">{opt.text}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {mcqResult && (
+                  <div
+                    className={`p-4 rounded-2xl border text-xs font-bold flex items-center justify-between ${
+                      mcqResult.correct
+                        ? 'bg-emerald-950/40 border-emerald-800/60 text-emerald-300'
+                        : 'bg-rose-950/40 border-rose-800/60 text-rose-300'
+                    }`}
+                  >
+                    <span>{mcqResult.message}</span>
+                    {mcqResult.correct && nextQuestion && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          navigate(`/coding?questionId=${nextQuestion.id}&assignmentId=${assignmentId || 1}`)
+                        }
+                        className="px-3.5 py-1.5 rounded-xl bg-emerald-400 text-slate-950 font-black text-xs shrink-0 ml-3"
+                      >
+                        Next Question →
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-4 border-t border-[#1f2430] flex items-center justify-end gap-3">
+                <button
+                  type="button"
+                  disabled={selectedMcqLabels.length === 0}
+                  onClick={handleSubmitMcqAnswer}
+                  className="px-6 py-2.5 rounded-xl bg-[#00c2ff] hover:bg-[#38bdf8] text-slate-950 font-black text-xs shadow-lg shadow-cyan-500/20 disabled:opacity-40 transition-all flex items-center gap-2"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Check Answer &amp; Submit</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
           {/* Editor Header Toolbar */}
           <div className="h-10 border-b border-[#1f2430] px-4 flex items-center justify-between bg-[#0a0c10] shrink-0">
             {isWebLab ? (
@@ -1456,6 +1664,8 @@ class Solution {
               )}
             </div>
           </div>
+            </>
+          )}
         </div>
       </div>
     </div>

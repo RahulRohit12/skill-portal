@@ -194,7 +194,15 @@ public class AssignmentDto {
         private String starterCodeJava;
         private String starterCodePython;
         private String starterCodeJs;
+        private String explanation;
         private List<TestCaseItem> testCases;
+        private List<QuestionOptionDto> options;
+
+        public String getExplanation() { return explanation; }
+        public void setExplanation(String explanation) { this.explanation = explanation; }
+
+        public List<QuestionOptionDto> getOptions() { return options; }
+        public void setOptions(List<QuestionOptionDto> options) { this.options = options; }
 
         public String getDescription() { return description; }
         public void setDescription(String description) { this.description = description; }
@@ -219,6 +227,21 @@ public class AssignmentDto {
 
         public List<TestCaseItem> getTestCases() { return testCases; }
         public void setTestCases(List<TestCaseItem> testCases) { this.testCases = testCases; }
+    }
+
+    public static class QuestionOptionDto {
+        private String label;
+        private String text;
+        private boolean correct;
+
+        public String getLabel() { return label; }
+        public void setLabel(String label) { this.label = label; }
+
+        public String getText() { return text; }
+        public void setText(String text) { this.text = text; }
+
+        public boolean isCorrect() { return correct; }
+        public void setCorrect(boolean correct) { this.correct = correct; }
     }
 
     public static class CreateSectionRequest {
