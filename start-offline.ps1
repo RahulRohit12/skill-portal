@@ -52,10 +52,37 @@ if (-not $mysqlExe) {
     if (Test-Path $candidate) { $mysqlExe = $candidate }
 }
 
+function Test-MySqlLogin($exe, $h, $p, $u, $pw) {
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $env:MYSQL_PWD = $pw
+    try {
+        & $exe -h $h -P $p -u $u -e "SELECT 1;" 1>$null 2>$null
+        return ($LASTEXITCODE -eq 0)
+    } finally {
+        $env:MYSQL_PWD = $null
+        $ErrorActionPreference = $prev
+    }
+}
+
 if ($mysqlExe) {
-    $env:MYSQL_PWD = $dbPass
-    & $mysqlExe -h $dbHost -P $dbPort -u $dbUser -e "SELECT 1;" *> $null
-    if ($LASTEXITCODE -ne 0) {
+    $ok = Test-MySqlLogin $mysqlExe $dbHost $dbPort $dbUser $dbPass
+    if (-not $ok -and -not (Test-Path $OfflineEnvFile)) {
+        if (Test-MySqlLogin $mysqlExe $dbHost $dbPort "skillportal" "Rahul23") {
+            $dbUser = "skillportal"
+            $dbPass = "Rahul23"
+            $ok = $true
+            @(
+                "LOCAL_DB_HOST=$dbHost"
+                "LOCAL_DB_PORT=$dbPort"
+                "LOCAL_DB_NAME=$dbName"
+                "LOCAL_DB_USER=$dbUser"
+                "LOCAL_DB_PASSWORD=$dbPass"
+            ) | Set-Content -Path $OfflineEnvFile -Encoding UTF8
+            Write-Host "Connected using MySQL Workbench 'skillportal' account and saved .env.offline." -ForegroundColor Green
+        }
+    }
+    if (-not $ok) {
         Write-Host ""
         Write-Host "Local MySQL login failed for user '$dbUser' on ${dbHost}:${dbPort}." -ForegroundColor Yellow
         $enteredUser = Read-Host "Enter MySQL Workbench username [default: $dbUser]"
@@ -64,10 +91,8 @@ if ($mysqlExe) {
         $dbPass = [Runtime.InteropServices.Marshal]::PtrToStringAuto(
             [Runtime.InteropServices.Marshal]::SecureStringToBSTR($securePass)
         )
-        $env:MYSQL_PWD = $dbPass
-        & $mysqlExe -h $dbHost -P $dbPort -u $dbUser -e "SELECT 1;" *> $null
-        if ($LASTEXITCODE -ne 0) {
-            Write-Host "ERROR: Still unable to connect to local MySQL. Please verify MySQL Workbench credentials." -ForegroundColor Red
+        if (-not (Test-MySqlLogin $mysqlExe $dbHost $dbPort $dbUser $dbPass)) {
+            Write-Host "ERROR: Still unable to connect to local MySQL. If you forgot your password, run Case 1 SQL in MySQL Workbench or Case 2 reset." -ForegroundColor Red
             exit 1
         }
         @(
@@ -79,7 +104,6 @@ if ($mysqlExe) {
         ) | Set-Content -Path $OfflineEnvFile -Encoding UTF8
         Write-Host "Saved verified offline DB config to .env.offline (gitignored)." -ForegroundColor Green
     }
-    $env:MYSQL_PWD = $null
 }
 
 # 4. Locate Maven (mvn.cmd)
