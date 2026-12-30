@@ -1,12 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  Calendar as CalendarIcon,
+  ChevronLeft,
+  ChevronRight,
   QrCode,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Sparkles,
-  Info
+  RefreshCw,
 } from 'lucide-react';
 import api from '../../api/client';
 
@@ -16,199 +13,230 @@ interface DayItem {
   title?: string;
   source?: string;
   markedAt?: string;
+  isToday?: boolean;
 }
 
 interface MonthRow {
   name: string;
-  monthIndex: number; // 6 = Jun, 7 = Jul, 8 = Aug, 9 = Sep
+  year: number;
+  monthIndex: number; // 1-12
   days: Record<number, DayItem>;
 }
 
-interface SubjectData {
-  id: string;
-  name: string;
-  months: MonthRow[];
+interface LiveScanRecord {
+  status: string;
+  markedAt?: string;
+  source?: string;
+  title?: string;
+  subjectTitle?: string;
+}
+
+const MONTH_SHORT_NAMES = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'June',
+  'July', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+function getLocalTodayKey(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+function getRollingMonths(endYear: number, endMonth: number, count = 4): Array<{ year: number; month: number; name: string }> {
+  const list: Array<{ year: number; month: number; name: string }> = [];
+  for (let offset = count - 1; offset >= 0; offset--) {
+    const d = new Date(endYear, endMonth - 1 - offset, 1);
+    const y = d.getFullYear();
+    const m = d.getMonth() + 1;
+    list.push({
+      year: y,
+      month: m,
+      name: MONTH_SHORT_NAMES[m - 1],
+    });
+  }
+  return list;
 }
 
 export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }> = ({ onOpenQrModal }) => {
-  const [activeSubject, setActiveSubject] = useState<string>('core-java');
-  const [startDate, setStartDate] = useState<string>('Start date');
-  const [endDate, setEndDate] = useState<string>('End date');
+  const now = new Date();
+  const [windowEnd, setWindowEnd] = useState<{ year: number; month: number }>({
+    year: now.getFullYear(),
+    month: now.getMonth() + 1,
+  });
+  const [activeSubject, setActiveSubject] = useState<string>('overall');
+  const [refreshing, setRefreshing] = useState<boolean>(false);
   const [hoveredCell, setHoveredCell] = useState<{
     x: number;
     y: number;
     date: string;
     month: string;
+    year: number;
     day: number;
     item: DayItem;
     subjectName: string;
   } | null>(null);
 
-  // Live real scan records fetched from existing backend endpoints (0 backend changes)
-  const [liveScans, setLiveScans] = useState<Record<string, { status: string; markedAt?: string; source?: string; title?: string }>>({});
+  // Live real scan records keyed by YYYY-MM-DD
+  const [liveScans, setLiveScans] = useState<Record<string, LiveScanRecord>>({});
 
-  useEffect(() => {
-    // 1. Fetch student overall attendance & recent history
-    api.get('/attendance')
-      .then((res) => {
-        if (res.data?.data?.history) {
-          const map: Record<string, { status: string; markedAt?: string; source?: string; title?: string }> = {};
-          res.data.data.history.forEach((h: any) => {
-            if (h.sessionDate) {
-              map[h.sessionDate] = {
-                status: h.status,
-                markedAt: h.remarks,
-                source: h.remarks?.includes('QR') ? 'QR_SCAN' : 'MANUAL',
-                title: h.sessionTitle
-              };
-            }
-          });
-          setLiveScans((prev) => ({ ...prev, ...map }));
-        }
-      })
-      .catch(() => {});
+  const visibleMonthSpecs = useMemo(
+    () => getRollingMonths(windowEnd.year, windowEnd.month, 4),
+    [windowEnd.year, windowEnd.month]
+  );
 
-    // 2. Fetch real calendar records for June, July, August, September from existing backend
-    const currentYear = new Date().getFullYear();
-    [6, 7, 8, 9].forEach((mNum) => {
-      api.get('/attendance/calendar', {
-        params: { year: currentYear, month: mNum }
-      })
-        .then((res) => {
-          if (res.data?.data?.days) {
-            const map: Record<string, { status: string; markedAt?: string; source?: string; title?: string }> = {};
-            res.data.data.days.forEach((d: any) => {
-              if (d.date && d.status && d.status !== 'NO_SESSION') {
-                map[d.date] = {
+  const fetchAttendanceData = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const merged: Record<string, LiveScanRecord> = {};
+
+      // 1. Fetch overall attendance history (always skip SWR cache so new QR scans show instantly)
+      const [summaryRes, ...calendarResults] = await Promise.allSettled([
+        api.get('/attendance', { skipCache: true } as any),
+        ...visibleMonthSpecs.map((spec) =>
+          api.get('/attendance/calendar', {
+            params: { year: spec.year, month: spec.month },
+            skipCache: true,
+          } as any)
+        ),
+      ]);
+
+      if (summaryRes.status === 'fulfilled' && Array.isArray(summaryRes.value.data?.data?.history)) {
+        summaryRes.value.data.data.history.forEach((h: any) => {
+          if (h.sessionDate) {
+            merged[h.sessionDate] = {
+              status: h.status,
+              markedAt: h.markedAt || h.remarks,
+              source: h.source || (h.remarks?.includes('QR') ? 'QR_SCAN' : 'MANUAL'),
+              title: h.sessionTitle,
+              subjectTitle: h.subjectTitle,
+            };
+          }
+        });
+      }
+
+      calendarResults.forEach((res) => {
+        if (res.status === 'fulfilled' && Array.isArray(res.value.data?.data?.days)) {
+          res.value.data.data.days.forEach((d: any) => {
+            if (d.date && d.status && d.status !== 'NO_SESSION') {
+              const prev = merged[d.date];
+              // Prefer PRESENT or QR_SCAN over ABSENT if multiple sessions exist on same day
+              if (!prev || d.status === 'PRESENT' || d.source === 'QR_SCAN') {
+                merged[d.date] = {
                   status: d.status,
                   markedAt: d.markedAt,
-                  source: d.source || 'QR_SCAN',
-                  title: d.sessionTitle
+                  source: d.source || prev?.source || 'QR_SCAN',
+                  title: d.sessionTitle || prev?.title,
+                  subjectTitle: prev?.subjectTitle,
                 };
               }
-            });
-            setLiveScans((prev) => ({ ...prev, ...map }));
-          }
-        })
-        .catch(() => {});
-    });
-  }, []);
+            }
+          });
+        }
+      });
 
-  // Helper to build 31-day map with ONLY real scans and weekend week-offs (all sample marks cleared)
-  const buildMonthDays = (
-    daysInMonth: number,
-    weekendDays: number[],
-    topicPrefix: string,
-    monthNum: number
-  ): Record<number, DayItem> => {
-    const map: Record<number, DayItem> = {};
-    for (let d = 1; d <= 31; d++) {
-      if (d > daysInMonth) {
-        map[d] = { day: d, status: 'NONE' };
-        continue;
-      }
-
-      // Check if real live scan or recorded session exists for this date
-      const dateKey = `2026-${String(monthNum).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      if (liveScans[dateKey]) {
-        const scan = liveScans[dateKey];
-        map[d] = {
-          day: d,
-          status: scan.status === 'PRESENT' ? 'PRESENT' : 'ABSENT',
-          title: scan.title || `${topicPrefix} Session`,
-          source: scan.source || 'QR_SCAN',
-          markedAt: scan.markedAt
-        };
-        continue;
-      }
-
-      if (weekendDays.includes(d)) {
-        map[d] = {
-          day: d,
-          status: 'WEEK_OFF'
-        };
-      } else {
-        map[d] = {
-          day: d,
-          status: 'NONE'
-        };
-      }
+      setLiveScans((prev) => ({ ...prev, ...merged }));
+    } catch {
+      // ignore background refresh error
+    } finally {
+      setRefreshing(false);
     }
-    return map;
-  };
+  }, [visibleMonthSpecs]);
 
-  // Month rows: Jun, July, Aug, Sep (clean real data only)
-  const buildCleanMonths = (subjectTitle: string): MonthRow[] => [
-    {
-      name: 'Jun',
-      monthIndex: 6,
-      days: buildMonthDays(30, [6, 7, 13, 14, 20, 21, 27, 28], subjectTitle, 6)
-    },
-    {
-      name: 'July',
-      monthIndex: 7,
-      days: buildMonthDays(31, [4, 5, 11, 12, 18, 19, 25, 26], subjectTitle, 7)
-    },
-    {
-      name: 'Aug',
-      monthIndex: 8,
-      days: buildMonthDays(31, [1, 2, 8, 9, 15, 16, 22, 23, 30], subjectTitle, 8)
-    },
-    {
-      name: 'Sep',
-      monthIndex: 9,
-      days: buildMonthDays(30, [5, 6, 12, 13, 19, 20, 26, 27], subjectTitle, 9)
-    }
+  useEffect(() => {
+    fetchAttendanceData();
+
+    // Auto-refresh on tab return / every 20s so newly scanned QR ticks appear right away
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === 'visible') {
+        fetchAttendanceData();
+      }
+    };
+    window.addEventListener('focus', fetchAttendanceData);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
+    const interval = setInterval(fetchAttendanceData, 20000);
+
+    return () => {
+      window.removeEventListener('focus', fetchAttendanceData);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
+      clearInterval(interval);
+    };
+  }, [fetchAttendanceData]);
+
+  const todayKey = getLocalTodayKey();
+
+  const subjectTabs = [
+    { id: 'overall', name: 'All Classes' },
+    { id: 'core-java', name: 'Core Java' },
+    { id: 'programming', name: 'Programming' },
+    { id: 'sql', name: 'SQL' },
+    { id: 'advanced-java', name: 'Advanced Java' },
+    { id: 'soft-skills', name: 'Soft Skills' },
+    { id: 'html-css', name: 'HTML & CSS' },
+    { id: 'python', name: 'Python' },
   ];
 
-  // Subject catalogues with dynamic pills
-  const subjects: Record<string, SubjectData> = {
-    'core-java': {
-      id: 'core-java',
-      name: 'Core Java',
-      months: buildCleanMonths('Core Java')
-    },
-    'programming': {
-      id: 'programming',
-      name: 'Programming',
-      months: buildCleanMonths('Programming')
-    },
-    'sql': {
-      id: 'sql',
-      name: 'SQL',
-      months: buildCleanMonths('SQL')
-    },
-    'advanced-java': {
-      id: 'advanced-java',
-      name: 'Advanced Java',
-      months: buildCleanMonths('Advanced Java')
-    },
-    'soft-skills': {
-      id: 'soft-skills',
-      name: 'Soft Skills',
-      months: buildCleanMonths('Soft Skills')
-    },
-    'html-css': {
-      id: 'html-css',
-      name: 'HTML & CSS',
-      months: buildCleanMonths('HTML & CSS')
-    },
-    'python': {
-      id: 'python',
-      name: 'Python',
-      months: buildCleanMonths('Python')
-    }
-  };
+  const currentSubjectObj = subjectTabs.find((s) => s.id === activeSubject) || subjectTabs[0];
 
-  const currentSubject = subjects[activeSubject] || subjects['core-java'];
+  const monthRows: MonthRow[] = useMemo(() => {
+    return visibleMonthSpecs.map((spec) => {
+      const daysInMonth = new Date(spec.year, spec.month, 0).getDate();
+      const map: Record<number, DayItem> = {};
+
+      for (let d = 1; d <= 31; d++) {
+        if (d > daysInMonth) {
+          map[d] = { day: d, status: 'NONE' };
+          continue;
+        }
+
+        const dateKey = `${spec.year}-${String(spec.month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const isToday = dateKey === todayKey;
+        const scan = liveScans[dateKey];
+
+        if (scan) {
+          const isGeneralOrMatch =
+            activeSubject === 'overall' ||
+            !scan.subjectTitle ||
+            scan.subjectTitle === 'General Lecture' ||
+            scan.subjectTitle.toLowerCase().includes(currentSubjectObj.name.toLowerCase());
+
+          if (isGeneralOrMatch) {
+            map[d] = {
+              day: d,
+              status: scan.status === 'PRESENT' ? 'PRESENT' : 'ABSENT',
+              title: scan.title || `${currentSubjectObj.name} Session`,
+              source: scan.source || 'QR_SCAN',
+              markedAt: scan.markedAt,
+              isToday,
+            };
+            continue;
+          }
+        }
+
+        const dayOfWeek = new Date(spec.year, spec.month - 1, d).getDay();
+        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+
+        map[d] = {
+          day: d,
+          status: isWeekend ? 'WEEK_OFF' : 'NONE',
+          isToday,
+        };
+      }
+
+      return {
+        name: spec.name,
+        year: spec.year,
+        monthIndex: spec.month,
+        days: map,
+      };
+    });
+  }, [visibleMonthSpecs, liveScans, activeSubject, currentSubjectObj.name, todayKey]);
+
   const dayNumbers = Array.from({ length: 31 }, (_, i) => i + 1);
 
-  // Compute real dynamic statistics based strictly on verified sessions / scans
   let realTotal = 0;
   let realPresent = 0;
   let realAbsent = 0;
 
-  currentSubject.months.forEach((m) => {
+  monthRows.forEach((m) => {
     Object.values(m.days).forEach((d) => {
       if (d.status === 'PRESENT') {
         realTotal++;
@@ -228,9 +256,21 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
     return 'text-[#38bdf8]';
   };
 
+  const shiftMonths = (delta: number) => {
+    const shifted = new Date(windowEnd.year, windowEnd.month - 1 + delta, 1);
+    setWindowEnd({ year: shifted.getFullYear(), month: shifted.getMonth() + 1 });
+  };
+
+  const jumpToCurrentMonth = () => {
+    const cur = new Date();
+    setWindowEnd({ year: cur.getFullYear(), month: cur.getMonth() + 1 });
+  };
+
+  const rangeLabel = `${visibleMonthSpecs[0].name} – ${visibleMonthSpecs[visibleMonthSpecs.length - 1].name} ${visibleMonthSpecs[visibleMonthSpecs.length - 1].year}`;
+
   return (
     <div className="bg-[#12151c] border border-[#1e2330] rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
-      {/* 1. Header Bar: ATTENDANCE & Date Range Selector */}
+      {/* 1. Header Bar: ATTENDANCE & Month Range Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs sm:text-sm font-black tracking-widest text-slate-300 uppercase select-none">
@@ -239,26 +279,44 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
           <span className="text-[10px] text-slate-500 sm:hidden">Swipe days ↔</span>
         </div>
 
-        {/* Date Range Selector matching reference: [ Start date -> End date 📅 ] */}
+        {/* Month Navigation + Live Sync + QR */}
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto w-full sm:w-auto">
-          <div className="flex items-center justify-between sm:justify-start gap-2 px-3 py-1.5 rounded-xl bg-[#151924] border border-[#232a3c] text-xs text-slate-300 shadow-inner flex-1 sm:flex-initial">
-            <input
-              type="text"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              placeholder="Start date"
-              className="bg-transparent border-none text-slate-300 text-xs w-20 sm:w-24 focus:outline-none placeholder-slate-500 font-medium"
-            />
-            <span className="text-slate-500 font-bold select-none">→</span>
-            <input
-              type="text"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              placeholder="End date"
-              className="bg-transparent border-none text-slate-300 text-xs w-20 sm:w-24 focus:outline-none placeholder-slate-500 font-medium"
-            />
-            <CalendarIcon className="w-4 h-4 text-sky-400 shrink-0 ml-0.5 cursor-pointer" />
+          <div className="flex items-center justify-between sm:justify-start gap-1.5 px-2.5 py-1 rounded-xl bg-[#151924] border border-[#232a3c] text-xs text-slate-300 flex-1 sm:flex-initial">
+            <button
+              type="button"
+              onClick={() => shiftMonths(-1)}
+              className="p-1 hover:bg-[#1f2636] rounded-lg text-slate-400 hover:text-white transition-colors"
+              title="Previous Month"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={jumpToCurrentMonth}
+              className="px-2 py-0.5 font-bold text-slate-200 hover:text-[#38bdf8] transition-colors whitespace-nowrap text-[11px] sm:text-xs"
+              title="Jump to current month"
+            >
+              {rangeLabel}
+            </button>
+            <button
+              type="button"
+              onClick={() => shiftMonths(1)}
+              className="p-1 hover:bg-[#1f2636] rounded-lg text-slate-400 hover:text-white transition-colors"
+              title="Next Month"
+            >
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
           </div>
+
+          <button
+            type="button"
+            onClick={fetchAttendanceData}
+            disabled={refreshing}
+            className="p-2 rounded-xl bg-[#161c2b] hover:bg-[#1d2538] text-slate-300 hover:text-white transition-all border border-[#242e44]"
+            title="Sync Latest Attendance"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-[#00c2ff]' : ''}`} />
+          </button>
 
           {onOpenQrModal && (
             <button
@@ -274,8 +332,8 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
       </div>
 
       {/* 2. Subject Pill Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin scrollbar-thumb-slate-800">
-        {Object.values(subjects).map((sub) => {
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+        {subjectTabs.map((sub) => {
           const isActive = activeSubject === sub.id;
           return (
             <button
@@ -295,7 +353,6 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
 
       {/* 3. Summary Stats Row & Legend */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1 pb-3 border-b border-[#1b202a]">
-        {/* Left: Dynamic Real Percentage & Class Counts */}
         <div className="flex flex-wrap items-baseline gap-2 sm:gap-3">
           <div className="flex items-baseline gap-1.5">
             <span className={`text-2xl sm:text-3xl font-black tracking-tight ${getPercentageColor(percentage)}`}>
@@ -318,7 +375,6 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
           </div>
         </div>
 
-        {/* Right: Legend */}
         <div className="flex items-center gap-4 text-xs font-semibold text-slate-400 self-start md:self-auto select-none">
           <div className="flex items-center gap-1.5">
             <span className="text-emerald-400 font-black text-sm">✓</span>
@@ -353,32 +409,37 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
             </div>
           </div>
 
-          {/* Month Rows: Jun, July, Aug, Sep */}
+          {/* Rolling Month Rows */}
           <div className="space-y-3">
-            {currentSubject.months.map((mRow) => (
+            {monthRows.map((mRow) => (
               <div
-                key={mRow.name}
+                key={`${mRow.year}-${mRow.monthIndex}`}
                 className="flex items-center group hover:bg-[#151926]/40 py-1 rounded-lg transition-colors"
               >
-                {/* Month Name */}
                 <div className="w-12 sm:w-14 shrink-0 text-xs font-bold text-slate-300 select-none">
                   {mRow.name}
                 </div>
 
-                {/* 31 Day Cells */}
                 <div className="flex-1 grid grid-cols-[repeat(31,minmax(0,1fr))] gap-1 text-center">
                   {dayNumbers.map((d) => {
                     const cell = mRow.days[d];
+                    const todayHighlight = cell?.isToday ? 'ring-1 ring-[#00c2ff]/60 rounded-md bg-cyan-500/5' : '';
 
                     if (!cell || cell.status === 'NONE') {
-                      return <div key={d} className="h-6 w-full" />;
+                      return (
+                        <div
+                          key={d}
+                          className={`h-6 w-full ${todayHighlight}`}
+                          title={cell?.isToday ? `Today (${mRow.name} ${d})` : undefined}
+                        />
+                      );
                     }
 
                     if (cell.status === 'WEEK_OFF') {
                       return (
                         <div
                           key={d}
-                          className="h-6 flex items-center justify-center text-slate-600 font-bold text-xs select-none"
+                          className={`h-6 flex items-center justify-center text-slate-600 font-bold text-xs select-none ${todayHighlight}`}
                           title={`${mRow.name} ${d}: Week off`}
                         >
                           –
@@ -396,19 +457,20 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
                             setHoveredCell({
                               x: rect.left + rect.width / 2,
                               y: rect.top,
-                              date: `2026-${String(mRow.monthIndex).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+                              date: `${mRow.year}-${String(mRow.monthIndex).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
                               month: mRow.name,
+                              year: mRow.year,
                               day: d,
                               item: cell,
-                              subjectName: currentSubject.name
+                              subjectName: currentSubjectObj.name,
                             });
                           }}
                           onMouseLeave={() => setHoveredCell(null)}
-                          className="h-6 flex items-center justify-center text-emerald-400 font-black text-xs cursor-pointer transition-transform hover:scale-130 relative"
+                          className={`h-6 flex items-center justify-center text-emerald-400 font-black text-xs cursor-pointer transition-transform hover:scale-125 relative ${todayHighlight}`}
                         >
                           ✓
                           {isQr && (
-                            <span className="absolute -top-0.5 -right-0.5 w-1 h-1 rounded-full bg-cyan-400 animate-pulse" />
+                            <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
                           )}
                         </div>
                       );
@@ -423,15 +485,16 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
                             setHoveredCell({
                               x: rect.left + rect.width / 2,
                               y: rect.top,
-                              date: `2026-${String(mRow.monthIndex).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
+                              date: `${mRow.year}-${String(mRow.monthIndex).padStart(2, '0')}-${String(d).padStart(2, '0')}`,
                               month: mRow.name,
+                              year: mRow.year,
                               day: d,
                               item: cell,
-                              subjectName: currentSubject.name
+                              subjectName: currentSubjectObj.name,
                             });
                           }}
                           onMouseLeave={() => setHoveredCell(null)}
-                          className="h-6 flex items-center justify-center text-rose-500 font-black text-xs cursor-pointer transition-transform hover:scale-130"
+                          className={`h-6 flex items-center justify-center text-rose-500 font-black text-xs cursor-pointer transition-transform hover:scale-125 ${todayHighlight}`}
                         >
                           ✕
                         </div>
@@ -453,12 +516,12 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
           className="fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-full mb-2 bg-[#121622] border border-[#232b3f] shadow-2xl rounded-xl p-3 text-xs text-slate-200 min-w-[220px] space-y-1.5"
           style={{
             left: `${hoveredCell.x}px`,
-            top: `${hoveredCell.y - 8}px`
+            top: `${hoveredCell.y - 8}px`,
           }}
         >
           <div className="flex items-center justify-between gap-2 pb-1 border-b border-[#1d2436]">
             <span className="font-bold text-white">
-              {hoveredCell.month} {hoveredCell.day}, 2026
+              {hoveredCell.month} {hoveredCell.day}, {hoveredCell.year}
             </span>
             <span
               className={`px-1.5 py-0.5 rounded text-[10px] font-black ${

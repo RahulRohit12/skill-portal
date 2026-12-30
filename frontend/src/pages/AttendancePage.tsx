@@ -30,7 +30,7 @@ export const AttendancePage: React.FC = () => {
   const [showQrModal, setShowQrModal] = useState(false);
 
   useEffect(() => {
-    api.get('/attendance')
+    api.get('/attendance', { skipCache: true } as any)
       .then((res) => {
         if (res.data?.data) setData(res.data.data);
       })

@@ -9,6 +9,8 @@ import org.springframework.stereotype.Repository;
 import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.Statement;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,9 +19,14 @@ import java.util.Optional;
 public class AttendanceRepository {
 
     private final JdbcTemplate jdbcTemplate;
+    private static final ZoneId IST_ZONE = ZoneId.of("Asia/Kolkata");
 
     public AttendanceRepository(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
+    }
+
+    private Date todayIstDate() {
+        return Date.valueOf(LocalDate.now(IST_ZONE));
     }
 
     public AttendanceDto.StudentAttendanceSummary getStudentAttendanceSummary(Long userId) {
@@ -87,20 +94,23 @@ public class AttendanceRepository {
 
         // 3. Chronological History
         String histSql = "SELECT ar.session_id, asess.title AS session_title, s.title AS subject_title, " +
-                         "asess.session_date, ar.status, ar.remarks " +
+                         "COALESCE(asess.session_date, ar.attendance_date) AS effective_date, " +
+                         "ar.status, ar.remarks, ar.source, ar.marked_at " +
                          "FROM attendance_records ar " +
                          "JOIN attendance_sessions asess ON ar.session_id = asess.id " +
                          "LEFT JOIN subjects s ON asess.subject_id = s.id " +
-                         "WHERE ar.student_id = ? ORDER BY asess.session_date DESC LIMIT 50";
+                         "WHERE ar.student_id = ? ORDER BY effective_date DESC, ar.marked_at DESC LIMIT 60";
 
         List<AttendanceDto.AttendanceHistoryItem> history = jdbcTemplate.query(histSql, (rs, rowNum) -> {
             AttendanceDto.AttendanceHistoryItem item = new AttendanceDto.AttendanceHistoryItem();
             item.setSessionId(rs.getLong("session_id"));
             item.setSessionTitle(rs.getString("session_title"));
             item.setSubjectTitle(rs.getString("subject_title") != null ? rs.getString("subject_title") : "General Lecture");
-            item.setSessionDate(rs.getDate("session_date").toString());
+            item.setSessionDate(rs.getDate("effective_date").toString());
             item.setStatus(rs.getString("status"));
             item.setRemarks(rs.getString("remarks"));
+            item.setSource(rs.getString("source") != null ? rs.getString("source") : "MANUAL");
+            item.setMarkedAt(rs.getTimestamp("marked_at") != null ? rs.getTimestamp("marked_at").toInstant().toString() : null);
             return item;
         }, studentId);
         summary.setHistory(history);
@@ -126,10 +136,11 @@ public class AttendanceRepository {
     }
 
     public void markAttendance(Long sessionId, Long studentId, String status, String remarks) {
+        Date today = todayIstDate();
         String sql = "INSERT INTO attendance_records (session_id, student_id, status, remarks, attendance_date, marked_at) " +
-                     "VALUES (?, ?, ?, ?, CURRENT_DATE, CURRENT_TIMESTAMP) " +
-                     "ON DUPLICATE KEY UPDATE status = VALUES(status), remarks = VALUES(remarks)";
-        jdbcTemplate.update(sql, sessionId, studentId, status, remarks);
+                     "VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP) " +
+                     "ON DUPLICATE KEY UPDATE status = VALUES(status), remarks = VALUES(remarks), attendance_date = VALUES(attendance_date)";
+        jdbcTemplate.update(sql, sessionId, studentId, status, remarks, today);
     }
 
     public static class StudentQrLookup {
@@ -222,18 +233,20 @@ public class AttendanceRepository {
 
     public Long findOrCreateTodaySessionForBatch(Long batchId, Long adminUserId) {
         Long targetBatchId = (batchId != null && batchId > 0) ? batchId : 1L;
-        String sql = "SELECT id FROM attendance_sessions WHERE batch_id = ? AND session_date = CURRENT_DATE ORDER BY id DESC LIMIT 1";
+        Date today = todayIstDate();
+        String sql = "SELECT id FROM attendance_sessions WHERE batch_id = ? AND session_date = ? ORDER BY id DESC LIMIT 1";
         try {
-            return jdbcTemplate.queryForObject(sql, Long.class, targetBatchId);
+            return jdbcTemplate.queryForObject(sql, Long.class, targetBatchId, today);
         } catch (EmptyResultDataAccessException e) {
             String insertSql = "INSERT INTO attendance_sessions (batch_id, title, session_date, start_time, end_time, created_by) " +
-                               "VALUES (?, ?, CURRENT_DATE, '09:00:00', '11:00:00', ?)";
+                               "VALUES (?, ?, ?, '09:00:00', '11:00:00', ?)";
             KeyHolder kh = new GeneratedKeyHolder();
             jdbcTemplate.update(con -> {
                 PreparedStatement ps = con.prepareStatement(insertSql, Statement.RETURN_GENERATED_KEYS);
                 ps.setLong(1, targetBatchId);
-                ps.setString(2, "Classroom Lecture - " + java.time.LocalDate.now());
-                ps.setLong(3, adminUserId != null ? adminUserId : 1L);
+                ps.setString(2, "Classroom Lecture - " + today.toLocalDate());
+                ps.setDate(3, today);
+                ps.setLong(4, adminUserId != null ? adminUserId : 1L);
                 return ps;
             }, kh);
             return kh.getKey() != null ? kh.getKey().longValue() : 1L;
@@ -258,16 +271,18 @@ public class AttendanceRepository {
     }
 
     public void recordQrAttendance(Long sessionId, Long studentId, Long adminId, String source, String deviceInfo) {
+        Date today = todayIstDate();
         String sql = "INSERT INTO attendance_records (session_id, student_id, status, marked_by, source, attendance_date, device_info, marked_at) " +
-                     "VALUES (?, ?, 'PRESENT', ?, ?, CURRENT_DATE, ?, CURRENT_TIMESTAMP) " +
-                     "ON DUPLICATE KEY UPDATE status = 'PRESENT', marked_by = VALUES(marked_by), source = VALUES(source), marked_at = CURRENT_TIMESTAMP";
-        jdbcTemplate.update(sql, sessionId, studentId, adminId, source != null ? source : "QR_SCAN", deviceInfo);
+                     "VALUES (?, ?, 'PRESENT', ?, ?, ?, ?, CURRENT_TIMESTAMP) " +
+                     "ON DUPLICATE KEY UPDATE status = 'PRESENT', marked_by = VALUES(marked_by), source = VALUES(source), attendance_date = VALUES(attendance_date), marked_at = CURRENT_TIMESTAMP";
+        jdbcTemplate.update(sql, sessionId, studentId, adminId, source != null ? source : "QR_SCAN", today, deviceInfo);
     }
 
     public void logAudit(Long studentId, Long adminId, Long sessionId, String qrToken, String scanStatus, String deviceInfo, String ipAddress, String remarks) {
+        Date today = todayIstDate();
         String sql = "INSERT INTO attendance_audit_log (student_id, admin_id, session_id, qr_token_used, scan_status, attendance_date, scan_timestamp, device_info, ip_address, remarks) " +
-                     "VALUES (?, ?, ?, ?, ?, CURRENT_DATE, CURRENT_TIMESTAMP, ?, ?, ?)";
-        jdbcTemplate.update(sql, studentId, adminId, sessionId, qrToken, scanStatus, deviceInfo, ipAddress, remarks);
+                     "VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?, ?)";
+        jdbcTemplate.update(sql, studentId, adminId, sessionId, qrToken, scanStatus, today, deviceInfo, ipAddress, remarks);
     }
 
     public AttendanceDto.CalendarAttendanceResponse getCalendarAttendance(Long userId, int year, int month) {
@@ -291,7 +306,8 @@ public class AttendanceRepository {
                      "ar.status AS record_status, ar.marked_at, ar.source " +
                      "FROM attendance_sessions s " +
                      "LEFT JOIN attendance_records ar ON s.id = ar.session_id AND ar.student_id = ? " +
-                     "WHERE s.batch_id = ? AND YEAR(s.session_date) = ? AND MONTH(s.session_date) = ? " +
+                     "WHERE (s.batch_id = ? OR ar.student_id IS NOT NULL) " +
+                     "AND YEAR(s.session_date) = ? AND MONTH(s.session_date) = ? " +
                      "ORDER BY s.session_date ASC";
 
         List<AttendanceDto.CalendarDayStat> days = jdbcTemplate.query(sql, (rs, rowNum) -> {
@@ -342,7 +358,7 @@ public class AttendanceRepository {
                      "JOIN users u ON s.user_id = u.id " +
                      "LEFT JOIN batches b ON s.batch_id = b.id " +
                      "LEFT JOIN users admin_u ON ar.marked_by = admin_u.id " +
-                     "WHERE ar.attendance_date = CURRENT_DATE " +
+                     "WHERE ar.attendance_date = ? " +
                      "ORDER BY ar.marked_at DESC LIMIT 100";
 
         return jdbcTemplate.query(sql, (rs, rowNum) -> {
@@ -358,7 +374,7 @@ public class AttendanceRepository {
             item.setSource(rs.getString("source") != null ? rs.getString("source") : "QR_SCAN");
             item.setRemarks(rs.getString("remarks"));
             return item;
-        });
+        }, todayIstDate());
     }
 
     public void regenerateStudentQrToken(Long studentId, String newToken) {

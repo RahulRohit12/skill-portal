@@ -24,18 +24,24 @@ export const AttendanceCalendar: React.FC = () => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [selectedDay, setSelectedDay] = useState<CalendarDayStat | null>(null);
 
+  const getLocalTodayStr = () => {
+    const n = new Date();
+    return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+  };
+
   const fetchCalendar = async (year: number, month: number) => {
     setLoading(true);
     try {
       const res = await api.get('/attendance/calendar', {
-        params: { year, month }
-      });
+        params: { year, month },
+        skipCache: true,
+      } as any);
       const data = res.data?.data;
       setCalendarData(data || null);
       // Auto-select today if present in data
       if (data?.days) {
-        const todayStr = new Date().toISOString().split('T')[0];
-        const match = data.days.find((d: CalendarDayStat) => d.date === todayStr);
+        const currentTodayStr = getLocalTodayStr();
+        const match = data.days.find((d: CalendarDayStat) => d.date === currentTodayStr);
         setSelectedDay(match || data.days[data.days.length - 1] || null);
       }
     } catch (err) {
@@ -96,7 +102,7 @@ export const AttendanceCalendar: React.FC = () => {
     return map;
   }, [calendarData]);
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = getLocalTodayStr();
 
   return (
     <div className="p-6 rounded-3xl bg-[#0c0e12] border border-[#1f2430] shadow-xl space-y-6">

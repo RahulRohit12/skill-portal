@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
@@ -19,6 +20,7 @@ public class AttendanceService {
     private final com.skillportal.email.EmailService emailService;
     private final com.skillportal.notification.NotificationRepository notificationRepository;
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("hh:mm a");
+    private static final ZoneId IST_ZONE = ZoneId.of("Asia/Kolkata");
 
     @Autowired
     public AttendanceService(
@@ -85,8 +87,8 @@ public class AttendanceService {
             sessionId = attendanceRepository.findOrCreateTodaySessionForBatch(student.batchId, adminUserId);
         }
 
-        String timeStr = TIME_FORMATTER.format(LocalTime.now());
-        String dateStr = LocalDate.now().toString();
+        String timeStr = TIME_FORMATTER.format(LocalTime.now(IST_ZONE));
+        String dateStr = LocalDate.now(IST_ZONE).toString();
         String sessionTitle = "Classroom Session - " + dateStr;
 
         // Resolve real-time email notification target for this student
@@ -180,7 +182,7 @@ public class AttendanceService {
     }
 
     public AttendanceDto.CalendarAttendanceResponse getCalendarAttendance(Long userId, Integer year, Integer month) {
-        LocalDate now = LocalDate.now();
+        LocalDate now = LocalDate.now(IST_ZONE);
         int targetYear = (year != null && year > 2000) ? year : now.getYear();
         int targetMonth = (month != null && month >= 1 && month <= 12) ? month : now.getMonthValue();
         return attendanceRepository.getCalendarAttendance(userId, targetYear, targetMonth);

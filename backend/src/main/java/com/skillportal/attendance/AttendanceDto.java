@@ -63,6 +63,8 @@ public class AttendanceDto {
         private String sessionDate;
         private String status; // PRESENT, ABSENT, LATE, EXCUSED
         private String remarks;
+        private String source;
+        private String markedAt;
 
         public Long getSessionId() { return sessionId; }
         public void setSessionId(Long sessionId) { this.sessionId = sessionId; }
@@ -81,6 +83,12 @@ public class AttendanceDto {
 
         public String getRemarks() { return remarks; }
         public void setRemarks(String remarks) { this.remarks = remarks; }
+
+        public String getSource() { return source; }
+        public void setSource(String source) { this.source = source; }
+
+        public String getMarkedAt() { return markedAt; }
+        public void setMarkedAt(String markedAt) { this.markedAt = markedAt; }
     }
 
     public static class CreateSessionRequest {
