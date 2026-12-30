@@ -261,6 +261,66 @@ public class AdminService {
     }
 
     @Transactional
+    public java.util.Map<String, Object> bulkCreateQuestions(AdminDto.BulkQuestionCreateRequest req) {
+        if (req.getQuestions() == null || req.getQuestions().isEmpty()) {
+            throw new BadRequestException("At least one question is required for bulk import");
+        }
+        java.util.List<Long> createdIds = new java.util.ArrayList<>();
+        for (AdminDto.QuestionCreateRequest q : req.getQuestions()) {
+            if (q.getTitle() == null || q.getTitle().isBlank()) {
+                continue;
+            }
+            if (q.getDescription() == null || q.getDescription().isBlank()) {
+                q.setDescription(q.getTitle().trim());
+            }
+            if (q.getMarks() <= 0) {
+                q.setMarks(10);
+            }
+            createdIds.add(adminRepository.createQuestion(q));
+        }
+
+        if (createdIds.isEmpty()) {
+            throw new BadRequestException("No valid questions found to import");
+        }
+
+        Long targetSectionId = null;
+        if (req.getAssignmentId() != null && req.getAssignmentId() > 0) {
+            targetSectionId = adminRepository.resolveOrCreateAssignmentSection(
+                    req.getAssignmentId(), req.getSectionId(), req.getSectionTitle(), req.getTopicName());
+            adminRepository.attachQuestionsToSection(targetSectionId, createdIds);
+        }
+
+        java.util.Map<String, Object> result = new java.util.HashMap<>();
+        result.put("createdCount", createdIds.size());
+        result.put("questionIds", createdIds);
+        if (targetSectionId != null) {
+            result.put("sectionId", targetSectionId);
+            result.put("assignmentId", req.getAssignmentId());
+        }
+        return result;
+    }
+
+    @Transactional
+    public int bulkDeleteQuestions(List<Long> ids) {
+        return adminRepository.bulkDeleteQuestions(ids);
+    }
+
+    public List<AdminDto.AssignmentSectionSummaryItem> getAssignmentSections(Long assignmentId) {
+        return adminRepository.getAssignmentSections(assignmentId);
+    }
+
+    @Transactional
+    public java.util.Map<String, Object> attachQuestionsToAssignment(Long assignmentId, AdminDto.AttachQuestionsRequest req) {
+        if (req.getQuestionIds() == null || req.getQuestionIds().isEmpty()) {
+            throw new BadRequestException("Select at least one question to attach");
+        }
+        Long sectionId = adminRepository.resolveOrCreateAssignmentSection(
+                assignmentId, req.getSectionId(), req.getSectionTitle(), req.getTopicName());
+        int attached = adminRepository.attachQuestionsToSection(sectionId, req.getQuestionIds());
+        return java.util.Map.of("sectionId", sectionId, "attachedCount", attached);
+    }
+
+    @Transactional
     public void deleteQuestion(Long id) {
         adminRepository.deleteQuestion(id);
     }

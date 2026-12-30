@@ -107,7 +107,7 @@ export const AdminDashboardPage: React.FC = () => {
     { id: 'live', label: 'Live Classes', icon: Radio },
     { id: 'courses', label: 'Courses', icon: FolderTree },
     { id: 'assignments', label: 'Assignments', icon: FileCheck2 },
-    { id: 'questions', label: 'Question Bank', icon: FileQuestion },
+    { id: 'questions', label: 'Programming & Qs', icon: FileQuestion },
     { id: 'tests', label: 'Tests', icon: FileSpreadsheet },
     { id: 'attendance', label: 'Attendance', icon: CalendarCheck },
     { id: 'materials', label: 'Materials', icon: FolderArchive },

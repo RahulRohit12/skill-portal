@@ -1006,6 +1006,7 @@ public class AdminDto {
 
     public static class AssignmentSectionCreateDto {
         private String title;
+        private String topicName;
         private String description;
         private int sectionNumber;
         private List<Long> questionIds;
@@ -1013,11 +1014,86 @@ public class AdminDto {
         public String getTitle() { return title; }
         public void setTitle(String title) { this.title = title; }
 
+        public String getTopicName() { return topicName; }
+        public void setTopicName(String topicName) { this.topicName = topicName; }
+
         public String getDescription() { return description; }
         public void setDescription(String description) { this.description = description; }
 
         public int getSectionNumber() { return sectionNumber; }
         public void setSectionNumber(int sectionNumber) { this.sectionNumber = sectionNumber; }
+
+        public List<Long> getQuestionIds() { return questionIds; }
+        public void setQuestionIds(List<Long> questionIds) { this.questionIds = questionIds; }
+    }
+
+    public static class BulkQuestionCreateRequest {
+        private List<QuestionCreateRequest> questions;
+        private Long assignmentId;
+        private Long sectionId;
+        private String sectionTitle;
+        private String topicName;
+
+        public List<QuestionCreateRequest> getQuestions() { return questions; }
+        public void setQuestions(List<QuestionCreateRequest> questions) { this.questions = questions; }
+
+        public Long getAssignmentId() { return assignmentId; }
+        public void setAssignmentId(Long assignmentId) { this.assignmentId = assignmentId; }
+
+        public Long getSectionId() { return sectionId; }
+        public void setSectionId(Long sectionId) { this.sectionId = sectionId; }
+
+        public String getSectionTitle() { return sectionTitle; }
+        public void setSectionTitle(String sectionTitle) { this.sectionTitle = sectionTitle; }
+
+        public String getTopicName() { return topicName; }
+        public void setTopicName(String topicName) { this.topicName = topicName; }
+    }
+
+    public static class BulkDeleteRequest {
+        private List<Long> ids;
+
+        public List<Long> getIds() { return ids; }
+        public void setIds(List<Long> ids) { this.ids = ids; }
+    }
+
+    public static class AssignmentSectionSummaryItem {
+        private Long id;
+        private int sectionNumber;
+        private String topicName;
+        private String title;
+        private int questionCount;
+
+        public Long getId() { return id; }
+        public void setId(Long id) { this.id = id; }
+
+        public int getSectionNumber() { return sectionNumber; }
+        public void setSectionNumber(int sectionNumber) { this.sectionNumber = sectionNumber; }
+
+        public String getTopicName() { return topicName; }
+        public void setTopicName(String topicName) { this.topicName = topicName; }
+
+        public String getTitle() { return title; }
+        public void setTitle(String title) { this.title = title; }
+
+        public int getQuestionCount() { return questionCount; }
+        public void setQuestionCount(int questionCount) { this.questionCount = questionCount; }
+    }
+
+    public static class AttachQuestionsRequest {
+        private Long sectionId;
+        private String sectionTitle;
+        private String topicName;
+        private List<Long> questionIds;
+
+        public Long getSectionId() { return sectionId; }
+        public void setSectionId(Long sectionId) { this.sectionId = sectionId; }
+
+        public String getSectionTitle() { return sectionTitle; }
+        public void setSectionTitle(String sectionTitle) { this.sectionTitle = sectionTitle; }
+
+        public String getTopicName() { return topicName; }
+        public void setTopicName(String topicName) { this.topicName = topicName; }
 
         public List<Long> getQuestionIds() { return questionIds; }
         public void setQuestionIds(List<Long> questionIds) { this.questionIds = questionIds; }

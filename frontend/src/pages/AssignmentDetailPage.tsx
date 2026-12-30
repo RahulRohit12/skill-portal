@@ -27,6 +27,7 @@ import {
 import api from '../api/client';
 import { AssignmentDetail, QuestionDetail } from '../types';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { useAuth } from '../context/AuthContext';
 import {
   assignmentStore,
   Topic,
@@ -39,6 +40,8 @@ import { AiPdfImportModal } from '../components/assignment/AiPdfImportModal';
 export const AssignmentDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdminOrInstructor = user?.role === 'ROLE_ADMIN' || user?.role === 'ROLE_INSTRUCTOR';
   const assignmentIdNum = Number(id) || 1;
 
   const [assignment, setAssignment] = useState<AssignmentDetail | null>(null);
@@ -268,43 +271,45 @@ export const AssignmentDetailPage: React.FC = () => {
           <span>Back to Assignments</span>
         </Link>
 
-        {/* Action Buttons */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setIsNewTopicPromptOpen(true)}
-            className="px-3 py-1.5 rounded-xl bg-[#141822] hover:bg-[#1c2232] border border-[#232c40] text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
-          >
-            <Layers className="w-3.5 h-3.5 text-[#00c2ff]" />
-            <span>+ Add Topic</span>
-          </button>
+        {/* Admin-Only Quick Authoring Buttons */}
+        {isAdminOrInstructor && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => setIsNewTopicPromptOpen(true)}
+              className="px-3 py-1.5 rounded-xl bg-[#141822] hover:bg-[#1c2232] border border-[#232c40] text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+            >
+              <Layers className="w-3.5 h-3.5 text-[#00c2ff]" />
+              <span>+ Add Topic</span>
+            </button>
 
-          <button
-            onClick={() => {
-              setTargetTopicIdForSubTopic(currentSection.topicId || topics[0]?.id || 1);
-              setIsNewSubTopicPromptOpen(true);
-            }}
-            className="px-3 py-1.5 rounded-xl bg-[#141822] hover:bg-[#1c2232] border border-[#232c40] text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
-          >
-            <FolderPlus className="w-3.5 h-3.5 text-emerald-400" />
-            <span>+ Add Sub-Topic</span>
-          </button>
+            <button
+              onClick={() => {
+                setTargetTopicIdForSubTopic(currentSection.topicId || topics[0]?.id || 1);
+                setIsNewSubTopicPromptOpen(true);
+              }}
+              className="px-3 py-1.5 rounded-xl bg-[#141822] hover:bg-[#1c2232] border border-[#232c40] text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+            >
+              <FolderPlus className="w-3.5 h-3.5 text-emerald-400" />
+              <span>+ Add Sub-Topic</span>
+            </button>
 
-          <button
-            onClick={() => setIsAiPdfImportModalOpen(true)}
-            className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-[#00c2ff] to-[#38bdf8] hover:from-[#38bdf8] hover:to-[#00c2ff] text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-md shadow-cyan-500/20 transition-all"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>✨ AI Import from PDF / Text</span>
-          </button>
+            <button
+              onClick={() => setIsAiPdfImportModalOpen(true)}
+              className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-[#00c2ff] to-[#38bdf8] hover:from-[#38bdf8] hover:to-[#00c2ff] text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-md shadow-cyan-500/20 transition-all"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Bulk Import / AI PDF</span>
+            </button>
 
-          <button
-            onClick={() => setIsAddQuestionModalOpen(true)}
-            className="px-3 py-1.5 rounded-xl bg-[#181f2c] hover:bg-[#222c3e] border border-[#2e3b52] text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-all"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Manual Add</span>
-          </button>
-        </div>
+            <button
+              onClick={() => setIsAddQuestionModalOpen(true)}
+              className="px-3 py-1.5 rounded-xl bg-[#181f2c] hover:bg-[#222c3e] border border-[#2e3b52] text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-all"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add Question</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Header Info */}
@@ -460,18 +465,20 @@ export const AssignmentDetailPage: React.FC = () => {
                       <span className="text-[10px] text-slate-400 bg-[#192130] px-2 py-0.5 rounded-full font-mono">
                         {topicSolvedQ}/{topicTotalQ} Qs
                       </span>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setTargetTopicIdForSubTopic(topic.id);
-                          setIsNewSubTopicPromptOpen(true);
-                        }}
-                        className="text-[11px] text-emerald-400 hover:text-emerald-300 font-bold px-1"
-                        title="Add sub-topic to this topic"
-                      >
-                        + Sub
-                      </button>
+                      {isAdminOrInstructor && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setTargetTopicIdForSubTopic(topic.id);
+                            setIsNewSubTopicPromptOpen(true);
+                          }}
+                          className="text-[11px] text-emerald-400 hover:text-emerald-300 font-bold px-1"
+                          title="Add sub-topic to this topic"
+                        >
+                          + Sub
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -540,26 +547,28 @@ export const AssignmentDetailPage: React.FC = () => {
             })}
           </div>
 
-          {/* Quick Bottom Actions */}
-          <div className="pt-2 border-t border-[#1a1f2c] flex gap-2">
-            <button
-              onClick={() => setIsNewTopicPromptOpen(true)}
-              className="flex-1 py-2 px-3 rounded-xl bg-[#141822] hover:bg-[#1a202e] border border-dashed border-[#263147] hover:border-[#00c2ff]/50 text-slate-300 hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
-            >
-              <Layers className="w-3.5 h-3.5 text-[#00c2ff]" />
-              <span>+ Add Topic</span>
-            </button>
-            <button
-              onClick={() => {
-                setTargetTopicIdForSubTopic(currentSection.topicId || topics[0]?.id || 1);
-                setIsNewSubTopicPromptOpen(true);
-              }}
-              className="flex-1 py-2 px-3 rounded-xl bg-[#141822] hover:bg-[#1a202e] border border-dashed border-[#263147] hover:border-emerald-500/50 text-slate-300 hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
-            >
-              <FolderPlus className="w-3.5 h-3.5 text-emerald-400" />
-              <span>+ Sub-Topic</span>
-            </button>
-          </div>
+          {/* Quick Bottom Actions (Admin Only) */}
+          {isAdminOrInstructor && (
+            <div className="pt-2 border-t border-[#1a1f2c] flex gap-2">
+              <button
+                onClick={() => setIsNewTopicPromptOpen(true)}
+                className="flex-1 py-2 px-3 rounded-xl bg-[#141822] hover:bg-[#1a202e] border border-dashed border-[#263147] hover:border-[#00c2ff]/50 text-slate-300 hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
+              >
+                <Layers className="w-3.5 h-3.5 text-[#00c2ff]" />
+                <span>+ Add Topic</span>
+              </button>
+              <button
+                onClick={() => {
+                  setTargetTopicIdForSubTopic(currentSection.topicId || topics[0]?.id || 1);
+                  setIsNewSubTopicPromptOpen(true);
+                }}
+                className="flex-1 py-2 px-3 rounded-xl bg-[#141822] hover:bg-[#1a202e] border border-dashed border-[#263147] hover:border-emerald-500/50 text-slate-300 hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
+              >
+                <FolderPlus className="w-3.5 h-3.5 text-emerald-400" />
+                <span>+ Sub-Topic</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Right Column: Questions in active Sub-Topic */}
@@ -584,23 +593,25 @@ export const AssignmentDetailPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setIsAiPdfImportModalOpen(true)}
-                className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#00c2ff] to-[#38bdf8] hover:from-[#38bdf8] hover:to-[#00c2ff] text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-md shadow-cyan-500/20 transition-all"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>AI Import from PDF</span>
-              </button>
+            {isAdminOrInstructor && (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setIsAiPdfImportModalOpen(true)}
+                  className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#00c2ff] to-[#38bdf8] hover:from-[#38bdf8] hover:to-[#00c2ff] text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-md shadow-cyan-500/20 transition-all"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>AI Import from PDF</span>
+                </button>
 
-              <button
-                onClick={() => setIsAddQuestionModalOpen(true)}
-                className="px-3.5 py-1.5 rounded-xl bg-[#181f2c] hover:bg-[#222c3e] border border-[#2e3b52] text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-all"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Question</span>
-              </button>
-            </div>
+                <button
+                  onClick={() => setIsAddQuestionModalOpen(true)}
+                  className="px-3.5 py-1.5 rounded-xl bg-[#181f2c] hover:bg-[#222c3e] border border-[#2e3b52] text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-all"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Question</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Locked Notice if section is locked */}

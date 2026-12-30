@@ -881,15 +881,18 @@ public class AdminRepository {
                 int secNum = sec.getSectionNumber() > 0 ? sec.getSectionNumber() : (i + 1);
 
                 KeyHolder secKeyHolder = new GeneratedKeyHolder();
+                final String topicName = (sec.getTopicName() != null && !sec.getTopicName().isBlank())
+                        ? sec.getTopicName().trim() : "Programming";
                 jdbcTemplate.update(connection -> {
                     PreparedStatement ps = connection.prepareStatement(
-                            "INSERT INTO assignment_sections (assignment_id, section_number, title, description, order_index) VALUES (?, ?, ?, ?, ?)",
+                            "INSERT INTO assignment_sections (assignment_id, section_number, topic_name, title, description, order_index) VALUES (?, ?, ?, ?, ?, ?)",
                             Statement.RETURN_GENERATED_KEYS);
                     ps.setLong(1, assignmentId);
                     ps.setInt(2, secNum);
-                    ps.setString(3, sec.getTitle());
-                    ps.setString(4, sec.getDescription());
-                    ps.setInt(5, secNum);
+                    ps.setString(3, topicName);
+                    ps.setString(4, sec.getTitle());
+                    ps.setString(5, sec.getDescription());
+                    ps.setInt(6, secNum);
                     return ps;
                 }, secKeyHolder);
 
@@ -924,7 +927,7 @@ public class AdminRepository {
                 "LEFT JOIN modules m ON t.module_id = m.id " +
                 "LEFT JOIN subjects s ON m.subject_id = s.id " +
                 "LEFT JOIN courses c ON s.course_id = c.id " +
-                "WHERE 1=1 "
+                "WHERE q.is_active = TRUE "
         );
 
         List<Object> params = new ArrayList<>();
@@ -952,7 +955,7 @@ public class AdminRepository {
             params.add(p);
         }
 
-        sql.append("ORDER BY q.id DESC LIMIT 50");
+        sql.append("ORDER BY q.id DESC LIMIT 500");
 
         List<AdminDto.QuestionBankItem> list = jdbcTemplate.query(sql.toString(), (rs, rowNum) -> {
             AdminDto.QuestionBankItem item = new AdminDto.QuestionBankItem();
@@ -1060,6 +1063,97 @@ public class AdminRepository {
 
     public void deleteQuestion(Long id) {
         jdbcTemplate.update("UPDATE questions SET is_active = FALSE WHERE id = ?", id);
+    }
+
+    public int bulkDeleteQuestions(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) return 0;
+        int total = 0;
+        for (Long id : ids) {
+            if (id != null) {
+                total += jdbcTemplate.update("UPDATE questions SET is_active = FALSE WHERE id = ?", id);
+            }
+        }
+        return total;
+    }
+
+    public List<AdminDto.AssignmentSectionSummaryItem> getAssignmentSections(Long assignmentId) {
+        String sql = "SELECT s.id, s.section_number, COALESCE(s.topic_name, 'General') AS topic_name, s.title, " +
+                     "COUNT(aq.question_id) AS question_count " +
+                     "FROM assignment_sections s " +
+                     "LEFT JOIN assignment_questions aq ON s.id = aq.section_id " +
+                     "WHERE s.assignment_id = ? " +
+                     "GROUP BY s.id, s.section_number, s.topic_name, s.title " +
+                     "ORDER BY s.section_number ASC, s.id ASC";
+        return jdbcTemplate.query(sql, (rs, rowNum) -> {
+            AdminDto.AssignmentSectionSummaryItem item = new AdminDto.AssignmentSectionSummaryItem();
+            item.setId(rs.getLong("id"));
+            item.setSectionNumber(rs.getInt("section_number"));
+            item.setTopicName(rs.getString("topic_name"));
+            item.setTitle(rs.getString("title"));
+            item.setQuestionCount(rs.getInt("question_count"));
+            return item;
+        }, assignmentId);
+    }
+
+    public Long resolveOrCreateAssignmentSection(Long assignmentId, Long sectionId, String sectionTitle, String topicName) {
+        if (sectionId != null && sectionId > 0) {
+            Integer exists = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM assignment_sections WHERE id = ? AND assignment_id = ?",
+                    Integer.class, sectionId, assignmentId);
+            if (exists != null && exists > 0) {
+                return sectionId;
+            }
+        }
+
+        String cleanTitle = (sectionTitle != null && !sectionTitle.isBlank()) ? sectionTitle.trim() : null;
+        if (cleanTitle == null) {
+            List<Long> existing = jdbcTemplate.queryForList(
+                    "SELECT id FROM assignment_sections WHERE assignment_id = ? ORDER BY section_number ASC, id ASC LIMIT 1",
+                    Long.class, assignmentId);
+            if (!existing.isEmpty()) {
+                return existing.get(0);
+            }
+            cleanTitle = "Section 1: Practice Questions";
+        }
+
+        Integer maxSecNum = jdbcTemplate.queryForObject(
+                "SELECT COALESCE(MAX(section_number), 0) FROM assignment_sections WHERE assignment_id = ?",
+                Integer.class, assignmentId);
+        int nextSecNum = (maxSecNum != null ? maxSecNum : 0) + 1;
+        final String finalTitle = cleanTitle;
+        final String finalTopic = (topicName != null && !topicName.isBlank()) ? topicName.trim() : "Programming";
+
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        jdbcTemplate.update(connection -> {
+            PreparedStatement ps = connection.prepareStatement(
+                    "INSERT INTO assignment_sections (assignment_id, section_number, topic_name, title, description, order_index) VALUES (?, ?, ?, ?, ?, ?)",
+                    Statement.RETURN_GENERATED_KEYS);
+            ps.setLong(1, assignmentId);
+            ps.setInt(2, nextSecNum);
+            ps.setString(3, finalTopic);
+            ps.setString(4, finalTitle);
+            ps.setString(5, "Section questions");
+            ps.setInt(6, nextSecNum);
+            return ps;
+        }, keyHolder);
+        return Objects.requireNonNull(keyHolder.getKey()).longValue();
+    }
+
+    public int attachQuestionsToSection(Long sectionId, List<Long> questionIds) {
+        if (sectionId == null || questionIds == null || questionIds.isEmpty()) return 0;
+        Integer maxOrder = jdbcTemplate.queryForObject(
+                "SELECT COALESCE(MAX(order_index), 0) FROM assignment_questions WHERE section_id = ?",
+                Integer.class, sectionId);
+        int nextOrder = (maxOrder != null ? maxOrder : 0) + 1;
+        int added = 0;
+        for (Long qId : questionIds) {
+            if (qId == null) continue;
+            added += jdbcTemplate.update(
+                    "INSERT INTO assignment_questions (section_id, question_id, order_index) VALUES (?, ?, ?) " +
+                    "ON DUPLICATE KEY UPDATE order_index = VALUES(order_index)",
+                    sectionId, qId, nextOrder++);
+        }
+        return added;
     }
 
     // ==========================================

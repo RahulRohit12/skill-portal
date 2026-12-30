@@ -234,6 +234,21 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success("Assignment created successfully", Map.of("id", id)));
     }
 
+    @GetMapping("/assignments/{id}/sections")
+    @Operation(summary = "List sections of an assignment for managing questions")
+    public ResponseEntity<ApiResponse<List<AdminDto.AssignmentSectionSummaryItem>>> getAssignmentSections(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success(adminService.getAssignmentSections(id)));
+    }
+
+    @PostMapping("/assignments/{id}/questions")
+    @Operation(summary = "Attach selected questions (e.g. 50 questions) to an assignment section")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> attachQuestionsToAssignment(
+            @PathVariable Long id,
+            @RequestBody AdminDto.AttachQuestionsRequest req) {
+        Map<String, Object> res = adminService.attachQuestionsToAssignment(id, req);
+        return ResponseEntity.ok(ApiResponse.success("Questions attached to assignment successfully", res));
+    }
+
     @DeleteMapping("/assignments/{id}")
     @Operation(summary = "Delete assignment")
     public ResponseEntity<ApiResponse<Void>> deleteAssignment(@PathVariable Long id) {
@@ -260,6 +275,22 @@ public class AdminController {
     public ResponseEntity<ApiResponse<Map<String, Object>>> createQuestion(@RequestBody AdminDto.QuestionCreateRequest req) {
         Long id = adminService.createQuestion(req);
         return ResponseEntity.ok(ApiResponse.success("Question created successfully", Map.of("id", id)));
+    }
+
+    @PostMapping("/questions/bulk")
+    @Operation(summary = "Bulk create up to 50+ questions at once and optionally attach to an assignment")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> bulkCreateQuestions(
+            @RequestBody AdminDto.BulkQuestionCreateRequest req) {
+        Map<String, Object> result = adminService.bulkCreateQuestions(req);
+        return ResponseEntity.ok(ApiResponse.success("Bulk questions imported successfully", result));
+    }
+
+    @PostMapping("/questions/bulk-delete")
+    @Operation(summary = "Bulk delete selected questions")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> bulkDeleteQuestions(
+            @RequestBody AdminDto.BulkDeleteRequest req) {
+        int count = adminService.bulkDeleteQuestions(req.getIds());
+        return ResponseEntity.ok(ApiResponse.success("Selected questions deleted", Map.of("deletedCount", count)));
     }
 
     @DeleteMapping("/questions/{id}")
