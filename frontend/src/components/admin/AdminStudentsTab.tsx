@@ -68,6 +68,34 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ batches, cou
   const [deleteAllConfirmText, setDeleteAllConfirmText] = useState('');
   const [deletingAll, setDeletingAll] = useState(false);
 
+  // Live synced Domains & Sub-Batches so newly added Domains always show immediately
+  const [liveCourses, setLiveCourses] = useState<CourseItem[]>(courses);
+  const [liveBatches, setLiveBatches] = useState<BatchItem[]>(batches);
+
+  useEffect(() => {
+    setLiveCourses(courses);
+  }, [courses]);
+
+  useEffect(() => {
+    setLiveBatches(batches);
+  }, [batches]);
+
+  const refreshDomainsAndBatches = async () => {
+    try {
+      const [cRes, bRes] = await Promise.all([
+        api.get('/admin/courses', { skipCache: true } as any),
+        api.get('/admin/batches', { skipCache: true } as any),
+      ]);
+      const freshCourses: CourseItem[] = cRes.data?.data || [];
+      const freshBatches: BatchItem[] = bRes.data?.data || [];
+      setLiveCourses(freshCourses);
+      setLiveBatches(freshBatches);
+      return { freshCourses, freshBatches };
+    } catch {
+      return { freshCourses: liveCourses, freshBatches: liveBatches };
+    }
+  };
+
   // Form states for Add Student
   const [addForm, setAddForm] = useState({
     fullName: '',
@@ -77,7 +105,8 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ batches, cou
     studentIdNumber: '',
     phone: '',
     college: '',
-    batchId: batches.length > 0 ? batches[0].id : 1,
+    courseId: courses.length > 0 ? courses[0].id : 0,
+    batchId: '' as number | '',
   });
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -87,10 +116,71 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ batches, cou
   const [confirmPassword, setConfirmPassword] = useState('');
   const [pwdError, setPwdError] = useState<string | null>(null);
 
+  useEffect(() => {
+    refreshDomainsAndBatches();
+  }, []);
+
+  useEffect(() => {
+    if (!addForm.courseId && liveCourses.length > 0) {
+      const firstDomainId = liveCourses[0].id;
+      const firstBatch = liveBatches.find((b) => b.courseId === firstDomainId);
+      setAddForm((prev) => ({
+        ...prev,
+        courseId: firstDomainId,
+        batchId: firstBatch ? firstBatch.id : '',
+      }));
+    }
+  }, [liveCourses, liveBatches]);
+
   const filteredBatchOptions =
     selectedDomain === 'ALL'
-      ? batches
-      : batches.filter((b) => String(b.courseId || '') === selectedDomain);
+      ? liveBatches
+      : liveBatches.filter((b) => String(b.courseId || '') === selectedDomain);
+
+  const addDomainSubBatches = liveBatches.filter(
+    (b) => Number(b.courseId || 0) === Number(addForm.courseId || 0)
+  );
+
+  const editDomainId =
+    editingStudent?.courseId ||
+    liveBatches.find((b) => b.id === editingStudent?.batchId)?.courseId ||
+    liveCourses[0]?.id ||
+    0;
+
+  const editDomainSubBatches = liveBatches.filter(
+    (b) => Number(b.courseId || 0) === Number(editDomainId)
+  );
+
+  const openAddStudentModal = async () => {
+    setFormError(null);
+    const { freshCourses, freshBatches } = await refreshDomainsAndBatches();
+    const defaultDomainId =
+      selectedDomain !== 'ALL'
+        ? Number(selectedDomain)
+        : freshCourses[0]?.id || 0;
+    const defaultBatch = freshBatches.find((b) => b.courseId === defaultDomainId);
+    setAddForm((prev) => ({
+      ...prev,
+      courseId: prev.courseId && freshCourses.some((c) => c.id === prev.courseId)
+        ? prev.courseId
+        : defaultDomainId,
+      batchId: defaultBatch ? defaultBatch.id : '',
+    }));
+    setShowAddModal(true);
+  };
+
+  const openEditStudentModal = async (student: StudentAdminItem) => {
+    setFormError(null);
+    const { freshCourses, freshBatches } = await refreshDomainsAndBatches();
+    const resolvedDomain =
+      student.courseId ||
+      freshBatches.find((b) => b.id === student.batchId)?.courseId ||
+      freshCourses[0]?.id;
+    setEditingStudent({
+      ...student,
+      courseId: resolvedDomain,
+    });
+  };
 
   const fetchStudents = async () => {
     setLoading(true);
@@ -224,6 +314,11 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ batches, cou
       return;
     }
 
+    if (!addForm.courseId) {
+      setFormError('Please select a training Domain for this student.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const payload: StudentCreateRequest = {
@@ -235,11 +330,14 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ batches, cou
         studentCode: addForm.studentIdNumber.trim().toUpperCase(),
         phone: addForm.phone.trim() || undefined,
         college: addForm.college.trim() || undefined,
-        batchId: Number(addForm.batchId),
+        courseId: Number(addForm.courseId),
+        batchId: addForm.batchId ? Number(addForm.batchId) : undefined,
       };
 
       await api.post('/admin/students', payload);
       setShowAddModal(false);
+      const firstDomainId = liveCourses.length > 0 ? liveCourses[0].id : 0;
+      const firstBatch = liveBatches.find((b) => b.courseId === firstDomainId);
       setAddForm({
         fullName: '',
         email: '',
@@ -248,10 +346,12 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ batches, cou
         studentIdNumber: '',
         phone: '',
         college: '',
-        batchId: batches.length > 0 ? batches[0].id : 1,
+        courseId: firstDomainId,
+        batchId: firstBatch ? firstBatch.id : '',
       });
       showNotification('New student account created successfully! The student can now log in immediately.');
       fetchStudents();
+      refreshDomainsAndBatches();
     } catch (err: any) {
       setFormError(err.response?.data?.message || 'Failed to create student.');
     } finally {
@@ -274,13 +374,15 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ batches, cou
         studentCode: editingStudent.studentIdNumber.trim().toUpperCase(),
         phone: editingStudent.phone || '',
         college: editingStudent.college || '',
-        batchId: editingStudent.batchId,
+        courseId: editDomainId || undefined,
+        batchId: editingStudent.batchId || undefined,
       };
 
       await api.put(`/admin/students/${editingStudent.userId}`, payload);
       setEditingStudent(null);
       showNotification('Student details updated successfully!');
       fetchStudents();
+      refreshDomainsAndBatches();
     } catch (err: any) {
       setFormError(err.response?.data?.message || 'Failed to update student.');
     } finally {
@@ -403,10 +505,7 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ batches, cou
             )}
 
             <button
-              onClick={() => {
-                setFormError(null);
-                setShowAddModal(true);
-              }}
+              onClick={openAddStudentModal}
               className="px-4 py-2.5 bg-[#00c2ff] hover:bg-[#38bdf8] text-slate-950 rounded-xl text-xs font-black transition-all shadow-sm flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
@@ -440,8 +539,8 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ batches, cou
               }}
               className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-[#00c2ff]"
             >
-              <option value="ALL">All Domains</option>
-              {courses.map((c) => (
+              <option value="ALL">All Domains ({liveCourses.length})</option>
+              {liveCourses.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.title}
                 </option>
@@ -552,10 +651,7 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ batches, cou
                       <QrCode className="w-3.5 h-3.5" />
                     </button>
                     <button
-                      onClick={() => {
-                        setFormError(null);
-                        setEditingStudent(student);
-                      }}
+                      onClick={() => openEditStudentModal(student)}
                       className="p-2 rounded-lg border border-slate-200 dark:border-[#252f42] text-slate-500 hover:text-amber-500"
                       title="Edit Student"
                     >
@@ -650,10 +746,7 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ batches, cou
                             <QrCode className="w-3.5 h-3.5" />
                           </button>
                           <button
-                            onClick={() => {
-                              setFormError(null);
-                              setEditingStudent(student);
-                            }}
+                            onClick={() => openEditStudentModal(student)}
                             className="p-1.5 rounded-lg border border-slate-200 dark:border-[#242c3d] text-slate-500 hover:text-amber-500 transition-colors"
                             title="Edit Student Info"
                           >
@@ -817,21 +910,62 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ batches, cou
                 </div>
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Domain & Sub-Batch *
-                </label>
-                <select
-                  value={addForm.batchId}
-                  onChange={(e) => setAddForm({ ...addForm, batchId: Number(e.target.value) })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-brand-500"
-                >
-                  {batches.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.courseTitle ? `${b.courseTitle} — ` : ''}{b.name} ({b.code})
-                    </option>
-                  ))}
-                </select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Domain * ({liveCourses.length} available)
+                  </label>
+                  <select
+                    required
+                    value={addForm.courseId || ''}
+                    onChange={(e) => {
+                      const nextDomainId = Number(e.target.value);
+                      const matchingBatch = liveBatches.find((b) => b.courseId === nextDomainId);
+                      setAddForm({
+                        ...addForm,
+                        courseId: nextDomainId,
+                        batchId: matchingBatch ? matchingBatch.id : '',
+                      });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-brand-500"
+                  >
+                    {liveCourses.length === 0 ? (
+                      <option value="">No domains created yet</option>
+                    ) : (
+                      liveCourses.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.title}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Sub-Batch
+                  </label>
+                  <select
+                    value={addForm.batchId}
+                    onChange={(e) =>
+                      setAddForm({
+                        ...addForm,
+                        batchId: e.target.value ? Number(e.target.value) : '',
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-brand-500"
+                  >
+                    {addDomainSubBatches.length === 0 ? (
+                      <option value="">Auto-create Default Batch (Dec B1)</option>
+                    ) : (
+                      addDomainSubBatches.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name} ({b.code})
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
@@ -948,21 +1082,57 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ batches, cou
                 </div>
               </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  Domain & Sub-Batch
-                </label>
-                <select
-                  value={editingStudent.batchId || batches[0]?.id}
-                  onChange={(e) => setEditingStudent({ ...editingStudent, batchId: Number(e.target.value) })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-brand-500"
-                >
-                  {batches.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.courseTitle ? `${b.courseTitle} — ` : ''}{b.name} ({b.code})
-                    </option>
-                  ))}
-                </select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Domain *
+                  </label>
+                  <select
+                    value={editDomainId}
+                    onChange={(e) => {
+                      const nextDomainId = Number(e.target.value);
+                      const matchingBatch = liveBatches.find((b) => b.courseId === nextDomainId);
+                      setEditingStudent({
+                        ...editingStudent,
+                        courseId: nextDomainId,
+                        batchId: matchingBatch ? matchingBatch.id : undefined,
+                      });
+                    }}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-brand-500"
+                  >
+                    {liveCourses.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Sub-Batch
+                  </label>
+                  <select
+                    value={editingStudent.batchId || ''}
+                    onChange={(e) =>
+                      setEditingStudent({
+                        ...editingStudent,
+                        batchId: e.target.value ? Number(e.target.value) : undefined,
+                      })
+                    }
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-brand-500"
+                  >
+                    {editDomainSubBatches.length === 0 ? (
+                      <option value="">Auto-create Default Batch (Dec B1)</option>
+                    ) : (
+                      editDomainSubBatches.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name} ({b.code})
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">

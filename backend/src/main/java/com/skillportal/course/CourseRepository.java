@@ -194,6 +194,7 @@ public class CourseRepository {
             s.setCourseId(rs.getLong("course_id"));
             s.setTitle(rs.getString("title"));
             s.setDescription(rs.getString("description"));
+            s.setThumbnailUrl(rs.getString("thumbnail_url"));
             s.setOrderIndex(rs.getInt("order_index"));
             s.setModules(new java.util.ArrayList<>());
             return s;

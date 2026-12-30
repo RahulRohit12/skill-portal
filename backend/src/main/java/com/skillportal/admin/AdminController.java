@@ -196,6 +196,13 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success("Subject created successfully", Map.of("id", id)));
     }
 
+    @PutMapping("/subjects/{id}")
+    @Operation(summary = "Update a subject title, description, or cover image")
+    public ResponseEntity<ApiResponse<Void>> updateSubject(@PathVariable Long id, @RequestBody AdminDto.SubjectCreateRequest req) {
+        adminService.updateSubject(id, req);
+        return ResponseEntity.ok(ApiResponse.success("Subject updated successfully", null));
+    }
+
     @PostMapping("/modules")
     @Operation(summary = "Create a module under subject")
     public ResponseEntity<ApiResponse<Map<String, Object>>> createModule(@RequestBody AdminDto.ModuleCreateRequest req) {

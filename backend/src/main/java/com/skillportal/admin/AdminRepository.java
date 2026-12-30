@@ -351,6 +351,38 @@ public class AdminRepository {
         return count != null && count > 0;
     }
 
+    private Long resolveOrCreateBatchForCourse(Long courseId) {
+        if (courseId == null) return null;
+        try {
+            List<Long> existing = jdbcTemplate.queryForList(
+                    "SELECT id FROM batches WHERE course_id = ? ORDER BY is_active DESC, id ASC LIMIT 1",
+                    Long.class, courseId);
+            if (!existing.isEmpty()) {
+                return existing.get(0);
+            }
+            String title = jdbcTemplate.queryForObject(
+                    "SELECT title FROM courses WHERE id = ?", String.class, courseId);
+            String clean = (title != null ? title : "DOM").replaceAll("[^A-Za-z0-9]", "").toUpperCase();
+            String prefix = clean.length() >= 3 ? clean.substring(0, 3) : clean;
+            String batchCode = prefix + "-B1-" + courseId;
+            KeyHolder keyHolder = new GeneratedKeyHolder();
+            jdbcTemplate.update(connection -> {
+                PreparedStatement ps = connection.prepareStatement(
+                        "INSERT INTO batches (name, code, description, course_id, start_date, end_date, is_active) " +
+                        "VALUES (?, ?, ?, ?, CURDATE(), DATE_ADD(CURDATE(), INTERVAL 180 DAY), TRUE)",
+                        Statement.RETURN_GENERATED_KEYS);
+                ps.setString(1, "Dec B1");
+                ps.setString(2, batchCode);
+                ps.setString(3, (title != null ? title : "Domain") + " — Default Batch");
+                ps.setLong(4, courseId);
+                return ps;
+            }, keyHolder);
+            return Objects.requireNonNull(keyHolder.getKey()).longValue();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private Long resolveCourseIdForBatch(Long batchId) {
         if (batchId == null) return null;
         try {
@@ -385,6 +417,10 @@ public class AdminRepository {
 
         Long userId = Objects.requireNonNull(userKeyHolder.getKey()).longValue();
 
+        Long resolvedBatchId = req.getBatchId() != null
+                ? req.getBatchId()
+                : resolveOrCreateBatchForCourse(req.getCourseId());
+
         // 2. Insert into students with unique QR identity token
         String qrToken = "QR-" + java.util.UUID.randomUUID().toString().replace("-", "").toUpperCase();
         KeyHolder studentKeyHolder = new GeneratedKeyHolder();
@@ -398,7 +434,7 @@ public class AdminRepository {
             ps.setString(3, req.getPhone());
             ps.setString(4, req.getCollege());
             ps.setString(5, req.getSemesterOrYear());
-            if (req.getBatchId() != null) ps.setLong(6, req.getBatchId()); else ps.setNull(6, java.sql.Types.BIGINT);
+            if (resolvedBatchId != null) ps.setLong(6, resolvedBatchId); else ps.setNull(6, java.sql.Types.BIGINT);
             ps.setString(7, req.getAvatarUrl());
             ps.setString(8, qrToken);
             return ps;
@@ -407,7 +443,7 @@ public class AdminRepository {
         Long studentId = Objects.requireNonNull(studentKeyHolder.getKey()).longValue();
 
         // 4. Sync enrollment to student's Domain (from explicit courseId or selected batch's domain)
-        Long resolvedCourseId = req.getCourseId() != null ? req.getCourseId() : resolveCourseIdForBatch(req.getBatchId());
+        Long resolvedCourseId = req.getCourseId() != null ? req.getCourseId() : resolveCourseIdForBatch(resolvedBatchId);
         syncStudentPrimaryEnrollment(studentId, resolvedCourseId);
 
         return userId;
@@ -417,6 +453,9 @@ public class AdminRepository {
         String cleanEmail = (req.getEmail() != null && !req.getEmail().isBlank()) ? req.getEmail().trim().toLowerCase() : null;
         String cleanStatus = (req.getStatus() != null && !req.getStatus().isBlank()) ? req.getStatus().trim().toUpperCase() : null;
         String cleanCode = (req.getStudentCode() != null && !req.getStudentCode().isBlank()) ? req.getStudentCode().trim().toUpperCase() : null;
+        Long targetBatchId = req.getBatchId() != null
+                ? req.getBatchId()
+                : (req.getCourseId() != null ? resolveOrCreateBatchForCourse(req.getCourseId()) : null);
 
         jdbcTemplate.update(
                 "UPDATE users SET full_name = ?, email = COALESCE(?, email), status = COALESCE(?, status) WHERE id = ?",
@@ -424,12 +463,12 @@ public class AdminRepository {
 
         jdbcTemplate.update(
                 "UPDATE students SET student_id_number = COALESCE(?, student_id_number), phone = ?, college = ?, semester_or_year = ?, batch_id = COALESCE(?, batch_id), avatar_url = COALESCE(?, avatar_url) WHERE user_id = ?",
-                cleanCode, req.getPhone(), req.getCollege(), req.getSemesterOrYear(), req.getBatchId(), req.getAvatarUrl(), userId);
+                cleanCode, req.getPhone(), req.getCollege(), req.getSemesterOrYear(), targetBatchId, req.getAvatarUrl(), userId);
 
-        if (req.getCourseId() != null || req.getBatchId() != null) {
+        if (req.getCourseId() != null || targetBatchId != null) {
             try {
                 Long studentId = jdbcTemplate.queryForObject("SELECT id FROM students WHERE user_id = ?", Long.class, userId);
-                Long targetCourseId = req.getCourseId() != null ? req.getCourseId() : resolveCourseIdForBatch(req.getBatchId());
+                Long targetCourseId = req.getCourseId() != null ? req.getCourseId() : resolveCourseIdForBatch(targetBatchId);
                 syncStudentPrimaryEnrollment(studentId, targetCourseId);
             } catch (EmptyResultDataAccessException ignored) {}
         }
@@ -699,16 +738,26 @@ public class AdminRepository {
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(connection -> {
             PreparedStatement ps = connection.prepareStatement(
-                    "INSERT INTO subjects (course_id, title, description, order_index, is_published) VALUES (?, ?, ?, ?, ?)",
+                    "INSERT INTO subjects (course_id, title, description, thumbnail_url, order_index, is_published) VALUES (?, ?, ?, ?, ?, ?)",
                     Statement.RETURN_GENERATED_KEYS);
             ps.setLong(1, req.getCourseId());
             ps.setString(2, req.getTitle().trim());
             ps.setString(3, req.getDescription());
-            ps.setInt(4, req.getOrderIndex());
-            ps.setBoolean(5, req.isPublished());
+            ps.setString(4, req.getThumbnailUrl());
+            ps.setInt(5, req.getOrderIndex());
+            ps.setBoolean(6, req.isPublished());
             return ps;
         }, keyHolder);
         return Objects.requireNonNull(keyHolder.getKey()).longValue();
+    }
+
+    public void updateSubject(Long id, AdminDto.SubjectCreateRequest req) {
+        jdbcTemplate.update(
+                "UPDATE subjects SET title = COALESCE(?, title), description = COALESCE(?, description), thumbnail_url = ? WHERE id = ?",
+                req.getTitle() != null && !req.getTitle().isBlank() ? req.getTitle().trim() : null,
+                req.getDescription(),
+                req.getThumbnailUrl(),
+                id);
     }
 
     public Long createModule(AdminDto.ModuleCreateRequest req) {

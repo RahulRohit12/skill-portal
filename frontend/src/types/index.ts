@@ -749,6 +749,7 @@ export interface StudentCreateRequest {
   college?: string;
   semesterOrYear?: string;
   batchId?: number;
+  courseId?: number;
 }
 
 export interface StudentUpdateRequest {
@@ -760,6 +761,7 @@ export interface StudentUpdateRequest {
   college?: string;
   semesterOrYear?: string;
   batchId?: number;
+  courseId?: number;
 }
 
 export interface BatchCreateRequest {

@@ -1,5 +1,6 @@
 package com.skillportal.admin;
 
+import com.skillportal.course.CourseService;
 import com.skillportal.exception.BadRequestException;
 import com.skillportal.exception.ResourceNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -13,10 +14,12 @@ public class AdminService {
 
     private final AdminRepository adminRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CourseService courseService;
 
-    public AdminService(AdminRepository adminRepository, PasswordEncoder passwordEncoder) {
+    public AdminService(AdminRepository adminRepository, PasswordEncoder passwordEncoder, CourseService courseService) {
         this.adminRepository = adminRepository;
         this.passwordEncoder = passwordEncoder;
+        this.courseService = courseService;
     }
 
     public AdminDto.AdminOverview getOverview() {
@@ -170,17 +173,20 @@ public class AdminService {
         if (req.getSlug() == null || req.getSlug().isBlank()) {
             req.setSlug(req.getTitle().toLowerCase().replaceAll("[^a-z0-9]+", "-"));
         }
+        courseService.invalidateCache();
         return adminRepository.createCourse(req);
     }
 
     @Transactional
     public void updateCourse(Long id, AdminDto.CourseCreateRequest req) {
         adminRepository.updateCourse(id, req);
+        courseService.invalidateCache();
     }
 
     @Transactional
     public void deleteCourse(Long id) {
         adminRepository.deleteCourse(id);
+        courseService.invalidateCache();
     }
 
     @Transactional
@@ -188,7 +194,15 @@ public class AdminService {
         if (req.getTitle() == null || req.getTitle().isBlank()) {
             throw new BadRequestException("Subject title is required");
         }
-        return adminRepository.createSubject(req);
+        Long id = adminRepository.createSubject(req);
+        courseService.invalidateCache();
+        return id;
+    }
+
+    @Transactional
+    public void updateSubject(Long id, AdminDto.SubjectCreateRequest req) {
+        adminRepository.updateSubject(id, req);
+        courseService.invalidateCache();
     }
 
     @Transactional
@@ -196,7 +210,9 @@ public class AdminService {
         if (req.getTitle() == null || req.getTitle().isBlank()) {
             throw new BadRequestException("Module title is required");
         }
-        return adminRepository.createModule(req);
+        Long id = adminRepository.createModule(req);
+        courseService.invalidateCache();
+        return id;
     }
 
     @Transactional
@@ -204,7 +220,9 @@ public class AdminService {
         if (req.getTitle() == null || req.getTitle().isBlank()) {
             throw new BadRequestException("Topic title is required");
         }
-        return adminRepository.createTopic(req);
+        Long id = adminRepository.createTopic(req);
+        courseService.invalidateCache();
+        return id;
     }
 
     // ==========================================

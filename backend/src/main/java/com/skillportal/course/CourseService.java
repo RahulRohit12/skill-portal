@@ -32,6 +32,10 @@ public class CourseService {
         this.courseRepository = courseRepository;
     }
 
+    public void invalidateCache() {
+        courseDetailCache.clear();
+    }
+
     public List<CourseDto.CourseSummary> getAllCourses(Long userId, boolean isAdminOrInstructor) {
         return courseRepository.findPublishedForUser(userId, isAdminOrInstructor);
     }

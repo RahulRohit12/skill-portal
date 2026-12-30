@@ -29,6 +29,7 @@ import {
 import api from '../api/client';
 import { CourseDetail, CourseSummary, LiveClassItem } from '../types';
 import { getEmbedVideoUrl } from '../utils/videoUtils';
+import { getDefaultCourseCover, resolveCourseCoverUrl } from '../utils/courseCovers';
 import { useAuth } from '../context/AuthContext';
 import { SkillexCertificateModal } from '../components/course/SkillexCertificateModal';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
@@ -60,89 +61,6 @@ export interface StudentCourseCard {
   duration: string;
   thumbnail: string;
   sections: ModuleSection[];
-}
-
-function getCourseBannerTheme(title: string): {
-  gradient: string;
-  badgeText: string;
-  subtitle: string;
-} {
-  const lower = title.toLowerCase();
-  if (lower.includes('hibernate')) {
-    return {
-      gradient: 'from-amber-600 via-orange-600 to-amber-800',
-      badgeText: 'HIBERNATE',
-      subtitle: 'ORM & JPA Architecture',
-    };
-  }
-  if (lower.includes('spring')) {
-    return {
-      gradient: 'from-emerald-600 via-green-600 to-teal-800',
-      badgeText: 'SPRING',
-      subtitle: 'Enterprise Microservices',
-    };
-  }
-  if (lower.includes('advanced java')) {
-    return {
-      gradient: 'from-slate-700 via-slate-800 to-indigo-950',
-      badgeText: 'ADVANCE JAVA',
-      subtitle: 'JDBC, Servlets & MVC',
-    };
-  }
-  if (lower.includes('live class') || lower.includes('recording')) {
-    return {
-      gradient: 'from-orange-500 via-amber-500 to-yellow-600',
-      badgeText: 'LIVE RECORDINGS',
-      subtitle: 'Daily Classroom Sessions',
-    };
-  }
-  if (lower.includes('data structure') || lower.includes('dsa')) {
-    return {
-      gradient: 'from-sky-600 via-blue-700 to-slate-900',
-      badgeText: 'DATA STRUCTURES',
-      subtitle: 'Algorithms & Interview Prep',
-    };
-  }
-  if (lower.includes('html') || lower.includes('css')) {
-    return {
-      gradient: 'from-cyan-600 via-sky-700 to-slate-900',
-      badgeText: 'HTML & CSS',
-      subtitle: 'Responsive Frontend UI',
-    };
-  }
-  if (lower.includes('javascript')) {
-    return {
-      gradient: 'from-yellow-500 via-amber-600 to-slate-900',
-      badgeText: 'JAVASCRIPT',
-      subtitle: 'ES6+, DOM & Async',
-    };
-  }
-  if (lower.includes('react')) {
-    return {
-      gradient: 'from-cyan-500 via-blue-600 to-indigo-900',
-      badgeText: 'REACT',
-      subtitle: 'Modern Frontend SPA',
-    };
-  }
-  if (lower.includes('mysql') || lower.includes('sql')) {
-    return {
-      gradient: 'from-indigo-600 via-blue-700 to-slate-900',
-      badgeText: 'MYSQL',
-      subtitle: 'Database Engineering',
-    };
-  }
-  if (lower.includes('python') || lower.includes('django') || lower.includes('pandas') || lower.includes('machine learning')) {
-    return {
-      gradient: 'from-amber-500 via-sky-700 to-slate-900',
-      badgeText: title.toUpperCase(),
-      subtitle: 'Python & Analytics Track',
-    };
-  }
-  return {
-    gradient: 'from-cyan-600 via-blue-700 to-slate-950',
-    badgeText: 'CORE JAVA',
-    subtitle: 'Full Stack Foundation',
-  };
 }
 
 function formatTotalDuration(totalMinutes: number): string {
@@ -277,7 +195,7 @@ export const CoursesPage: React.FC = () => {
             modules: sections.length,
             videosCount: totalVideos,
             duration: formatTotalDuration(totalMinutes),
-            thumbnail: '',
+            thumbnail: resolveCourseCoverUrl(sub.title, sub.thumbnailUrl),
             sections,
           });
         });
@@ -955,34 +873,35 @@ export const CoursesPage: React.FC = () => {
           {filteredCourses.map((course) => {
             const progress = getCourseProgress(course);
             const hasProgress = progress > 0;
-            const theme = getCourseBannerTheme(course.title);
             return (
               <div
                 key={course.id}
                 onClick={() => handleOpenCourse(course)}
                 className="group bg-[#0c0e12] border border-[#191c24] hover:border-[#00c2ff]/50 rounded-2xl overflow-hidden transition-all duration-300 flex flex-col justify-between cursor-pointer hover:-translate-y-1 shadow-xl relative"
               >
-                <div className={`relative aspect-video w-full bg-gradient-to-br ${theme.gradient} overflow-hidden p-4 flex flex-col justify-between`}>
-                  <div className="absolute -right-10 -bottom-10 w-40 h-40 rounded-full bg-white/10 blur-2xl pointer-events-none" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0c0e12]/85 via-transparent to-black/25 pointer-events-none" />
+                <div className="relative aspect-video w-full bg-[#10141f] overflow-hidden">
+                  <img
+                    src={course.thumbnail || getDefaultCourseCover(course.title)}
+                    alt={`${course.title} cover`}
+                    loading="lazy"
+                    onError={(e) => {
+                      const fallback = getDefaultCourseCover(course.title);
+                      if (!e.currentTarget.src.endsWith(fallback)) {
+                        e.currentTarget.src = fallback;
+                      }
+                    }}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0c0e12] via-[#0c0e12]/20 to-black/35 pointer-events-none" />
 
-                  <div className="relative z-10 flex items-center justify-between gap-2">
-                    <div className="px-2.5 py-0.5 rounded-md bg-black/55 backdrop-blur-sm border border-white/15 text-[10px] font-bold text-[#00c2ff] flex items-center gap-1">
-                      <GraduationCap className="w-3 h-3" />
-                      <span>{course.domainTitle}</span>
+                  <div className="absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-2">
+                    <div className="px-2.5 py-0.5 rounded-md bg-black/65 backdrop-blur-sm border border-white/15 text-[10px] font-bold text-[#00c2ff] flex items-center gap-1 truncate max-w-[65%]">
+                      <GraduationCap className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{course.domainTitle}</span>
                     </div>
-                    <span className="px-2 py-0.5 rounded bg-black/50 text-white/90 text-[10px] font-bold">
-                      SKILLX ACADEMY
+                    <span className="px-2 py-0.5 rounded bg-black/60 backdrop-blur-sm border border-white/10 text-white/90 text-[10px] font-bold shrink-0">
+                      {course.videosCount} Videos
                     </span>
-                  </div>
-
-                  <div className="relative z-10 my-auto pt-2">
-                    <div className="text-xl sm:text-2xl font-black tracking-tight text-white drop-shadow-md leading-tight line-clamp-2">
-                      {theme.badgeText}
-                    </div>
-                    <div className="text-[11px] font-semibold text-white/80 mt-0.5">
-                      {theme.subtitle}
-                    </div>
                   </div>
                 </div>
 

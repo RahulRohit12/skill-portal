@@ -80,6 +80,7 @@ public class CourseDto {
         private Long courseId;
         private String title;
         private String description;
+        private String thumbnailUrl;
         private int orderIndex;
         private List<ModuleDetail> modules;
 
@@ -94,6 +95,9 @@ public class CourseDto {
 
         public String getDescription() { return description; }
         public void setDescription(String description) { this.description = description; }
+
+        public String getThumbnailUrl() { return thumbnailUrl; }
+        public void setThumbnailUrl(String thumbnailUrl) { this.thumbnailUrl = thumbnailUrl; }
 
         public int getOrderIndex() { return orderIndex; }
         public void setOrderIndex(int orderIndex) { this.orderIndex = orderIndex; }

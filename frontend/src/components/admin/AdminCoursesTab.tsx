@@ -17,6 +17,9 @@ import {
   Sparkles,
   BookOpen,
   FolderPlus,
+  Image as ImageIcon,
+  Upload,
+  Edit3,
 } from 'lucide-react';
 import api from '../../api/client';
 import {
@@ -24,6 +27,12 @@ import {
   isYouTubeUrl,
   getYouTubeVideoId,
 } from '../../utils/videoUtils';
+import {
+  COURSE_COVER_PRESETS,
+  compressCoverImageFile,
+  getDefaultCourseCover,
+  resolveCourseCoverUrl,
+} from '../../utils/courseCovers';
 import {
   CourseItem,
   CourseDetail,
@@ -80,7 +89,16 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
 
   const [newCourseName, setNewCourseName] = useState('');
   const [newCourseDesc, setNewCourseDesc] = useState('');
+  const [newCourseCover, setNewCourseCover] = useState('');
   const [showInlineNewCourse, setShowInlineNewCourse] = useState(false);
+
+  const [editingCourse, setEditingCourse] = useState<{
+    id: number;
+    domainId: number;
+    title: string;
+    description: string;
+    thumbnailUrl: string;
+  } | null>(null);
 
   const [newModuleTitle, setNewModuleTitle] = useState('Module 1: Core Lectures');
   const [videoTitle, setVideoTitle] = useState('');
@@ -209,6 +227,7 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
     setNewDomainDesc('');
     setNewCourseName('');
     setNewCourseDesc('');
+    setNewCourseCover('');
     setVideoTitle('');
     setVideoUrl('');
     setVideoDurationMin(30);
@@ -265,7 +284,7 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
   };
 
   // Create Course (`subject`) inside selected Domain (Step 2)
-  const handleCreateCourseInDomain = async (courseNameInput: string, descInput: string) => {
+  const handleCreateCourseInDomain = async (courseNameInput: string, descInput: string, coverInput?: string) => {
     setFormError(null);
     if (!flowDomainId) {
       setFormError('Please select a Domain first.');
@@ -276,12 +295,15 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
       return;
     }
 
+    const resolvedCover = (coverInput || '').trim() || getDefaultCourseCover(courseNameInput.trim());
+
     setSubmitting(true);
     try {
       const res = await api.post('/admin/subjects', {
         courseId: flowDomainId,
         title: courseNameInput.trim(),
         description: descInput.trim() || `${courseNameInput.trim()} lessons & recorded classes`,
+        thumbnailUrl: resolvedCover,
         orderIndex: (flowDomainDetail?.subjects?.length || 0) + 1,
         published: true,
       });
@@ -300,12 +322,54 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
       setShowInlineNewCourse(false);
       setNewCourseName('');
       setNewCourseDesc('');
+      setNewCourseCover('');
       setFlowStep(3);
       showNotification(`Course "${courseNameInput.trim()}" added under ${selectedFlowDomain?.title || 'Domain'}! Now add videos.`);
     } catch (err: any) {
       setFormError(err.response?.data?.message || 'Failed to create course.');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleSaveCourseEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingCourse) return;
+    if (!editingCourse.title.trim()) {
+      setFormError('Course name is required.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await api.put(`/admin/subjects/${editingCourse.id}`, {
+        courseId: editingCourse.domainId,
+        title: editingCourse.title.trim(),
+        description: editingCourse.description.trim(),
+        thumbnailUrl:
+          editingCourse.thumbnailUrl.trim() || getDefaultCourseCover(editingCourse.title.trim()),
+      });
+      const updatedDetail = await fetchDomainHierarchy(editingCourse.domainId);
+      setDomainDetail(updatedDetail);
+      if (onCoursesUpdated) onCoursesUpdated();
+      setEditingCourse(null);
+      showNotification(`Course "${editingCourse.title.trim()}" cover and details updated!`);
+    } catch (err: any) {
+      setFormError(err.response?.data?.message || 'Failed to update course.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCoverUpload = async (
+    file: File | undefined,
+    onDone: (dataUrl: string) => void
+  ) => {
+    if (!file) return;
+    try {
+      const compressed = await compressCoverImageFile(file);
+      onDone(compressed);
+    } catch (err: any) {
+      setFormError(err?.message || 'Could not process image file.');
     }
   };
 
@@ -644,12 +708,17 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
                       }
                       className="p-3 sm:p-3.5 bg-slate-50 dark:bg-[#161b26] flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer hover:bg-slate-100 dark:hover:bg-[#1b2230]"
                     >
-                      <div className="flex items-center gap-2 min-w-0">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         {isCourseExpanded ? (
                           <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
                         ) : (
                           <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                         )}
+                        <img
+                          src={resolveCourseCoverUrl(course.title, course.thumbnailUrl)}
+                          alt={course.title}
+                          className="w-12 h-7 rounded-md object-cover border border-slate-200 dark:border-[#2a3346] shrink-0"
+                        />
                         <span className="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-700 dark:text-[#00c2ff] font-mono text-[10px] font-black shrink-0">
                           Course {cIdx + 1}
                         </span>
@@ -658,10 +727,29 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2 pl-6 sm:pl-0 shrink-0">
+                      <div className="flex items-center gap-2 pl-6 sm:pl-0 shrink-0 flex-wrap">
                         <span className="text-[10px] text-slate-400 font-semibold">
                           {course.modules?.length || 0} Modules
                         </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setFormError(null);
+                            setEditingCourse({
+                              id: course.id,
+                              domainId: domainDetail.id,
+                              title: course.title,
+                              description: course.description || '',
+                              thumbnailUrl: course.thumbnailUrl || '',
+                            });
+                          }}
+                          className="px-2 py-1 rounded-lg border border-slate-200 dark:border-[#263044] text-slate-600 dark:text-slate-300 hover:border-cyan-500/40 text-[10px] font-bold flex items-center gap-1"
+                          title="Edit Course & Cover Image"
+                        >
+                          <Edit3 className="w-3 h-3" />
+                          <span>Cover</span>
+                        </button>
                         <button
                           type="button"
                           onClick={(e) => {
@@ -1053,6 +1141,63 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
                       placeholder="Enter Course Name (e.g. Core Java, MySQL, Spring Boot)"
                       className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#11151d] border border-slate-200 dark:border-[#242c3d] text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#00c2ff]"
                     />
+
+                    {/* Course Cover Image Selector */}
+                    <div className="p-3 rounded-xl bg-white dark:bg-[#11151d] border border-slate-200 dark:border-[#242c3d] space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <label className="font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                          <ImageIcon className="w-3.5 h-3.5 text-[#00c2ff]" />
+                          <span>Course Cover Image</span>
+                        </label>
+                        <label className="px-2.5 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-600 dark:text-[#00c2ff] font-bold cursor-pointer flex items-center gap-1">
+                          <Upload className="w-3 h-3" />
+                          <span>Upload Image</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={(e) =>
+                              handleCoverUpload(e.target.files?.[0], (url) => setNewCourseCover(url))
+                            }
+                          />
+                        </label>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row gap-3 items-start">
+                        <img
+                          src={resolveCourseCoverUrl(newCourseName || 'Course', newCourseCover)}
+                          alt="Course cover preview"
+                          className="w-full sm:w-36 aspect-video rounded-lg object-cover border border-slate-200 dark:border-[#263044] shrink-0"
+                        />
+                        <div className="flex-1 w-full space-y-2">
+                          <input
+                            type="url"
+                            value={newCourseCover}
+                            onChange={(e) => setNewCourseCover(e.target.value)}
+                            placeholder="Paste cover image URL or choose below (auto-matched by default)"
+                            className="w-full px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] text-[11px] outline-none"
+                          />
+                          <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                            {COURSE_COVER_PRESETS.slice(0, 8).map((preset) => (
+                              <button
+                                key={preset.id}
+                                type="button"
+                                onClick={() => setNewCourseCover(preset.url)}
+                                className={`shrink-0 rounded-md overflow-hidden border-2 transition-all ${
+                                  newCourseCover === preset.url
+                                    ? 'border-[#00c2ff]'
+                                    : 'border-transparent opacity-80 hover:opacity-100'
+                                }`}
+                                title={preset.label}
+                              >
+                                <img src={preset.url} alt={preset.label} className="w-12 h-7 object-cover" />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
                     <div className="flex items-center justify-end gap-2">
                       {(flowDomainDetail?.subjects?.length || 0) > 0 && (
                         <button
@@ -1066,7 +1211,7 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
                       <button
                         type="button"
                         disabled={submitting}
-                        onClick={() => handleCreateCourseInDomain(newCourseName, newCourseDesc)}
+                        onClick={() => handleCreateCourseInDomain(newCourseName, newCourseDesc, newCourseCover)}
                         className="px-4 py-1.5 rounded-lg bg-[#00c2ff] hover:bg-[#38bdf8] text-slate-950 font-black"
                       >
                         {submitting ? 'Creating...' : 'Create Course & Add Videos →'}
@@ -1309,6 +1454,129 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* EDIT COURSE & COVER IMAGE MODAL                           */}
+      {/* ========================================================= */}
+      {editingCourse && (
+        <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-lg shadow-2xl p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#1f2633]">
+              <div className="flex items-center gap-2">
+                <ImageIcon className="w-5 h-5 text-[#00c2ff]" />
+                <h3 className="font-black text-sm text-slate-900 dark:text-white">
+                  Edit Course & Cover Page
+                </h3>
+              </div>
+              <button onClick={() => setEditingCourse(null)} className="p-1 text-slate-400 rounded-lg">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {formError && (
+              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-xs font-medium">
+                {formError}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveCourseEdit} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Course Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editingCourse.title}
+                  onChange={(e) => setEditingCourse({ ...editingCourse, title: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] outline-none focus:ring-2 focus:ring-[#00c2ff]"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                  Description
+                </label>
+                <textarea
+                  rows={2}
+                  value={editingCourse.description}
+                  onChange={(e) => setEditingCourse({ ...editingCourse, description: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] outline-none"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="font-bold text-slate-700 dark:text-slate-300">Cover Page Image</label>
+                  <label className="px-2.5 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-600 dark:text-[#00c2ff] font-bold cursor-pointer flex items-center gap-1">
+                    <Upload className="w-3 h-3" />
+                    <span>Upload Image</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) =>
+                        handleCoverUpload(e.target.files?.[0], (url) =>
+                          setEditingCourse((prev) => (prev ? { ...prev, thumbnailUrl: url } : null))
+                        )
+                      }
+                    />
+                  </label>
+                </div>
+
+                <img
+                  src={resolveCourseCoverUrl(editingCourse.title, editingCourse.thumbnailUrl)}
+                  alt={editingCourse.title}
+                  className="w-full aspect-video rounded-xl object-cover border border-slate-200 dark:border-[#242c3d]"
+                />
+
+                <input
+                  type="text"
+                  value={editingCourse.thumbnailUrl}
+                  onChange={(e) => setEditingCourse({ ...editingCourse, thumbnailUrl: e.target.value })}
+                  placeholder="Paste image URL or select preset below"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] outline-none text-[11px]"
+                />
+
+                <div className="grid grid-cols-7 gap-1.5">
+                  {COURSE_COVER_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => setEditingCourse({ ...editingCourse, thumbnailUrl: preset.url })}
+                      className={`rounded-lg overflow-hidden border-2 transition-all ${
+                        editingCourse.thumbnailUrl === preset.url
+                          ? 'border-[#00c2ff]'
+                          : 'border-transparent opacity-80 hover:opacity-100'
+                      }`}
+                      title={preset.label}
+                    >
+                      <img src={preset.url} alt={preset.label} className="w-full aspect-video object-cover" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-[#1f2633]">
+                <button
+                  type="button"
+                  onClick={() => setEditingCourse(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-[#242c3d] font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-5 py-2 rounded-xl bg-[#00c2ff] hover:bg-[#38bdf8] text-slate-950 font-black disabled:opacity-50"
+                >
+                  {submitting ? 'Saving...' : 'Save Course & Cover'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

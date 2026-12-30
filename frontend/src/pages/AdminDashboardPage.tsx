@@ -84,6 +84,18 @@ export const AdminDashboardPage: React.FC = () => {
     loadData();
   }, []);
 
+  useEffect(() => {
+    Promise.all([
+      api.get('/admin/batches', { skipCache: true } as any),
+      api.get('/admin/courses', { skipCache: true } as any),
+    ])
+      .then(([batchesRes, coursesRes]) => {
+        setBatches(batchesRes.data?.data || []);
+        setCourses(coursesRes.data?.data || []);
+      })
+      .catch(() => {});
+  }, [currentTab]);
+
   const handleTabChange = (tab: AdminTab) => {
     setSearchParams({ tab });
   };
