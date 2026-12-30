@@ -26,6 +26,10 @@ public class AdminService {
         return adminRepository.getOverview();
     }
 
+    public AdminDto.AdminAnalyticsResponse getAnalytics() {
+        return adminRepository.getAnalytics();
+    }
+
     // ==========================================
     // STUDENT MANAGEMENT
     // ==========================================

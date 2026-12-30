@@ -128,6 +128,234 @@ public class AdminRepository {
         return overview;
     }
 
+    public AdminDto.AdminAnalyticsResponse getAnalytics() {
+        AdminDto.AdminAnalyticsResponse res = new AdminDto.AdminAnalyticsResponse();
+
+        int totalStudents = queryCount("SELECT COUNT(*) FROM students st JOIN users u ON st.user_id = u.id WHERE u.is_deleted = FALSE");
+        int activeStudents = queryCount("SELECT COUNT(*) FROM students st JOIN users u ON st.user_id = u.id WHERE u.is_deleted = FALSE AND u.status = 'ACTIVE'");
+        int totalDomains = queryCount("SELECT COUNT(*) FROM courses WHERE is_deleted = FALSE");
+        int totalBatches = queryCount("SELECT COUNT(*) FROM batches");
+        int totalAssignments = queryCount("SELECT COUNT(*) FROM assignments WHERE is_deleted = FALSE");
+        int totalQuestions = queryCount("SELECT COUNT(*) FROM questions WHERE is_active = TRUE");
+        int totalSolvedSubmissions = queryCount(
+                "SELECT COUNT(DISTINCT CONCAT(qa.user_id, '-', qa.question_id)) " +
+                "FROM question_attempts qa WHERE qa.status = 'SOLVED'"
+        );
+
+        Double avgAtt = jdbcTemplate.queryForObject(
+                "SELECT AVG(CASE WHEN status = 'PRESENT' THEN 100.0 WHEN status = 'LATE' THEN 50.0 ELSE 0.0 END) FROM attendance_records",
+                Double.class);
+        Double avgTest = jdbcTemplate.queryForObject(
+                "SELECT AVG(percentage) FROM test_attempts WHERE status IN ('SUBMITTED', 'AUTO_SUBMITTED', 'EVALUATED')",
+                Double.class);
+
+        res.setTotalStudents(totalStudents);
+        res.setActiveStudents(activeStudents);
+        res.setTotalDomains(totalDomains);
+        res.setTotalBatches(totalBatches);
+        res.setTotalAssignments(totalAssignments);
+        res.setTotalQuestions(totalQuestions);
+        res.setTotalSolvedSubmissions(totalSolvedSubmissions);
+        res.setAverageAttendance(avgAtt != null ? Math.round(avgAtt * 10.0) / 10.0 : 0.0);
+        res.setAverageTestScore(avgTest != null ? Math.round(avgTest * 10.0) / 10.0 : 0.0);
+
+        // 1. Domain Breakdown (Courses)
+        String domainSql =
+                "SELECT c.id AS course_id, c.title AS domain_title, " +
+                "(SELECT COUNT(DISTINCT st.id) FROM students st " +
+                " JOIN users u ON st.user_id = u.id " +
+                " LEFT JOIN enrollments e ON e.student_id = st.id " +
+                " LEFT JOIN batches b ON st.batch_id = b.id " +
+                " WHERE u.is_deleted = FALSE AND (e.course_id = c.id OR b.course_id = c.id)) AS student_count, " +
+                "(SELECT COUNT(DISTINCT st.id) FROM students st " +
+                " JOIN users u ON st.user_id = u.id " +
+                " LEFT JOIN enrollments e ON e.student_id = st.id " +
+                " LEFT JOIN batches b ON st.batch_id = b.id " +
+                " WHERE u.is_deleted = FALSE AND u.status = 'ACTIVE' AND (e.course_id = c.id OR b.course_id = c.id)) AS active_students, " +
+                "(SELECT COUNT(*) FROM batches b WHERE b.course_id = c.id) AS batches_count, " +
+                "(SELECT COALESCE(AVG(st.total_points), 0) FROM students st " +
+                " JOIN users u ON st.user_id = u.id " +
+                " LEFT JOIN enrollments e ON e.student_id = st.id " +
+                " LEFT JOIN batches b ON st.batch_id = b.id " +
+                " WHERE u.is_deleted = FALSE AND (e.course_id = c.id OR b.course_id = c.id)) AS avg_points, " +
+                "(SELECT COALESCE(AVG(CASE WHEN ar.status = 'PRESENT' THEN 100.0 WHEN ar.status = 'LATE' THEN 50.0 ELSE 0.0 END), 0) " +
+                " FROM attendance_records ar " +
+                " JOIN students st ON ar.student_id = st.id " +
+                " LEFT JOIN enrollments e ON e.student_id = st.id " +
+                " LEFT JOIN batches b ON st.batch_id = b.id " +
+                " WHERE e.course_id = c.id OR b.course_id = c.id) AS avg_att, " +
+                "(SELECT COUNT(DISTINCT CONCAT(qa.user_id, '-', qa.question_id)) " +
+                " FROM question_attempts qa " +
+                " JOIN students st ON qa.user_id = st.user_id " +
+                " LEFT JOIN enrollments e ON e.student_id = st.id " +
+                " LEFT JOIN batches b ON st.batch_id = b.id " +
+                " WHERE qa.status = 'SOLVED' AND (e.course_id = c.id OR b.course_id = c.id)) AS solved_questions " +
+                "FROM courses c " +
+                "WHERE c.is_deleted = FALSE " +
+                "ORDER BY student_count DESC, c.id ASC";
+
+        List<AdminDto.DomainAnalyticsItem> domainList = jdbcTemplate.query(domainSql, (rs, rowNum) -> {
+            AdminDto.DomainAnalyticsItem item = new AdminDto.DomainAnalyticsItem();
+            item.setCourseId(rs.getLong("course_id"));
+            item.setDomainTitle(rs.getString("domain_title"));
+            item.setStudentCount(rs.getInt("student_count"));
+            item.setActiveStudents(rs.getInt("active_students"));
+            item.setBatchesCount(rs.getInt("batches_count"));
+            item.setAvgPoints(Math.round(rs.getDouble("avg_points") * 10.0) / 10.0);
+            item.setAvgAttendance(Math.round(rs.getDouble("avg_att") * 10.0) / 10.0);
+            item.setTotalSolvedQuestions(rs.getInt("solved_questions"));
+            return item;
+        });
+        res.setDomainBreakdown(domainList);
+
+        // 2. Batch Breakdown
+        String batchSql =
+                "SELECT b.id AS batch_id, b.name AS batch_name, b.code AS batch_code, c.title AS domain_title, " +
+                "COUNT(DISTINCT st.id) AS student_count, " +
+                "COALESCE(AVG(st.total_points), 0) AS avg_points, " +
+                "(SELECT COALESCE(AVG(CASE WHEN ar.status = 'PRESENT' THEN 100.0 WHEN ar.status = 'LATE' THEN 50.0 ELSE 0.0 END), 0) " +
+                " FROM attendance_records ar JOIN students s2 ON ar.student_id = s2.id WHERE s2.batch_id = b.id) AS avg_att, " +
+                "(SELECT COUNT(DISTINCT CONCAT(qa.user_id, '-', qa.question_id)) " +
+                " FROM question_attempts qa JOIN students s3 ON qa.user_id = s3.user_id WHERE s3.batch_id = b.id AND qa.status = 'SOLVED') AS solved_questions " +
+                "FROM batches b " +
+                "LEFT JOIN courses c ON b.course_id = c.id " +
+                "LEFT JOIN students st ON st.batch_id = b.id " +
+                "GROUP BY b.id, b.name, b.code, c.title " +
+                "ORDER BY student_count DESC, b.id ASC";
+
+        List<AdminDto.BatchAnalyticsItem> batchList = jdbcTemplate.query(batchSql, (rs, rowNum) -> {
+            AdminDto.BatchAnalyticsItem item = new AdminDto.BatchAnalyticsItem();
+            item.setBatchId(rs.getLong("batch_id"));
+            item.setBatchName(rs.getString("batch_name"));
+            item.setBatchCode(rs.getString("batch_code"));
+            item.setDomainTitle(rs.getString("domain_title") != null ? rs.getString("domain_title") : "General");
+            item.setStudentCount(rs.getInt("student_count"));
+            item.setAvgPoints(Math.round(rs.getDouble("avg_points") * 10.0) / 10.0);
+            item.setAvgAttendance(Math.round(rs.getDouble("avg_att") * 10.0) / 10.0);
+            item.setSolvedQuestions(rs.getInt("solved_questions"));
+            return item;
+        });
+        res.setBatchBreakdown(batchList);
+
+        // 3. Per-Assignment Completion Breakdown (Programming, HTML, CSS, SQL, Java Quiz, etc.)
+        String assignSql =
+                "SELECT a.id AS assignment_id, a.title, a.difficulty, " +
+                "(SELECT COUNT(DISTINCT aq.question_id) " +
+                " FROM assignment_sections s " +
+                " JOIN assignment_questions aq ON aq.section_id = s.id " +
+                " JOIN questions q ON aq.question_id = q.id " +
+                " WHERE s.assignment_id = a.id AND q.is_active = TRUE) AS total_questions, " +
+                "(SELECT COUNT(DISTINCT qa.user_id) " +
+                " FROM question_attempts qa " +
+                " WHERE qa.assignment_id = a.id " +
+                "    OR qa.question_id IN (SELECT aq2.question_id FROM assignment_sections s2 JOIN assignment_questions aq2 ON aq2.section_id = s2.id WHERE s2.assignment_id = a.id)) AS students_started, " +
+                "(SELECT COUNT(DISTINCT CONCAT(qa.user_id, '-', qa.question_id)) " +
+                " FROM question_attempts qa " +
+                " WHERE qa.status = 'SOLVED' " +
+                "   AND (qa.assignment_id = a.id OR qa.question_id IN (SELECT aq3.question_id FROM assignment_sections s3 JOIN assignment_questions aq3 ON aq3.section_id = s3.id WHERE s3.assignment_id = a.id))) AS solved_submissions " +
+                "FROM assignments a " +
+                "WHERE a.is_deleted = FALSE " +
+                "ORDER BY a.id ASC";
+
+        List<AdminDto.AssignmentAnalyticsItem> assignList = jdbcTemplate.query(assignSql, (rs, rowNum) -> {
+            AdminDto.AssignmentAnalyticsItem item = new AdminDto.AssignmentAnalyticsItem();
+            long assignId = rs.getLong("assignment_id");
+            int qCount = rs.getInt("total_questions");
+            int started = rs.getInt("students_started");
+            int solvedSubs = rs.getInt("solved_submissions");
+
+            int completedStudents = 0;
+            if (qCount > 0) {
+                Integer c = jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM (" +
+                        "  SELECT qa.user_id FROM question_attempts qa " +
+                        "  WHERE qa.status = 'SOLVED' " +
+                        "    AND (qa.assignment_id = ? OR qa.question_id IN (SELECT aq.question_id FROM assignment_sections s JOIN assignment_questions aq ON aq.section_id = s.id WHERE s.assignment_id = ?)) " +
+                        "  GROUP BY qa.user_id HAVING COUNT(DISTINCT qa.question_id) >= ?" +
+                        ") t",
+                        Integer.class, assignId, assignId, qCount);
+                completedStudents = c != null ? c : 0;
+            }
+
+            double rate = (totalStudents > 0 && qCount > 0)
+                    ? Math.min(100.0, Math.round((solvedSubs * 1000.0) / (totalStudents * qCount)) / 10.0)
+                    : 0.0;
+
+            item.setAssignmentId(assignId);
+            item.setTitle(rs.getString("title"));
+            item.setDifficulty(rs.getString("difficulty"));
+            item.setTotalQuestions(qCount);
+            item.setStudentsStarted(started);
+            item.setStudentsCompleted(completedStudents);
+            item.setTotalSolvedSubmissions(solvedSubs);
+            item.setCompletionRate(rate);
+            return item;
+        });
+        res.setAssignmentProgress(assignList);
+
+        double avgAssignComp = assignList.isEmpty() ? 0.0 :
+                Math.round((assignList.stream().mapToDouble(AdminDto.AssignmentAnalyticsItem::getCompletionRate).average().orElse(0.0)) * 10.0) / 10.0;
+        res.setOverallCompletionRate(avgAssignComp);
+
+        // 4. Student-Level Progress Matrix
+        String studentProgSql =
+                "SELECT u.id AS user_id, st.id AS student_id, u.full_name, u.email, u.status, st.student_id_number, st.total_points, " +
+                "b.id AS batch_id, b.name AS batch_name, " +
+                "COALESCE((SELECT e.course_id FROM enrollments e WHERE e.student_id = st.id ORDER BY e.id ASC LIMIT 1), b.course_id) AS course_id, " +
+                "COALESCE((SELECT c.title FROM enrollments e JOIN courses c ON e.course_id = c.id WHERE e.student_id = st.id ORDER BY e.id ASC LIMIT 1), " +
+                "         (SELECT c2.title FROM courses c2 WHERE c2.id = b.course_id LIMIT 1), 'Unassigned') AS domain_title, " +
+                "(SELECT COUNT(DISTINCT qa.question_id) FROM question_attempts qa WHERE qa.user_id = u.id AND qa.status = 'SOLVED') AS solved_questions, " +
+                "(SELECT COUNT(DISTINCT qa.question_id) FROM question_attempts qa WHERE qa.user_id = u.id AND qa.status = 'SOLVED' AND qa.question_id < 700) AS programming_solved, " +
+                "(SELECT COUNT(DISTINCT qa.question_id) FROM question_attempts qa WHERE qa.user_id = u.id AND qa.status = 'SOLVED' AND qa.question_id BETWEEN 701 AND 799) AS html_css_solved, " +
+                "(SELECT COUNT(DISTINCT COALESCE(qa.assignment_id, s.assignment_id)) FROM question_attempts qa LEFT JOIN assignment_questions aq ON aq.question_id = qa.question_id LEFT JOIN assignment_sections s ON aq.section_id = s.id WHERE qa.user_id = u.id AND qa.status = 'SOLVED') AS assignments_completed, " +
+                "(SELECT COUNT(*) FROM video_progress vp WHERE vp.user_id = u.id AND vp.is_completed = TRUE) AS videos_completed, " +
+                "(SELECT COUNT(DISTINCT ta.test_id) FROM test_attempts ta WHERE ta.user_id = u.id AND ta.status IN ('SUBMITTED', 'AUTO_SUBMITTED', 'EVALUATED')) AS tests_taken, " +
+                "(SELECT COALESCE(AVG(ta.percentage), 0) FROM test_attempts ta WHERE ta.user_id = u.id AND ta.status IN ('SUBMITTED', 'AUTO_SUBMITTED', 'EVALUATED')) AS avg_test_score, " +
+                "(SELECT COALESCE(AVG(CASE WHEN ar.status = 'PRESENT' THEN 100.0 WHEN ar.status = 'LATE' THEN 50.0 ELSE 0.0 END), 0) FROM attendance_records ar WHERE ar.student_id = st.id) AS avg_att " +
+                "FROM students st " +
+                "JOIN users u ON st.user_id = u.id " +
+                "LEFT JOIN batches b ON st.batch_id = b.id " +
+                "WHERE u.is_deleted = FALSE " +
+                "ORDER BY st.total_points DESC, u.id DESC LIMIT 250";
+
+        int denomQuestions = Math.max(10, Math.min(totalQuestions, 30));
+        List<AdminDto.StudentProgressAnalyticsItem> studentProgList = jdbcTemplate.query(studentProgSql, (rs, rowNum) -> {
+            AdminDto.StudentProgressAnalyticsItem item = new AdminDto.StudentProgressAnalyticsItem();
+            int solvedQ = rs.getInt("solved_questions");
+            int videosDone = rs.getInt("videos_completed");
+            double avgTestScore = Math.round(rs.getDouble("avg_test_score") * 10.0) / 10.0;
+            double avgStudentAtt = Math.round(rs.getDouble("avg_att") * 10.0) / 10.0;
+            double qPct = Math.min(100.0, (solvedQ * 100.0) / denomQuestions);
+            double vidPct = Math.min(100.0, (videosDone * 100.0) / 10.0);
+            double overall = Math.round((0.45 * qPct + 0.25 * avgStudentAtt + 0.15 * avgTestScore + 0.15 * vidPct) * 10.0) / 10.0;
+
+            item.setUserId(rs.getLong("user_id"));
+            item.setStudentId(rs.getLong("student_id"));
+            item.setName(rs.getString("full_name"));
+            item.setEmail(rs.getString("email"));
+            item.setStudentIdNumber(rs.getString("student_id_number"));
+            item.setCourseId(rs.getLong("course_id"));
+            item.setDomainTitle(rs.getString("domain_title"));
+            item.setBatchId(rs.getLong("batch_id"));
+            item.setBatchName(rs.getString("batch_name") != null ? rs.getString("batch_name") : "No Batch");
+            item.setStatus(rs.getString("status"));
+            item.setPoints(rs.getInt("total_points"));
+            item.setSolvedQuestions(solvedQ);
+            item.setProgrammingSolved(rs.getInt("programming_solved"));
+            item.setHtmlCssSolved(rs.getInt("html_css_solved"));
+            item.setAssignmentsCompleted(rs.getInt("assignments_completed"));
+            item.setVideosCompleted(videosDone);
+            item.setTestsTaken(rs.getInt("tests_taken"));
+            item.setAvgTestScore(avgTestScore);
+            item.setAttendancePercentage(avgStudentAtt);
+            item.setOverallProgressPct(Math.min(100.0, overall));
+            return item;
+        });
+        res.setStudentProgress(studentProgList);
+
+        return res;
+    }
+
     // ==========================================
     // 2. STUDENT MANAGEMENT
     // ==========================================

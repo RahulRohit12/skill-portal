@@ -14,7 +14,8 @@ import {
   Megaphone,
   AlertCircle,
   RefreshCw,
-  Radio
+  Radio,
+  BarChart3
 } from 'lucide-react';
 import api from '../api/client';
 import { AdminOverview, BatchItem, CourseItem } from '../types';
@@ -22,6 +23,7 @@ import { LoadingSpinner } from '../components/common/LoadingSpinner';
 
 // Tab Components
 import { AdminOverviewTab } from '../components/admin/AdminOverviewTab';
+import { AdminAnalyticsTab } from '../components/admin/AdminAnalyticsTab';
 import { AdminLiveClassesTab } from '../components/admin/AdminLiveClassesTab';
 import { AdminStudentsTab } from '../components/admin/AdminStudentsTab';
 import { AdminBatchesTab } from '../components/admin/AdminBatchesTab';
@@ -35,6 +37,7 @@ import { AdminAnnouncementsTab } from '../components/admin/AdminAnnouncementsTab
 
 type AdminTab =
   | 'overview'
+  | 'analytics'
   | 'live'
   | 'students'
   | 'batches'
@@ -102,6 +105,7 @@ export const AdminDashboardPage: React.FC = () => {
 
   const navTabs: Array<{ id: AdminTab; label: string; icon: React.FC<{ className?: string }> }> = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'analytics', label: 'Progress & Graphs', icon: BarChart3 },
     { id: 'students', label: 'Students', icon: Users },
     { id: 'batches', label: 'Domains & Batches', icon: GraduationCap },
     { id: 'live', label: 'Live Classes', icon: Radio },
@@ -193,6 +197,8 @@ export const AdminDashboardPage: React.FC = () => {
             onRefresh={loadData}
           />
         )}
+
+        {currentTab === 'analytics' && <AdminAnalyticsTab />}
 
         {currentTab === 'live' && (
           <AdminLiveClassesTab courses={courses} batches={batches} />

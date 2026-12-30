@@ -1566,4 +1566,251 @@ public class AdminDto {
         public String getLinkUrl() { return linkUrl; }
         public void setLinkUrl(String linkUrl) { this.linkUrl = linkUrl; }
     }
+
+    public static class AdminAnalyticsResponse {
+        private int totalStudents;
+        private int activeStudents;
+        private int totalDomains;
+        private int totalBatches;
+        private int totalAssignments;
+        private int totalQuestions;
+        private int totalSolvedSubmissions;
+        private double overallCompletionRate;
+        private double averageAttendance;
+        private double averageTestScore;
+        private List<DomainAnalyticsItem> domainBreakdown;
+        private List<BatchAnalyticsItem> batchBreakdown;
+        private List<AssignmentAnalyticsItem> assignmentProgress;
+        private List<StudentProgressAnalyticsItem> studentProgress;
+
+        public int getTotalStudents() { return totalStudents; }
+        public void setTotalStudents(int totalStudents) { this.totalStudents = totalStudents; }
+
+        public int getActiveStudents() { return activeStudents; }
+        public void setActiveStudents(int activeStudents) { this.activeStudents = activeStudents; }
+
+        public int getTotalDomains() { return totalDomains; }
+        public void setTotalDomains(int totalDomains) { this.totalDomains = totalDomains; }
+
+        public int getTotalBatches() { return totalBatches; }
+        public void setTotalBatches(int totalBatches) { this.totalBatches = totalBatches; }
+
+        public int getTotalAssignments() { return totalAssignments; }
+        public void setTotalAssignments(int totalAssignments) { this.totalAssignments = totalAssignments; }
+
+        public int getTotalQuestions() { return totalQuestions; }
+        public void setTotalQuestions(int totalQuestions) { this.totalQuestions = totalQuestions; }
+
+        public int getTotalSolvedSubmissions() { return totalSolvedSubmissions; }
+        public void setTotalSolvedSubmissions(int totalSolvedSubmissions) { this.totalSolvedSubmissions = totalSolvedSubmissions; }
+
+        public double getOverallCompletionRate() { return overallCompletionRate; }
+        public void setOverallCompletionRate(double overallCompletionRate) { this.overallCompletionRate = overallCompletionRate; }
+
+        public double getAverageAttendance() { return averageAttendance; }
+        public void setAverageAttendance(double averageAttendance) { this.averageAttendance = averageAttendance; }
+
+        public double getAverageTestScore() { return averageTestScore; }
+        public void setAverageTestScore(double averageTestScore) { this.averageTestScore = averageTestScore; }
+
+        public List<DomainAnalyticsItem> getDomainBreakdown() { return domainBreakdown; }
+        public void setDomainBreakdown(List<DomainAnalyticsItem> domainBreakdown) { this.domainBreakdown = domainBreakdown; }
+
+        public List<BatchAnalyticsItem> getBatchBreakdown() { return batchBreakdown; }
+        public void setBatchBreakdown(List<BatchAnalyticsItem> batchBreakdown) { this.batchBreakdown = batchBreakdown; }
+
+        public List<AssignmentAnalyticsItem> getAssignmentProgress() { return assignmentProgress; }
+        public void setAssignmentProgress(List<AssignmentAnalyticsItem> assignmentProgress) { this.assignmentProgress = assignmentProgress; }
+
+        public List<StudentProgressAnalyticsItem> getStudentProgress() { return studentProgress; }
+        public void setStudentProgress(List<StudentProgressAnalyticsItem> studentProgress) { this.studentProgress = studentProgress; }
+    }
+
+    public static class DomainAnalyticsItem {
+        private Long courseId;
+        private String domainTitle;
+        private int studentCount;
+        private int activeStudents;
+        private int batchesCount;
+        private double avgPoints;
+        private double avgAttendance;
+        private int totalSolvedQuestions;
+
+        public Long getCourseId() { return courseId; }
+        public void setCourseId(Long courseId) { this.courseId = courseId; }
+
+        public String getDomainTitle() { return domainTitle; }
+        public void setDomainTitle(String domainTitle) { this.domainTitle = domainTitle; }
+
+        public int getStudentCount() { return studentCount; }
+        public void setStudentCount(int studentCount) { this.studentCount = studentCount; }
+
+        public int getActiveStudents() { return activeStudents; }
+        public void setActiveStudents(int activeStudents) { this.activeStudents = activeStudents; }
+
+        public int getBatchesCount() { return batchesCount; }
+        public void setBatchesCount(int batchesCount) { this.batchesCount = batchesCount; }
+
+        public double getAvgPoints() { return avgPoints; }
+        public void setAvgPoints(double avgPoints) { this.avgPoints = avgPoints; }
+
+        public double getAvgAttendance() { return avgAttendance; }
+        public void setAvgAttendance(double avgAttendance) { this.avgAttendance = avgAttendance; }
+
+        public int getTotalSolvedQuestions() { return totalSolvedQuestions; }
+        public void setTotalSolvedQuestions(int totalSolvedQuestions) { this.totalSolvedQuestions = totalSolvedQuestions; }
+    }
+
+    public static class BatchAnalyticsItem {
+        private Long batchId;
+        private String batchName;
+        private String batchCode;
+        private String domainTitle;
+        private int studentCount;
+        private double avgPoints;
+        private double avgAttendance;
+        private int solvedQuestions;
+
+        public Long getBatchId() { return batchId; }
+        public void setBatchId(Long batchId) { this.batchId = batchId; }
+
+        public String getBatchName() { return batchName; }
+        public void setBatchName(String batchName) { this.batchName = batchName; }
+
+        public String getBatchCode() { return batchCode; }
+        public void setBatchCode(String batchCode) { this.batchCode = batchCode; }
+
+        public String getDomainTitle() { return domainTitle; }
+        public void setDomainTitle(String domainTitle) { this.domainTitle = domainTitle; }
+
+        public int getStudentCount() { return studentCount; }
+        public void setStudentCount(int studentCount) { this.studentCount = studentCount; }
+
+        public double getAvgPoints() { return avgPoints; }
+        public void setAvgPoints(double avgPoints) { this.avgPoints = avgPoints; }
+
+        public double getAvgAttendance() { return avgAttendance; }
+        public void setAvgAttendance(double avgAttendance) { this.avgAttendance = avgAttendance; }
+
+        public int getSolvedQuestions() { return solvedQuestions; }
+        public void setSolvedQuestions(int solvedQuestions) { this.solvedQuestions = solvedQuestions; }
+    }
+
+    public static class AssignmentAnalyticsItem {
+        private Long assignmentId;
+        private String title;
+        private String difficulty;
+        private int totalQuestions;
+        private int studentsStarted;
+        private int studentsCompleted;
+        private int totalSolvedSubmissions;
+        private double completionRate;
+
+        public Long getAssignmentId() { return assignmentId; }
+        public void setAssignmentId(Long assignmentId) { this.assignmentId = assignmentId; }
+
+        public String getTitle() { return title; }
+        public void setTitle(String title) { this.title = title; }
+
+        public String getDifficulty() { return difficulty; }
+        public void setDifficulty(String difficulty) { this.difficulty = difficulty; }
+
+        public int getTotalQuestions() { return totalQuestions; }
+        public void setTotalQuestions(int totalQuestions) { this.totalQuestions = totalQuestions; }
+
+        public int getStudentsStarted() { return studentsStarted; }
+        public void setStudentsStarted(int studentsStarted) { this.studentsStarted = studentsStarted; }
+
+        public int getStudentsCompleted() { return studentsCompleted; }
+        public void setStudentsCompleted(int studentsCompleted) { this.studentsCompleted = studentsCompleted; }
+
+        public int getTotalSolvedSubmissions() { return totalSolvedSubmissions; }
+        public void setTotalSolvedSubmissions(int totalSolvedSubmissions) { this.totalSolvedSubmissions = totalSolvedSubmissions; }
+
+        public double getCompletionRate() { return completionRate; }
+        public void setCompletionRate(double completionRate) { this.completionRate = completionRate; }
+    }
+
+    public static class StudentProgressAnalyticsItem {
+        private Long userId;
+        private Long studentId;
+        private String name;
+        private String email;
+        private String studentIdNumber;
+        private Long courseId;
+        private String domainTitle;
+        private Long batchId;
+        private String batchName;
+        private String status;
+        private int points;
+        private int solvedQuestions;
+        private int programmingSolved;
+        private int htmlCssSolved;
+        private int assignmentsCompleted;
+        private int videosCompleted;
+        private int testsTaken;
+        private double avgTestScore;
+        private double attendancePercentage;
+        private double overallProgressPct;
+
+        public Long getUserId() { return userId; }
+        public void setUserId(Long userId) { this.userId = userId; }
+
+        public Long getStudentId() { return studentId; }
+        public void setStudentId(Long studentId) { this.studentId = studentId; }
+
+        public String getName() { return name; }
+        public void setName(String name) { this.name = name; }
+
+        public String getEmail() { return email; }
+        public void setEmail(String email) { this.email = email; }
+
+        public String getStudentIdNumber() { return studentIdNumber; }
+        public void setStudentIdNumber(String studentIdNumber) { this.studentIdNumber = studentIdNumber; }
+
+        public Long getCourseId() { return courseId; }
+        public void setCourseId(Long courseId) { this.courseId = courseId; }
+
+        public String getDomainTitle() { return domainTitle; }
+        public void setDomainTitle(String domainTitle) { this.domainTitle = domainTitle; }
+
+        public Long getBatchId() { return batchId; }
+        public void setBatchId(Long batchId) { this.batchId = batchId; }
+
+        public String getBatchName() { return batchName; }
+        public void setBatchName(String batchName) { this.batchName = batchName; }
+
+        public String getStatus() { return status; }
+        public void setStatus(String status) { this.status = status; }
+
+        public int getPoints() { return points; }
+        public void setPoints(int points) { this.points = points; }
+
+        public int getSolvedQuestions() { return solvedQuestions; }
+        public void setSolvedQuestions(int solvedQuestions) { this.solvedQuestions = solvedQuestions; }
+
+        public int getProgrammingSolved() { return programmingSolved; }
+        public void setProgrammingSolved(int programmingSolved) { this.programmingSolved = programmingSolved; }
+
+        public int getHtmlCssSolved() { return htmlCssSolved; }
+        public void setHtmlCssSolved(int htmlCssSolved) { this.htmlCssSolved = htmlCssSolved; }
+
+        public int getAssignmentsCompleted() { return assignmentsCompleted; }
+        public void setAssignmentsCompleted(int assignmentsCompleted) { this.assignmentsCompleted = assignmentsCompleted; }
+
+        public int getVideosCompleted() { return videosCompleted; }
+        public void setVideosCompleted(int videosCompleted) { this.videosCompleted = videosCompleted; }
+
+        public int getTestsTaken() { return testsTaken; }
+        public void setTestsTaken(int testsTaken) { this.testsTaken = testsTaken; }
+
+        public double getAvgTestScore() { return avgTestScore; }
+        public void setAvgTestScore(double avgTestScore) { this.avgTestScore = avgTestScore; }
+
+        public double getAttendancePercentage() { return attendancePercentage; }
+        public void setAttendancePercentage(double attendancePercentage) { this.attendancePercentage = attendancePercentage; }
+
+        public double getOverallProgressPct() { return overallProgressPct; }
+        public void setOverallProgressPct(double overallProgressPct) { this.overallProgressPct = overallProgressPct; }
+    }
 }

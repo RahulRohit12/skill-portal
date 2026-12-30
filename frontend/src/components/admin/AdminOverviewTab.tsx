@@ -181,8 +181,9 @@ export const AdminOverviewTab: React.FC<AdminOverviewTabProps> = ({
           </button>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
           {[
+            { tab: 'analytics', label: 'Progress & Graphs' },
             { tab: 'students', label: 'Add Student' },
             { tab: 'batches', label: 'Manage Domains & Batches' },
             { tab: 'assignments', label: 'New Assignment' },

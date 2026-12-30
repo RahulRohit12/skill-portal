@@ -34,6 +34,13 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success(overview));
     }
 
+    @GetMapping("/analytics")
+    @Operation(summary = "Get comprehensive domain, batch, assignment completion, and student progress analytics")
+    public ResponseEntity<ApiResponse<AdminDto.AdminAnalyticsResponse>> getAnalytics() {
+        AdminDto.AdminAnalyticsResponse analytics = adminService.getAnalytics();
+        return ResponseEntity.ok(ApiResponse.success(analytics));
+    }
+
     // ==========================================
     // STUDENT MANAGEMENT
     // ==========================================
