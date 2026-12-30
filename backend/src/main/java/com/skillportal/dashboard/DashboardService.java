@@ -57,8 +57,8 @@ public class DashboardService {
         return dashboard;
     }
 
-    public DashboardDto.LeaderboardSummary getLiveLeaderboard(Long userId) {
-        return dashboardRepository.getLeaderboard(userId);
+    public DashboardDto.LeaderboardSummary getLiveLeaderboard(Long userId, int limit) {
+        return dashboardRepository.getLeaderboard(userId, limit);
     }
 
     public void clearCache(Long userId) {

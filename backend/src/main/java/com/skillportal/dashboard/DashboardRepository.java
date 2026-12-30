@@ -200,24 +200,21 @@ public class DashboardRepository {
     }
 
     public DashboardDto.LeaderboardSummary getLeaderboard(Long currentUserId) {
+        return getLeaderboard(currentUserId, 10);
+    }
+
+    public DashboardDto.LeaderboardSummary getLeaderboard(Long currentUserId, int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 100));
         DashboardDto.LeaderboardSummary summary = new DashboardDto.LeaderboardSummary();
 
         // Live real-user ranking sorted by total_points DESC, solved problems DESC, student id ASC
         String sql = "SELECT st.id, st.user_id, u.full_name, st.avatar_url, COALESCE(st.total_points, 0) AS pts, b.name AS batch_name, " +
-                     "(SELECT COUNT(DISTINCT qa.question_id) FROM question_attempts qa WHERE qa.user_id = st.user_id AND qa.status = 'SOLVED') AS solved_count " +
-                     "FROM students st " +
-                     "JOIN users u ON st.user_id = u.id " +
-                     "WHERE u.role = 'ROLE_STUDENT' AND u.status = 'ACTIVE' " +
-                     "LEFT JOIN batches b ON st.batch_id = b.id ";
-
-        // Note: SQL JOIN order requires LEFT JOIN before WHERE
-        sql = "SELECT st.id, st.user_id, u.full_name, st.avatar_url, COALESCE(st.total_points, 0) AS pts, b.name AS batch_name, " +
               "(SELECT COUNT(DISTINCT qa.question_id) FROM question_attempts qa WHERE qa.user_id = st.user_id AND qa.status = 'SOLVED') AS solved_count " +
               "FROM students st " +
               "JOIN users u ON st.user_id = u.id " +
               "LEFT JOIN batches b ON st.batch_id = b.id " +
               "WHERE u.role = 'ROLE_STUDENT' AND u.status = 'ACTIVE' " +
-              "ORDER BY pts DESC, solved_count DESC, st.id ASC LIMIT 10";
+              "ORDER BY pts DESC, solved_count DESC, st.id ASC LIMIT " + safeLimit;
 
         List<DashboardDto.LeaderboardStudent> students = jdbcTemplate.query(sql, (rs, rowNum) -> {
             DashboardDto.LeaderboardStudent s = new DashboardDto.LeaderboardStudent();

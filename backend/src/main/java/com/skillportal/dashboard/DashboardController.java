@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -38,7 +39,8 @@ public class DashboardController {
     @GetMapping("/api/v1/dashboard/leaderboard")
     @Operation(summary = "Get real-time live cohort leaderboard and authenticated user rank")
     public ResponseEntity<ApiResponse<DashboardDto.LeaderboardSummary>> getLiveLeaderboard(
-            @AuthenticationPrincipal UserPrincipal principal) {
-        return ResponseEntity.ok(ApiResponse.success(dashboardService.getLiveLeaderboard(principal.getId())));
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestParam(defaultValue = "10") int limit) {
+        return ResponseEntity.ok(ApiResponse.success(dashboardService.getLiveLeaderboard(principal.getId(), limit)));
     }
 }
