@@ -150,4 +150,53 @@ public class CodingService {
     public List<CodingDto.SubmissionHistoryItem> getSubmissionHistory(Long userId, Long questionId) {
         return codingRepository.findSubmissions(userId, questionId);
     }
+
+    public CodingDto.SubmitCodeResponse executeStateless(CodingDto.StatelessExecuteRequest request) {
+        List<CodeExecutionEngine.TestCaseItem> testCases = new ArrayList<>();
+        if (request.getTestCases() != null) {
+            long idx = 1;
+            for (CodingDto.StatelessTestCaseInput tc : request.getTestCases()) {
+                Long tcId = tc.getId() != null ? tc.getId() : idx;
+                testCases.add(new CodeExecutionEngine.TestCaseItem(
+                        tcId,
+                        tc.getInputData() != null ? tc.getInputData() : "",
+                        tc.getExpectedOutput() != null ? tc.getExpectedOutput() : "",
+                        tc.isHidden()
+                ));
+                idx++;
+            }
+        }
+        if (testCases.isEmpty()) {
+            testCases.add(new CodeExecutionEngine.TestCaseItem(1L, "", "", false));
+        }
+
+        CodeExecutionEngine.ExecutionRequest execReq = new CodeExecutionEngine.ExecutionRequest(
+                request.getCode(),
+                request.getLanguage() != null ? request.getLanguage() : "java",
+                testCases,
+                4000,
+                256
+        );
+
+        CodeExecutionEngine.ExecutionResult execRes = codeExecutionEngine.execute(execReq);
+        int maxMarks = request.getMaxMarks() > 0 ? request.getMaxMarks() : 10;
+        int marksAwarded = 0;
+        if ("ACCEPTED".equals(execRes.getStatus())) {
+            marksAwarded = maxMarks;
+        } else if (execRes.getTotalCount() > 0) {
+            marksAwarded = (int) Math.round(((double) execRes.getPassedCount() / execRes.getTotalCount()) * maxMarks);
+        }
+
+        CodingDto.SubmitCodeResponse response = new CodingDto.SubmitCodeResponse();
+        response.setSubmissionId(System.currentTimeMillis());
+        response.setStatus(execRes.getStatus());
+        response.setPassedTestCases(execRes.getPassedCount());
+        response.setTotalTestCases(execRes.getTotalCount());
+        response.setRuntimeMs(execRes.getRuntimeMs());
+        response.setMemoryKb(execRes.getMemoryKb());
+        response.setMarksAwarded(marksAwarded);
+        response.setCompileOutput(execRes.getCompileOutput());
+        response.setTestCaseResults(execRes.getTestCaseResults());
+        return response;
+    }
 }

@@ -1169,7 +1169,7 @@ class Solution {
                   </button>
                 )}
                 <span className="text-[10px] text-slate-500 font-mono">
-                  {isWebLab ? 'HTML5 + CSS3 Sandbox' : 'Wandbox OpenJDK 21'}
+                  {isWebLab ? 'HTML5 + CSS3 Sandbox' : 'Skillex OpenJDK 21 Engine'}
                 </span>
               </div>
             </div>

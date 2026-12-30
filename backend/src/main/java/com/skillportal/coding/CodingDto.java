@@ -197,4 +197,42 @@ public class CodingDto {
         public int getRuntimeMs() { return runtimeMs; }
         public void setRuntimeMs(int runtimeMs) { this.runtimeMs = runtimeMs; }
     }
+
+    public static class StatelessTestCaseInput {
+        private Long id;
+        private String inputData;
+        private String expectedOutput;
+        private boolean isHidden;
+
+        public Long getId() { return id; }
+        public void setId(Long id) { this.id = id; }
+
+        public String getInputData() { return inputData; }
+        public void setInputData(String inputData) { this.inputData = inputData; }
+
+        public String getExpectedOutput() { return expectedOutput; }
+        public void setExpectedOutput(String expectedOutput) { this.expectedOutput = expectedOutput; }
+
+        public boolean isHidden() { return isHidden; }
+        public void setHidden(boolean hidden) { isHidden = hidden; }
+    }
+
+    public static class StatelessExecuteRequest {
+        private String code;
+        private String language = "java";
+        private int maxMarks = 10;
+        private List<StatelessTestCaseInput> testCases;
+
+        public String getCode() { return code; }
+        public void setCode(String code) { this.code = code; }
+
+        public String getLanguage() { return language; }
+        public void setLanguage(String language) { this.language = language; }
+
+        public int getMaxMarks() { return maxMarks; }
+        public void setMaxMarks(int maxMarks) { this.maxMarks = maxMarks; }
+
+        public List<StatelessTestCaseInput> getTestCases() { return testCases; }
+        public void setTestCases(List<StatelessTestCaseInput> testCases) { this.testCases = testCases; }
+    }
 }

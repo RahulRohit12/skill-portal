@@ -30,6 +30,14 @@ public class CodingController {
         return ResponseEntity.ok(ApiResponse.success("Code run completed", response));
     }
 
+    @PostMapping("/execute")
+    @Operation(summary = "Compile once and execute Java code natively against supplied test cases")
+    public ResponseEntity<ApiResponse<CodingDto.SubmitCodeResponse>> executeStateless(
+            @RequestBody CodingDto.StatelessExecuteRequest request) {
+        CodingDto.SubmitCodeResponse response = codingService.executeStateless(request);
+        return ResponseEntity.ok(ApiResponse.success("Execution completed", response));
+    }
+
     @PostMapping("/submissions")
     @Operation(summary = "Submit code for official grading against all hidden & visible test cases")
     public ResponseEntity<ApiResponse<CodingDto.SubmitCodeResponse>> submitCode(
