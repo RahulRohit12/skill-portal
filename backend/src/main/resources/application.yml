@@ -16,8 +16,8 @@ spring:
     password: ${SPRING_DATASOURCE_PASSWORD:Rahul23}
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
-      maximum-pool-size: 6
-      minimum-idle: 2
+      maximum-pool-size: ${HIKARI_MAX_POOL:4}
+      minimum-idle: 1
       connection-timeout: 20000
       idle-timeout: 60000
       max-lifetime: 300000
