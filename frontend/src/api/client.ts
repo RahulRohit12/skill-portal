@@ -1,7 +1,53 @@
 import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
 
-export const defaultUrl = 'https://skill-portal-1-mn1n.onrender.com';
-export const rawBaseUrl = import.meta.env.VITE_API_URL || defaultUrl;
+export const cloudUrl = 'https://skill-portal-1-mn1n.onrender.com';
+export const localUrl = 'http://localhost:8080';
+export const defaultUrl = cloudUrl;
+
+export const isLocalHostBrowser =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+export type BackendTargetMode = 'local' | 'cloud';
+
+function readSavedMode(): BackendTargetMode | null {
+  if (!isLocalHostBrowser) return null;
+  try {
+    const saved = localStorage.getItem('sp_api_mode');
+    return saved === 'local' || saved === 'cloud' ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+export function getBackendTargetMode(): BackendTargetMode {
+  const saved = readSavedMode();
+  if (saved) return saved;
+  const envUrl = import.meta.env.VITE_API_URL || '';
+  if (envUrl) {
+    return envUrl.includes('localhost') || envUrl.includes('127.0.0.1') ? 'local' : 'cloud';
+  }
+  return isLocalHostBrowser ? 'local' : 'cloud';
+}
+
+export function setBackendTargetMode(mode: BackendTargetMode) {
+  if (!isLocalHostBrowser) return;
+  try {
+    localStorage.setItem('sp_api_mode', mode);
+  } catch {}
+  clearApiCache();
+  window.location.reload();
+}
+
+function resolveBaseUrl(): string {
+  const saved = readSavedMode();
+  if (saved === 'cloud') return cloudUrl;
+  if (saved === 'local') return localUrl;
+  if (import.meta.env.VITE_API_URL) return import.meta.env.VITE_API_URL;
+  return isLocalHostBrowser ? localUrl : defaultUrl;
+}
+
+export const rawBaseUrl = resolveBaseUrl();
 export const apiBaseUrl = `${rawBaseUrl.replace(/\/+$/, '')}/api/v1`;
 
 const api = axios.create({

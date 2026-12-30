@@ -4,6 +4,7 @@ import com.skillportal.job.source.DiscoveredJob;
 import com.skillportal.job.source.JobSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
@@ -27,6 +28,9 @@ public class JobAggregationService {
     private Instant lastAggregationTime = null;
     private final Map<String, Integer> lastSourceStats = new HashMap<>();
 
+    @Value("${app.job-sync.startup-enabled:true}")
+    private boolean startupSyncEnabled = true;
+
     public JobAggregationService(
             List<JobSource> jobSources,
             JobDeduplicationService deduplicationService,
@@ -43,6 +47,10 @@ public class JobAggregationService {
     @Async
     @EventListener(ApplicationReadyEvent.class)
     public void onStartup() {
+        if (!startupSyncEnabled) {
+            log.info("Startup job discovery disabled (offline/local profile); using persisted database jobs.");
+            return;
+        }
         try {
             log.info("Starting Multi-Source Job Discovery on Application Startup across {} sources...", jobSources.size());
             aggregateAllSources();

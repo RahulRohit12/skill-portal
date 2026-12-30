@@ -13,7 +13,12 @@ import {
   Info,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { checkBackendHealth } from '../api/client';
+import {
+  checkBackendHealth,
+  getBackendTargetMode,
+  isLocalHostBrowser,
+  setBackendTargetMode,
+} from '../api/client';
 
 export const LoginPage: React.FC = () => {
   const { loginStudent, loginAdmin } = useAuth();
@@ -61,10 +66,13 @@ export const LoginPage: React.FC = () => {
         navigate('/');
       }
     } catch (err: any) {
+      const isLocalTarget = getBackendTargetMode() === 'local';
       if (err.code === 'ECONNABORTED' || !err.response) {
         setServerStatus('offline');
         setError(
-          'Cannot reach the backend server right now (it may be waking up from Render sleep or offline). Please wait 30–60 seconds and click Retry Server or Sign In again.'
+          isLocalTarget
+            ? 'Cannot reach local backend on http://localhost:8080. Start offline mode with start-offline.bat (or switch to Online Cloud above).'
+            : 'Cannot reach the backend server right now (it may be waking up from Render sleep or offline). Please wait 30–60 seconds and click Retry Server or Sign In again.'
         );
       } else if (err.response.status === 502 || err.response.status === 503 || err.response.status === 504) {
         setServerStatus('offline');
@@ -172,35 +180,54 @@ export const LoginPage: React.FC = () => {
                     </p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => verifyServer(30000)}
-                    title="Click to check / wake backend server"
-                    className={`px-2.5 py-1 rounded-full text-[10px] font-bold border flex items-center gap-1.5 transition-all shrink-0 cursor-pointer ${
-                      serverStatus === 'online'
-                        ? 'bg-emerald-950/50 border-emerald-500/40 text-emerald-300'
-                        : serverStatus === 'checking'
-                        ? 'bg-amber-950/50 border-amber-500/40 text-amber-300'
-                        : 'bg-rose-950/50 border-rose-500/40 text-rose-300 hover:bg-rose-900/50'
-                    }`}
-                  >
-                    {serverStatus === 'online' ? (
-                      <>
-                        <Wifi className="w-3 h-3" />
-                        <span>Server Online</span>
-                      </>
-                    ) : serverStatus === 'checking' ? (
-                      <>
-                        <RefreshCw className="w-3 h-3 animate-spin" />
-                        <span>Connecting...</span>
-                      </>
-                    ) : (
-                      <>
-                        <WifiOff className="w-3 h-3" />
-                        <span>Retry Server</span>
-                      </>
+                  <div className="flex flex-col items-end gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => verifyServer(30000)}
+                      title="Click to check / wake backend server"
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold border flex items-center gap-1.5 transition-all cursor-pointer ${
+                        serverStatus === 'online'
+                          ? 'bg-emerald-950/50 border-emerald-500/40 text-emerald-300'
+                          : serverStatus === 'checking'
+                          ? 'bg-amber-950/50 border-amber-500/40 text-amber-300'
+                          : 'bg-rose-950/50 border-rose-500/40 text-rose-300 hover:bg-rose-900/50'
+                      }`}
+                    >
+                      {serverStatus === 'online' ? (
+                        <>
+                          <Wifi className="w-3 h-3" />
+                          <span>
+                            {isLocalHostBrowser && getBackendTargetMode() === 'local'
+                              ? 'Local DB Online'
+                              : 'Server Online'}
+                          </span>
+                        </>
+                      ) : serverStatus === 'checking' ? (
+                        <>
+                          <RefreshCw className="w-3 h-3 animate-spin" />
+                          <span>Connecting...</span>
+                        </>
+                      ) : (
+                        <>
+                          <WifiOff className="w-3 h-3" />
+                          <span>Retry Server</span>
+                        </>
+                      )}
+                    </button>
+
+                    {isLocalHostBrowser && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBackendTargetMode(getBackendTargetMode() === 'local' ? 'cloud' : 'local')
+                        }
+                        title="Switch between Offline Local MySQL (localhost:8080) and Online Cloud (Render)"
+                        className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#121622] border border-cyan-500/30 text-cyan-300 hover:border-cyan-400 cursor-pointer transition-all"
+                      >
+                        Mode: {getBackendTargetMode() === 'local' ? 'Offline (MySQL)' : 'Online (Cloud)'} ⇄
+                      </button>
                     )}
-                  </button>
+                  </div>
                 </div>
 
                 {/* Pill Tab Switcher: Student vs Admin */}

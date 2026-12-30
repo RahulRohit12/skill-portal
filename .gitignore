@@ -24,3 +24,5 @@ frontend/*.local
 
 # Env files
 .env
+.env.offline
+backend/.env*
