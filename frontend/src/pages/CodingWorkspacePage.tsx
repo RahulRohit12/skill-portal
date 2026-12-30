@@ -24,7 +24,11 @@ import {
   Sun,
   Moon,
   Bot,
-  Sparkles
+  Sparkles,
+  Globe,
+  Download,
+  ExternalLink,
+  Columns
 } from 'lucide-react';
 import api from '../api/client';
 import { CodingProblemDetail, RunCodeResult, SubmitCodeResult } from '../types';
@@ -48,10 +52,13 @@ export const CodingWorkspacePage: React.FC = () => {
   // Editor State
   const [language, setLanguage] = useState<'java' | 'python' | 'javascript'>('java');
   const [code, setCode] = useState<string>('');
+  const [cssCode, setCssCode] = useState<string>('');
+  const [webFileTab, setWebFileTab] = useState<'html' | 'css'>('html');
+  const [previewExpanded, setPreviewExpanded] = useState<boolean>(false);
   const [editorTheme, setEditorTheme] = useState<'vs-dark' | 'light'>('vs-dark');
 
   // Execution State
-  const [activeConsoleTab, setActiveConsoleTab] = useState<'sample' | 'cases' | 'custom' | 'result'>('sample');
+  const [activeConsoleTab, setActiveConsoleTab] = useState<'sample' | 'cases' | 'custom' | 'result' | 'preview'>('sample');
   const [selectedCaseIdx, setSelectedCaseIdx] = useState<number>(0);
   const [customInput, setCustomInput] = useState<string>('');
   const [running, setRunning] = useState(false);
@@ -121,7 +128,7 @@ class Solution {
           memoryLimitMb: 256,
           starterCodeJava: storeQ.starterCodeJava,
           starterCodePython: '# Java compiler enabled for this problem',
-          starterCodeJs: '// Java compiler enabled for this problem',
+          starterCodeJs: storeQ.starterCodeCss || '',
           sampleTestCases: storeQ.testCases.map((tc, idx) => ({
             id: tc.id || idx + 1,
             orderIndex: idx + 1,
@@ -131,6 +138,15 @@ class Solution {
           })),
         });
         setCode(storeQ.starterCodeJava || '');
+        setCssCode(storeQ.starterCodeCss || '');
+        const webModeDetected =
+          assignmentId === 5 ||
+          assignmentId === 6 ||
+          (questionId >= 701 && questionId <= 799) ||
+          /html|css/i.test(storeQ.title || '') ||
+          storeQ.testCases.some((tc) => /^(tags:|mincount:|contains:|css:)/i.test((tc.inputData || '').trim()));
+        setActiveConsoleTab(webModeDetected ? 'preview' : 'sample');
+        setWebFileTab(assignmentId === 6 || /css/i.test(storeQ.title || '') && !/html5\s+semantic/i.test(storeQ.title || '') ? 'css' : 'html');
         setBookmarked(storeQ.bookmarked || false);
         setSelectedCaseIdx(0);
         setLoading(false);
@@ -167,6 +183,17 @@ class Solution {
             })),
           });
           setCode(p.starterCodeJava || fallbackProblem.starterCodeJava || '');
+          setCssCode(p.starterCodeJs || '');
+          const webModeFromApi =
+            assignmentId === 5 ||
+            assignmentId === 6 ||
+            (questionId >= 701 && questionId <= 799) ||
+            /html|css/i.test(qData.title || '') ||
+            sampleCases.some((tc: any) => /^(tags:|mincount:|contains:|css:)/i.test((tc.inputData || '').trim()));
+          if (webModeFromApi) {
+            setActiveConsoleTab('preview');
+            setWebFileTab(assignmentId === 6 ? 'css' : 'html');
+          }
         } else {
           setProblem(fallbackProblem);
           setCode(fallbackProblem.starterCodeJava || '');
@@ -198,17 +225,178 @@ class Solution {
     if (newLang === 'javascript') setCode(p.starterCodeJs || '');
   };
 
+  const buildCombinedHtmlDoc = (htmlSource: string, cssSource: string) => {
+    const styleBlock = cssSource.trim()
+      ? `<style>\n${cssSource}\n</style>`
+      : '';
+    if (/<\/head>/i.test(htmlSource)) {
+      return htmlSource.replace(/<\/head>/i, `${styleBlock}\n</head>`);
+    }
+    if (/<html[\s>]/i.test(htmlSource)) {
+      return `${styleBlock}\n${htmlSource}`;
+    }
+    return `<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8" />\n  <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n  ${styleBlock}\n</head>\n<body>\n${htmlSource}\n</body>\n</html>`;
+  };
+
+  const evaluateWebRule = (
+    ruleInput: string,
+    expectedDesc: string,
+    htmlSource: string,
+    cssSource: string
+  ): { passed: boolean; actualOutput: string } => {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(htmlSource, 'text/html');
+    const rule = (ruleInput || '').trim();
+    const combinedCss = `${cssSource}\n${Array.from(doc.querySelectorAll('style')).map((s) => s.textContent || '').join('\n')}`.toLowerCase();
+
+    if (rule.toLowerCase().startsWith('tags:')) {
+      const selectors = rule.slice(5).split(',').map((s) => s.trim()).filter(Boolean);
+      const missing = selectors.filter((sel) => {
+        try {
+          return !doc.querySelector(sel);
+        } catch {
+          return !htmlSource.toLowerCase().includes(`<${sel.toLowerCase()}`);
+        }
+      });
+      return {
+        passed: missing.length === 0,
+        actualOutput:
+          missing.length === 0
+            ? `Matched all required elements: ${selectors.join(', ')}`
+            : `Missing elements/selectors: ${missing.join(', ')}`,
+      };
+    }
+
+    if (rule.toLowerCase().startsWith('mincount:')) {
+      const rest = rule.slice(9);
+      const lastColon = rest.lastIndexOf(':');
+      const selector = lastColon > 0 ? rest.slice(0, lastColon).trim() : rest.trim();
+      const minCount = lastColon > 0 ? Number(rest.slice(lastColon + 1).trim()) || 1 : 1;
+      let count = 0;
+      try {
+        count = doc.querySelectorAll(selector).length;
+      } catch {
+        count = 0;
+      }
+      return {
+        passed: count >= minCount,
+        actualOutput: `Found ${count} matching "${selector}" (required >= ${minCount})`,
+      };
+    }
+
+    if (rule.toLowerCase().startsWith('contains:')) {
+      const rest = rule.slice(9);
+      const colonIdx = rest.indexOf(':');
+      const selector = colonIdx > 0 ? rest.slice(0, colonIdx).trim() : 'body';
+      const tokens = (colonIdx > 0 ? rest.slice(colonIdx + 1) : rest)
+        .split('|')
+        .map((t) => t.trim().toLowerCase())
+        .filter(Boolean);
+      const nodes = selector === 'body' ? [doc.body || doc.documentElement] : Array.from(doc.querySelectorAll(selector));
+      const haystack = nodes.map((n) => `${n?.textContent || ''} ${n?.outerHTML || ''}`).join(' ').toLowerCase();
+      const missing = tokens.filter((t) => !haystack.includes(t));
+      return {
+        passed: nodes.length > 0 && missing.length === 0,
+        actualOutput:
+          nodes.length === 0
+            ? `No element matched "${selector}"`
+            : missing.length === 0
+            ? `Verified content inside ${selector}: ${tokens.join(', ')}`
+            : `Missing inside "${selector}": ${missing.join(', ')}`,
+      };
+    }
+
+    if (rule.toLowerCase().startsWith('css:')) {
+      const rest = rule.slice(4).trim();
+      const parts = rest.split(':');
+      let selectorPart = '';
+      let propExpr = rest;
+      if (parts.length >= 2 && !/^[a-z-]+\s*$/i.test(parts[0])) {
+        selectorPart = parts[0].trim().toLowerCase();
+        propExpr = parts.slice(1).join(':').trim();
+      }
+      const declarations = propExpr
+        .split(/[;,]/)
+        .map((d) => d.trim().toLowerCase())
+        .filter(Boolean);
+      const missingTokens: string[] = [];
+      if (selectorPart && !combinedCss.includes(selectorPart)) {
+        missingTokens.push(selectorPart);
+      }
+      for (const decl of declarations) {
+        const [prop, val] = decl.split('=').map((s) => s.trim());
+        if (prop && !combinedCss.includes(prop)) {
+          missingTokens.push(prop);
+        }
+        if (val && !combinedCss.includes(val)) {
+          missingTokens.push(val);
+        }
+      }
+      return {
+        passed: missingTokens.length === 0,
+        actualOutput:
+          missingTokens.length === 0
+            ? `Matched CSS rules (${expectedDesc || rest})`
+            : `Missing CSS declarations/selectors: ${missingTokens.join(', ')}`,
+      };
+    }
+
+    const htmlNormalized = htmlSource.replace(/\s+/g, ' ').trim().toLowerCase();
+    const expectedNormalized = (expectedDesc || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const passed = htmlNormalized.length > 20 && (!expectedNormalized || htmlNormalized.includes(expectedNormalized) || combinedCss.length > 0);
+    return {
+      passed,
+      actualOutput: passed ? 'HTML/CSS structure rendered cleanly' : 'Provide valid HTML/CSS output matching requirements',
+    };
+  };
+
   const resetCode = () => {
     const storeQ = assignmentStore.getQuestionById(questionId);
     if (storeQ) {
       setCode(storeQ.starterCodeJava || '');
+      setCssCode(storeQ.starterCodeCss || '');
     } else {
       handleLanguageChange(language);
+      setCssCode(activeProblem.starterCodeJs || '');
     }
   };
 
-  // Real Java Online Compilation via Wandbox OpenJDK 21
+  // Real Java Online Compilation via Wandbox OpenJDK 21 (or Live HTML/CSS Preview in Web Lab Mode)
   const handleRunCode = async () => {
+    if (isWebLab) {
+      setRunning(true);
+      setSubmitResult(null);
+      setActiveConsoleTab('preview');
+      const start = performance.now();
+      const firstRule = sampleCases[0];
+      const check = firstRule
+        ? evaluateWebRule(firstRule.inputData, firstRule.expectedOutput, code, cssCode)
+        : { passed: true, actualOutput: 'Live preview rendered cleanly' };
+      const runtimeMs = Math.max(12, Math.round(performance.now() - start));
+      setRunResult({
+        status: check.passed ? 'ACCEPTED' : 'PREVIEW_READY',
+        passedCount: firstRule ? (check.passed ? 1 : 0) : 0,
+        totalCount: firstRule ? 1 : 0,
+        runtimeMs,
+        memoryKb: 0,
+        testCaseResults: firstRule
+          ? [
+              {
+                testCaseId: Number(firstRule.id) || 1,
+                passed: check.passed,
+                input: firstRule.inputData,
+                expectedOutput: firstRule.expectedOutput,
+                actualOutput: check.actualOutput,
+                runtimeMs,
+                hidden: false,
+              },
+            ]
+          : [],
+      });
+      setRunning(false);
+      return;
+    }
+
     setRunning(true);
     setActiveConsoleTab('result');
     setSubmitResult(null);
@@ -274,7 +462,7 @@ class Solution {
     }
   };
 
-  // Real Multi-Case Test Suite Evaluation via Wandbox OpenJDK 21
+  // Real Multi-Case Test Suite Evaluation via Wandbox OpenJDK 21 (or Client-Side DOM/CSS Checker in Web Lab Mode)
   const handleSubmitCode = async () => {
     setSubmitting(true);
     setActiveConsoleTab('result');
@@ -298,6 +486,81 @@ class Solution {
         })) || [
           { inputData: '5\n10\n', expectedOutput: '15' },
         ];
+
+      if (isWebLab) {
+        const start = performance.now();
+        const combinedDoc = buildCombinedHtmlDoc(code, cssCode);
+        const results = testCasesToEvaluate.map((tc, idx) => {
+          const check = evaluateWebRule(tc.inputData, tc.expectedOutput, code, cssCode);
+          return {
+            testCaseId: Number(tc.id) || idx + 1,
+            passed: check.passed,
+            hidden: Boolean(tc.isHidden),
+            input: tc.inputData,
+            expectedOutput: tc.expectedOutput,
+            actualOutput: check.actualOutput,
+            runtimeMs: 8,
+          };
+        });
+        const passedCount = results.filter((r) => r.passed).length;
+        const allPassed = passedCount === results.length && results.length > 0;
+        const runtimeMs = Math.max(15, Math.round(performance.now() - start));
+        const earnedMarks = allPassed ? q?.marks || 20 : 0;
+
+        setSubmitResult({
+          submissionId: Date.now(),
+          status: allPassed ? 'ACCEPTED' : 'WRONG_ANSWER',
+          passedTestCases: passedCount,
+          totalTestCases: results.length,
+          runtimeMs,
+          memoryKb: 0,
+          marksAwarded: earnedMarks,
+          testCaseResults: results,
+        });
+
+        if (allPassed) {
+          assignmentStore.markSolved(questionId);
+          confetti({
+            particleCount: 120,
+            spread: 80,
+            origin: { y: 0.6 },
+          });
+          api
+            .post('/coding/record-solved', {
+              questionId,
+              marks: earnedMarks,
+              assignmentId: assignmentId || 5,
+              code: combinedDoc,
+              language: 'HTML_CSS',
+              runtimeMs,
+            })
+            .catch(() => {});
+        }
+
+        setHistory((prev) => [
+          {
+            id: Date.now(),
+            status: allPassed ? 'ACCEPTED' : 'WRONG_ANSWER',
+            language: 'HTML5 & CSS3 Web Lab',
+            passedCases: passedCount,
+            totalCases: results.length,
+            runtimeMs,
+            submittedAt: new Date().toISOString(),
+          },
+          ...prev,
+        ]);
+
+        api
+          .post('/coding/submissions', {
+            problemId: problem?.id || problemId,
+            questionId,
+            language: 'HTML_CSS',
+            code: combinedDoc,
+            assignmentId,
+          })
+          .catch(() => {});
+        return;
+      }
 
       const maxMarks = q?.marks || 10;
       const evalRes = await evaluateAllTestCases(code, testCasesToEvaluate, maxMarks);
@@ -389,6 +652,32 @@ class Solution {
     { id: 1, inputData: '5\n10\n', expectedOutput: '15' },
     { id: 2, inputData: '20\n30\n', expectedOutput: '50' },
   ];
+
+  const isWebLab =
+    assignmentId === 5 ||
+    assignmentId === 6 ||
+    (questionId >= 701 && questionId <= 799) ||
+    /html|css/i.test(activeProblem.constraints || '') ||
+    sampleCases.some((tc) => /^(tags:|mincount:|contains:|css:)/i.test((tc.inputData || '').trim())) ||
+    code.trim().toLowerCase().startsWith('<!doctype');
+
+  const combinedWebHtml = isWebLab ? buildCombinedHtmlDoc(code, cssCode) : '';
+
+  const handleDownloadHtml = () => {
+    const blob = new Blob([combinedWebHtml], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${activeProblem.slug || 'skillex-web-lab'}.html`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleOpenPreviewTab = () => {
+    const blob = new Blob([combinedWebHtml], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank', 'noopener,noreferrer');
+  };
 
   // Prev / Next Question Navigation
   const currentSubTopicId = assignmentStore.getQuestionById(questionId)?.subTopicId || 1;
@@ -645,15 +934,66 @@ class Solution {
         </div>
 
         {/* Right Column: Code Editor & Bottom Console Pane */}
-        <div className="w-[55%] flex flex-col bg-[#0c0e12] overflow-hidden">
+        <div className="w-full lg:w-[55%] flex flex-col bg-[#0c0e12] overflow-hidden">
           {/* Editor Header Toolbar */}
           <div className="h-10 border-b border-[#1f2430] px-4 flex items-center justify-between bg-[#0a0c10] shrink-0">
-            <div className="flex items-center gap-2">
-              <Code2 className="w-4 h-4 text-[#00c2ff]" />
-              <span className="text-xs font-bold text-white">Java Code (OpenJDK 21)</span>
-            </div>
+            {isWebLab ? (
+              <div className="flex items-center gap-2">
+                <Globe className="w-4 h-4 text-[#00c2ff]" />
+                <div className="flex items-center bg-[#121620] p-0.5 rounded-lg border border-[#1f2430]">
+                  <button
+                    onClick={() => setWebFileTab('html')}
+                    className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all ${
+                      webFileTab === 'html'
+                        ? 'bg-[#00c2ff] text-[#090b0e] shadow-sm'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    index.html
+                  </button>
+                  <button
+                    onClick={() => setWebFileTab('css')}
+                    className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all ${
+                      webFileTab === 'css'
+                        ? 'bg-[#00c2ff] text-[#090b0e] shadow-sm'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    styles.css
+                  </button>
+                </div>
+                <span className="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-cyan-950/60 text-cyan-300 border border-cyan-800/60">
+                  Live Web Lab
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Code2 className="w-4 h-4 text-[#00c2ff]" />
+                <span className="text-xs font-bold text-white">Java Code (OpenJDK 21)</span>
+              </div>
+            )}
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-1.5">
+              {isWebLab && (
+                <>
+                  <button
+                    onClick={handleDownloadHtml}
+                    className="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-[#181c26] transition-colors flex items-center gap-1"
+                    title="Download combined .html file"
+                  >
+                    <Download className="w-3.5 h-3.5 text-cyan-400" />
+                    <span className="hidden md:inline">.html</span>
+                  </button>
+                  <button
+                    onClick={handleOpenPreviewTab}
+                    className="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-[#181c26] transition-colors flex items-center gap-1"
+                    title="Open live page in new tab"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="hidden md:inline">New Tab</span>
+                  </button>
+                </>
+              )}
               <button
                 onClick={resetCode}
                 className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#181c26] transition-colors"
@@ -673,13 +1013,19 @@ class Solution {
           </div>
 
           {/* Monaco Editor Container */}
-          <div className="flex-1 relative min-h-[220px]">
+          <div className="flex-1 relative min-h-[200px]">
             <Editor
               height="100%"
-              language="java"
+              language={isWebLab ? (webFileTab === 'html' ? 'html' : 'css') : 'java'}
               theme={editorTheme}
-              value={code}
-              onChange={(val) => setCode(val || '')}
+              value={isWebLab && webFileTab === 'css' ? cssCode : code}
+              onChange={(val) => {
+                if (isWebLab && webFileTab === 'css') {
+                  setCssCode(val || '');
+                } else {
+                  setCode(val || '');
+                }
+              }}
               options={{
                 fontSize: 13,
                 fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
@@ -688,7 +1034,7 @@ class Solution {
                 lineNumbers: 'on',
                 renderLineHighlight: 'all',
                 automaticLayout: true,
-                tabSize: 4,
+                tabSize: isWebLab ? 2 : 4,
               }}
             />
 
@@ -700,7 +1046,7 @@ class Solution {
                 className="px-5 py-1.5 rounded-lg bg-[#00c853] hover:bg-[#00b248] text-white font-bold text-xs shadow-lg shadow-emerald-500/20 flex items-center gap-1.5 transition-all disabled:opacity-50"
               >
                 <Play className="w-3 h-3 fill-current" />
-                <span>{running ? 'Compiling & Running...' : 'Run'}</span>
+                <span>{isWebLab ? 'Run Preview' : running ? 'Compiling & Running...' : 'Run'}</span>
               </button>
 
               <button
@@ -709,69 +1055,109 @@ class Solution {
                 className="px-5 py-1.5 rounded-lg bg-[#ff9100] hover:bg-[#f57c00] text-white font-bold text-xs shadow-lg shadow-amber-500/20 flex items-center gap-1.5 transition-all disabled:opacity-50"
               >
                 <Send className="w-3 h-3" />
-                <span>{submitting ? 'Evaluating Test Cases...' : 'Submit'}</span>
+                <span>{isWebLab ? (submitting ? 'Checking DOM/CSS...' : 'Submit & Check') : submitting ? 'Evaluating Test Cases...' : 'Submit'}</span>
               </button>
             </div>
           </div>
 
           {/* Bottom Execution & Test Cases Drawer */}
-          <div className="h-60 border-t border-[#1f2430] bg-[#090b0e] flex flex-col shrink-0">
+          <div className={`${isWebLab && previewExpanded ? 'h-[26rem]' : isWebLab ? 'h-72' : 'h-60'} border-t border-[#1f2430] bg-[#090b0e] flex flex-col shrink-0 transition-all`}>
             {/* Console Drawer Tabs */}
-            <div className="h-9 border-b border-[#1f2430] px-4 flex items-center justify-between bg-[#0a0c10] shrink-0">
-              <div className="flex items-center gap-5 h-full">
-                <button
-                  onClick={() => setActiveConsoleTab('sample')}
-                  className={`text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all ${
-                    activeConsoleTab === 'sample'
-                      ? 'border-[#00c2ff] text-[#00c2ff]'
-                      : 'border-transparent text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <span className="text-emerald-400">✓</span>
-                  <span>Sample Cases</span>
-                </button>
+            <div className="h-9 border-b border-[#1f2430] px-4 flex items-center justify-between bg-[#0a0c10] shrink-0 overflow-x-auto">
+              <div className="flex items-center gap-4 h-full">
+                {isWebLab && (
+                  <button
+                    onClick={() => setActiveConsoleTab('preview')}
+                    className={`text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all whitespace-nowrap ${
+                      activeConsoleTab === 'preview'
+                        ? 'border-[#00c2ff] text-[#00c2ff]'
+                        : 'border-transparent text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Live Browser Preview</span>
+                  </button>
+                )}
+
+                {!isWebLab && (
+                  <button
+                    onClick={() => setActiveConsoleTab('sample')}
+                    className={`text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all whitespace-nowrap ${
+                      activeConsoleTab === 'sample'
+                        ? 'border-[#00c2ff] text-[#00c2ff]'
+                        : 'border-transparent text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <span className="text-emerald-400">✓</span>
+                    <span>Sample Cases</span>
+                  </button>
+                )}
 
                 <button
                   onClick={() => setActiveConsoleTab('cases')}
-                  className={`text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all ${
+                  className={`text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all whitespace-nowrap ${
                     activeConsoleTab === 'cases'
                       ? 'border-[#00c2ff] text-[#00c2ff]'
                       : 'border-transparent text-slate-400 hover:text-white'
                   }`}
                 >
-                  <span>:: All Cases</span>
+                  <span>{isWebLab ? ':: DOM/CSS Checks' : ':: All Cases'}</span>
                 </button>
 
-                <button
-                  onClick={() => setActiveConsoleTab('custom')}
-                  className={`text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all ${
-                    activeConsoleTab === 'custom'
-                      ? 'border-[#00c2ff] text-[#00c2ff]'
-                      : 'border-transparent text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <span>▶ Custom STDIN</span>
-                </button>
+                {!isWebLab && (
+                  <button
+                    onClick={() => setActiveConsoleTab('custom')}
+                    className={`text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all whitespace-nowrap ${
+                      activeConsoleTab === 'custom'
+                        ? 'border-[#00c2ff] text-[#00c2ff]'
+                        : 'border-transparent text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <span>▶ Custom STDIN</span>
+                  </button>
+                )}
 
                 <button
                   onClick={() => setActiveConsoleTab('result')}
-                  className={`text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all ${
+                  className={`text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all whitespace-nowrap ${
                     activeConsoleTab === 'result'
                       ? 'border-[#00c2ff] text-[#00c2ff]'
                       : 'border-transparent text-slate-400 hover:text-white'
                   }`}
                 >
-                  <span>&gt;_ Output Results</span>
+                  <span>{isWebLab ? '✓ Check Results' : '>_ Output Results'}</span>
                 </button>
               </div>
 
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] text-slate-500 font-mono">Wandbox OpenJDK 21</span>
+              <div className="flex items-center gap-2 shrink-0">
+                {isWebLab && activeConsoleTab === 'preview' && (
+                  <button
+                    onClick={() => setPreviewExpanded((prev) => !prev)}
+                    className="text-[10px] font-semibold text-cyan-400 hover:text-cyan-300 flex items-center gap-1 px-2 py-0.5 rounded bg-[#141923] border border-[#1f2430]"
+                    title="Toggle Preview Height"
+                  >
+                    <Columns className="w-3 h-3" />
+                    <span>{previewExpanded ? 'Compact' : 'Expand'}</span>
+                  </button>
+                )}
+                <span className="text-[10px] text-slate-500 font-mono">
+                  {isWebLab ? 'HTML5 + CSS3 Sandbox' : 'Wandbox OpenJDK 21'}
+                </span>
               </div>
             </div>
 
             {/* Console Content */}
-            <div className="flex-1 overflow-y-auto p-4">
+            <div className={`flex-1 overflow-y-auto ${activeConsoleTab === 'preview' && isWebLab ? 'p-2 bg-[#0f131a]' : 'p-4'}`}>
+              {activeConsoleTab === 'preview' && isWebLab && (
+                <div className="h-full w-full rounded-xl overflow-hidden border border-[#242c3c] bg-white shadow-inner">
+                  <iframe
+                    title="Live HTML & CSS Preview"
+                    srcDoc={combinedWebHtml}
+                    sandbox="allow-scripts"
+                    className="w-full h-full border-0 bg-white"
+                  />
+                </div>
+              )}
               {activeConsoleTab === 'sample' && (
                 <div className="space-y-3">
                   {/* Case selector pills */}

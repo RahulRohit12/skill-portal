@@ -1161,6 +1161,54 @@ public class AdminRepository {
         return added;
     }
 
+    public List<AdminDto.QuestionBankItem> getSectionQuestions(Long sectionId) {
+        String sql = "SELECT q.id, q.title, q.description, q.question_type, q.difficulty, q.marks " +
+                     "FROM assignment_questions aq " +
+                     "JOIN questions q ON aq.question_id = q.id " +
+                     "WHERE aq.section_id = ? AND q.is_active = TRUE " +
+                     "ORDER BY aq.order_index ASC, aq.id ASC";
+        return jdbcTemplate.query(sql, (rs, rowNum) -> {
+            AdminDto.QuestionBankItem item = new AdminDto.QuestionBankItem();
+            item.setId(rs.getLong("id"));
+            item.setTitle(rs.getString("title"));
+            item.setDescription(rs.getString("description"));
+            item.setQuestionType(rs.getString("question_type"));
+            item.setDifficulty(rs.getString("difficulty"));
+            item.setMarks(rs.getInt("marks"));
+            return item;
+        }, sectionId);
+    }
+
+    public void removeQuestionFromSection(Long assignmentId, Long sectionId, Long questionId) {
+        jdbcTemplate.update(
+                "DELETE aq FROM assignment_questions aq " +
+                "JOIN assignment_sections s ON aq.section_id = s.id " +
+                "WHERE s.assignment_id = ? AND aq.section_id = ? AND aq.question_id = ?",
+                assignmentId, sectionId, questionId);
+    }
+
+    public void removeQuestionFromAssignment(Long assignmentId, Long questionId) {
+        jdbcTemplate.update(
+                "DELETE aq FROM assignment_questions aq " +
+                "JOIN assignment_sections s ON aq.section_id = s.id " +
+                "WHERE s.assignment_id = ? AND aq.question_id = ?",
+                assignmentId, questionId);
+    }
+
+    public int clearSectionQuestions(Long assignmentId, Long sectionId) {
+        return jdbcTemplate.update(
+                "DELETE aq FROM assignment_questions aq " +
+                "JOIN assignment_sections s ON aq.section_id = s.id " +
+                "WHERE s.assignment_id = ? AND aq.section_id = ?",
+                assignmentId, sectionId);
+    }
+
+    public void deleteAssignmentSection(Long assignmentId, Long sectionId) {
+        jdbcTemplate.update(
+                "DELETE FROM assignment_sections WHERE assignment_id = ? AND id = ?",
+                assignmentId, sectionId);
+    }
+
     // ==========================================
     // 7. TEST / EXAM MANAGEMENT
     // ==========================================

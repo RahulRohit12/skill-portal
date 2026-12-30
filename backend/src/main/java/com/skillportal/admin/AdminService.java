@@ -320,6 +320,30 @@ public class AdminService {
         return java.util.Map.of("sectionId", sectionId, "attachedCount", attached);
     }
 
+    public List<AdminDto.QuestionBankItem> getSectionQuestions(Long sectionId) {
+        return adminRepository.getSectionQuestions(sectionId);
+    }
+
+    @Transactional
+    public void removeQuestionFromSection(Long assignmentId, Long sectionId, Long questionId) {
+        adminRepository.removeQuestionFromSection(assignmentId, sectionId, questionId);
+    }
+
+    @Transactional
+    public void removeQuestionFromAssignment(Long assignmentId, Long questionId) {
+        adminRepository.removeQuestionFromAssignment(assignmentId, questionId);
+    }
+
+    @Transactional
+    public int clearSectionQuestions(Long assignmentId, Long sectionId) {
+        return adminRepository.clearSectionQuestions(assignmentId, sectionId);
+    }
+
+    @Transactional
+    public void deleteAssignmentSection(Long assignmentId, Long sectionId) {
+        adminRepository.deleteAssignmentSection(assignmentId, sectionId);
+    }
+
     @Transactional
     public void deleteQuestion(Long id) {
         adminRepository.deleteQuestion(id);

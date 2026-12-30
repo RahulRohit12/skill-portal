@@ -21,6 +21,7 @@ export interface AssignmentQuestion {
   outputFormat: string;
   constraints: string;
   starterCodeJava: string;
+  starterCodeCss?: string;
   testCases: TestCase[];
   solved: boolean;
   bookmarked: boolean;
@@ -1214,6 +1215,7 @@ class Solution {
               outputFormat: q.outputFormat || 'Standard output',
               constraints: q.constraints || '1 <= n <= 10^5',
               starterCodeJava: q.starterCodeJava || `import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n        // Write solution here\n    }\n}`,
+              starterCodeCss: q.starterCodeJs || '',
               testCases: formattedTestCases,
               solved: q.status === 'SOLVED',
               bookmarked: !!q.bookmarked,
@@ -1229,6 +1231,7 @@ class Solution {
             if (q.outputFormat) existingQ.outputFormat = q.outputFormat;
             if (q.constraints) existingQ.constraints = q.constraints;
             if (q.starterCodeJava) existingQ.starterCodeJava = q.starterCodeJava;
+            if (q.starterCodeJs !== undefined) existingQ.starterCodeCss = q.starterCodeJs;
             if (rawTestCases) existingQ.testCases = formattedTestCases;
             if (q.status === 'SOLVED') existingQ.solved = true;
           }
@@ -1240,6 +1243,12 @@ class Solution {
       }
     });
 
+    this.recalculateCounts();
+    this.save();
+  }
+
+  public deleteQuestion(questionId: number): void {
+    this.questions = this.questions.filter((q) => q.id !== questionId);
     this.recalculateCounts();
     this.save();
   }

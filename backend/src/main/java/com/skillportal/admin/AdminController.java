@@ -249,6 +249,51 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.success("Questions attached to assignment successfully", res));
     }
 
+    @GetMapping("/assignments/{id}/sections/{sectionId}/questions")
+    @Operation(summary = "List questions currently inside a section")
+    public ResponseEntity<ApiResponse<List<AdminDto.QuestionBankItem>>> getSectionQuestions(
+            @PathVariable Long id,
+            @PathVariable Long sectionId) {
+        return ResponseEntity.ok(ApiResponse.success(adminService.getSectionQuestions(sectionId)));
+    }
+
+    @DeleteMapping("/assignments/{id}/sections/{sectionId}/questions/{questionId}")
+    @Operation(summary = "Remove a question from an assignment section")
+    public ResponseEntity<ApiResponse<Void>> removeQuestionFromSection(
+            @PathVariable Long id,
+            @PathVariable Long sectionId,
+            @PathVariable Long questionId) {
+        adminService.removeQuestionFromSection(id, sectionId, questionId);
+        return ResponseEntity.ok(ApiResponse.success("Question removed from section", null));
+    }
+
+    @DeleteMapping("/assignments/{id}/questions/{questionId}")
+    @Operation(summary = "Remove a question from an assignment")
+    public ResponseEntity<ApiResponse<Void>> removeQuestionFromAssignment(
+            @PathVariable Long id,
+            @PathVariable Long questionId) {
+        adminService.removeQuestionFromAssignment(id, questionId);
+        return ResponseEntity.ok(ApiResponse.success("Question removed from assignment", null));
+    }
+
+    @DeleteMapping("/assignments/{id}/sections/{sectionId}/questions")
+    @Operation(summary = "Clear all questions in a section")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> clearSectionQuestions(
+            @PathVariable Long id,
+            @PathVariable Long sectionId) {
+        int removed = adminService.clearSectionQuestions(id, sectionId);
+        return ResponseEntity.ok(ApiResponse.success("Section questions cleared", Map.of("removedCount", removed)));
+    }
+
+    @DeleteMapping("/assignments/{id}/sections/{sectionId}")
+    @Operation(summary = "Delete an assignment section")
+    public ResponseEntity<ApiResponse<Void>> deleteAssignmentSection(
+            @PathVariable Long id,
+            @PathVariable Long sectionId) {
+        adminService.deleteAssignmentSection(id, sectionId);
+        return ResponseEntity.ok(ApiResponse.success("Assignment section deleted", null));
+    }
+
     @DeleteMapping("/assignments/{id}")
     @Operation(summary = "Delete assignment")
     public ResponseEntity<ApiResponse<Void>> deleteAssignment(@PathVariable Long id) {

@@ -22,7 +22,8 @@ import {
   ChevronDown,
   ChevronRight,
   Upload,
-  BookOpen
+  BookOpen,
+  Trash2
 } from 'lucide-react';
 import api from '../api/client';
 import { AssignmentDetail, QuestionDetail } from '../types';
@@ -219,9 +220,26 @@ export const AssignmentDetailPage: React.FC = () => {
     setIsNewSubTopicPromptOpen(false);
   };
 
+  const handleDeleteAssignmentQuestion = async (qId: number, qTitle: string) => {
+    if (!window.confirm(`Delete "${qTitle}" from this assignment?`)) return;
+    try {
+      await api.delete(`/admin/assignments/${assignmentIdNum}/questions/${qId}`);
+    } catch {
+      // Fallback for offline/local store questions
+    }
+    assignmentStore.deleteQuestion(qId);
+    refreshHierarchy();
+    setImportNotification(`Deleted "${qTitle}" from assignment.`);
+  };
+
   if (loading) return <LoadingSpinner fullPage message="Loading assignment..." />;
 
   const title = assignment?.title || 'Java Programming';
+  const isWebLabAssignment =
+    assignmentIdNum === 5 ||
+    assignmentIdNum === 6 ||
+    title.toLowerCase().includes('html') ||
+    title.toLowerCase().includes('css');
   const difficulty = assignment?.difficulty || 'Intermediate';
 
   const currentSection =
@@ -693,19 +711,21 @@ export const AssignmentDetailPage: React.FC = () => {
 
                         <div className="flex flex-wrap items-center gap-2 mt-1">
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-950/60 text-[#38bdf8] border border-sky-800/40 flex items-center gap-1">
-                            •) CODING
+                            •) {isWebLabAssignment ? 'HTML / CSS LAB' : 'CODING'}
                           </span>
                           <span className="text-[11px] text-slate-400 flex items-center gap-1">
-                            <Code2 className="w-3 h-3 text-[#00c2ff]" /> OpenJDK 21
+                            <Code2 className="w-3 h-3 text-[#00c2ff]" />{' '}
+                            {isWebLabAssignment ? 'Live Browser Preview' : 'OpenJDK 21'}
                           </span>
                           <span className="text-[11px] text-slate-400 flex items-center gap-1">
-                            <Sparkles className="w-3 h-3 text-amber-400" /> {q.testCases?.length || 1} test cases
+                            <Sparkles className="w-3 h-3 text-amber-400" /> {q.testCases?.length || 1}{' '}
+                            {isWebLabAssignment ? 'checks' : 'test cases'}
                           </span>
                         </div>
                       </div>
                     </div>
 
-                    {/* Right: Difficulty + Marks + Bookmark + Action Button */}
+                    {/* Right: Difficulty + Marks + Bookmark + Delete (Admin) + Action Button */}
                     <div className="flex items-center gap-2.5 self-end sm:self-center shrink-0">
                       <span
                         className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${difficultyColor}`}
@@ -728,6 +748,17 @@ export const AssignmentDetailPage: React.FC = () => {
                       >
                         <Bookmark className="w-3.5 h-3.5 fill-current" />
                       </button>
+
+                      {isAdminOrInstructor && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAssignmentQuestion(q.id, q.title)}
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 transition-colors"
+                          title="Delete Question"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
 
                       <Link
                         to={`/coding?questionId=${q.id}&assignmentId=${assignmentIdNum}`}

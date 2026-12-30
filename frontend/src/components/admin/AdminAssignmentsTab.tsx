@@ -94,7 +94,9 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
   // Manage Existing Assignment Questions Modal
   const [managingAssignment, setManagingAssignment] = useState<AssignmentAdminItem | null>(null);
   const [existingSections, setExistingSections] = useState<AssignmentSectionSummary[]>([]);
-  const [manageMode, setManageMode] = useState<'PICK' | 'BULK'>('PICK');
+  const [sectionQuestions, setSectionQuestions] = useState<QuestionBankItem[]>([]);
+  const [loadingSectionQs, setLoadingSectionQs] = useState(false);
+  const [manageMode, setManageMode] = useState<'CURRENT' | 'PICK' | 'BULK'>('CURRENT');
   const [targetSectionId, setTargetSectionId] = useState<number | 'NEW'>('NEW');
   const [newSectionTitle, setNewSectionTitle] = useState('Practice Set');
   const [newSectionTopic, setNewSectionTopic] = useState('Programming');
@@ -164,9 +166,27 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
     }
   };
 
+  const loadSectionQuestions = async (assignmentId: number, sectionId: number | 'NEW') => {
+    if (sectionId === 'NEW') {
+      setSectionQuestions([]);
+      return;
+    }
+    setLoadingSectionQs(true);
+    try {
+      const res = await api.get(`/admin/assignments/${assignmentId}/sections/${sectionId}/questions`, {
+        skipCache: true,
+      } as any);
+      setSectionQuestions(res.data?.data || []);
+    } catch {
+      setSectionQuestions([]);
+    } finally {
+      setLoadingSectionQs(false);
+    }
+  };
+
   const handleOpenManageModal = async (assignment: AssignmentAdminItem) => {
     setManagingAssignment(assignment);
-    setManageMode('PICK');
+    setManageMode('CURRENT');
     setManageSelectedQIds([]);
     setManageBulkText('');
     setFormError(null);
@@ -176,10 +196,71 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
       const res = await api.get(`/admin/assignments/${assignment.id}/sections`, { skipCache: true } as any);
       const secs: AssignmentSectionSummary[] = res.data?.data || [];
       setExistingSections(secs);
-      setTargetSectionId(secs.length > 0 ? secs[0].id : 'NEW');
+      const firstSec = secs.length > 0 ? secs[0].id : 'NEW';
+      setTargetSectionId(firstSec);
+      await loadSectionQuestions(assignment.id, firstSec);
     } catch {
       setExistingSections([]);
       setTargetSectionId('NEW');
+      setSectionQuestions([]);
+    }
+  };
+
+  const handleRemoveQuestionFromSection = async (questionId: number, qTitle: string) => {
+    if (!managingAssignment || targetSectionId === 'NEW') return;
+    if (!window.confirm(`Remove "${qTitle}" from this assignment section?`)) return;
+    setSubmitting(true);
+    try {
+      await api.delete(
+        `/admin/assignments/${managingAssignment.id}/sections/${targetSectionId}/questions/${questionId}`
+      );
+      setSectionQuestions((prev) => prev.filter((q) => q.id !== questionId));
+      showNotification(`Removed "${qTitle}" from section.`);
+      fetchAssignments();
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Failed to remove question.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleClearSectionQuestions = async () => {
+    if (!managingAssignment || targetSectionId === 'NEW' || sectionQuestions.length === 0) return;
+    if (!window.confirm(`Remove ALL ${sectionQuestions.length} questions from this section?`)) return;
+    setSubmitting(true);
+    try {
+      const res = await api.delete(
+        `/admin/assignments/${managingAssignment.id}/sections/${targetSectionId}/questions`
+      );
+      const removed = res.data?.data?.removedCount ?? sectionQuestions.length;
+      setSectionQuestions([]);
+      showNotification(`Cleared ${removed} questions from section.`);
+      fetchAssignments();
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Failed to clear section.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteSection = async () => {
+    if (!managingAssignment || targetSectionId === 'NEW') return;
+    if (!window.confirm('Delete this entire section from the assignment?')) return;
+    setSubmitting(true);
+    try {
+      await api.delete(`/admin/assignments/${managingAssignment.id}/sections/${targetSectionId}`);
+      const res = await api.get(`/admin/assignments/${managingAssignment.id}/sections`, { skipCache: true } as any);
+      const secs: AssignmentSectionSummary[] = res.data?.data || [];
+      setExistingSections(secs);
+      const nextSec = secs.length > 0 ? secs[0].id : 'NEW';
+      setTargetSectionId(nextSec);
+      await loadSectionQuestions(managingAssignment.id, nextSec);
+      showNotification('Section deleted from assignment.');
+      fetchAssignments();
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Failed to delete section.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -608,9 +689,11 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
                 <label className="block font-bold mb-1">Target Section</label>
                 <select
                   value={targetSectionId === 'NEW' ? 'NEW' : String(targetSectionId)}
-                  onChange={(e) =>
-                    setTargetSectionId(e.target.value === 'NEW' ? 'NEW' : Number(e.target.value))
-                  }
+                  onChange={(e) => {
+                    const nextVal = e.target.value === 'NEW' ? 'NEW' : Number(e.target.value);
+                    setTargetSectionId(nextVal);
+                    if (managingAssignment) loadSectionQuestions(managingAssignment.id, nextVal);
+                  }}
                   className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#11151d] border border-slate-200 dark:border-[#242c3d] outline-none"
                 >
                   {existingSections.map((sec) => (
@@ -648,7 +731,18 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
             </div>
 
             {/* Mode Switcher */}
-            <div className="flex items-center gap-2 shrink-0 text-xs">
+            <div className="flex flex-wrap items-center gap-2 shrink-0 text-xs">
+              <button
+                type="button"
+                onClick={() => setManageMode('CURRENT')}
+                className={`px-3.5 py-2 rounded-xl font-bold border ${
+                  manageMode === 'CURRENT'
+                    ? 'bg-[#00c2ff] text-slate-950 border-[#00c2ff]'
+                    : 'bg-slate-50 dark:bg-[#161b26] border-slate-200 dark:border-[#242c3d] text-slate-400'
+                }`}
+              >
+                Current Questions ({sectionQuestions.length})
+              </button>
               <button
                 type="button"
                 onClick={() => setManageMode('PICK')}
@@ -658,7 +752,7 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
                     : 'bg-slate-50 dark:bg-[#161b26] border-slate-200 dark:border-[#242c3d] text-slate-400'
                 }`}
               >
-                Pick from Question Bank ({questions.length})
+                + Pick from Question Bank ({questions.length})
               </button>
               <button
                 type="button"
@@ -670,11 +764,82 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
                 }`}
               >
                 <Zap className="w-3.5 h-3.5" />
-                <span>Bulk Import 50 Questions Here</span>
+                <span>+ Bulk Import 50 Questions</span>
               </button>
             </div>
 
-            {manageMode === 'PICK' ? (
+            {manageMode === 'CURRENT' ? (
+              <div className="space-y-3 overflow-y-auto flex-1 text-xs pr-1">
+                {targetSectionId !== 'NEW' && (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-slate-400">
+                      {sectionQuestions.length} question{sectionQuestions.length === 1 ? '' : 's'} assigned to this section
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {sectionQuestions.length > 0 && (
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={handleClearSectionQuestions}
+                          className="px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-400 font-bold flex items-center gap-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" /> Clear All in Section
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={handleDeleteSection}
+                        className="px-3 py-1.5 rounded-xl border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 font-bold"
+                      >
+                        Delete Section
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {loadingSectionQs ? (
+                  <div className="py-10 text-center text-slate-400">Loading section questions...</div>
+                ) : targetSectionId === 'NEW' ? (
+                  <div className="py-10 text-center text-slate-400">
+                    No section exists yet or &quot;+ Create New Section&quot; is selected. Switch to Pick or Bulk Import above to add questions.
+                  </div>
+                ) : sectionQuestions.length === 0 ? (
+                  <div className="py-10 text-center text-slate-400">
+                    This section has 0 questions right now. Switch to Pick or Bulk Import to add questions.
+                  </div>
+                ) : (
+                  <div className="max-h-64 overflow-y-auto rounded-xl border border-slate-200 dark:border-[#242c3d] divide-y divide-slate-100 dark:divide-[#1f2633]">
+                    {sectionQuestions.map((q, idx) => (
+                      <div
+                        key={q.id}
+                        className="p-2.5 px-3 flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-[#161b26]"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="font-mono text-[10px] text-slate-400 w-6 shrink-0">#{idx + 1}</span>
+                          <span className="font-bold text-slate-900 dark:text-white truncate">{q.title}</span>
+                          <span className="px-1.5 py-0.5 rounded bg-cyan-500/10 text-[#00c2ff] text-[9px] font-bold shrink-0">
+                            {q.questionType === 'CODING' ? 'CODING' : 'MCQ'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="font-mono text-[10px] text-slate-400">{q.marks}m</span>
+                          <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => handleRemoveQuestionFromSection(q.id, q.title)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10"
+                            title="Delete question from assignment"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : manageMode === 'PICK' ? (
               <div className="space-y-3 overflow-y-auto flex-1 text-xs pr-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="relative flex-1 min-w-[180px]">

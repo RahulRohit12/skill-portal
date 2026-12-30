@@ -46,7 +46,7 @@ public class AssignmentRepository {
         String secSql = "SELECT s.id, s.assignment_id, s.section_number, s.topic_name, s.title, s.description " +
                         "FROM assignment_sections s " +
                         "JOIN assignments a ON s.assignment_id = a.id " +
-                        "WHERE a.is_published = TRUE AND a.is_deleted = FALSE " +
+                        "WHERE a.is_published = TRUE AND a.is_deleted = FALSE AND q.is_active = TRUE " +
                         "ORDER BY s.assignment_id ASC, s.section_number ASC";
 
         List<AssignmentDto.SectionSummary> allSections = jdbcTemplate.query(secSql, (rs, rowNum) -> {
@@ -283,7 +283,7 @@ public class AssignmentRepository {
         Object[] qParams;
         if (userId != null) {
             qSql = "SELECT aq.section_id, q.id, q.title, q.description, q.question_type, q.difficulty, q.marks, " +
-                   "cp.id AS coding_problem_id, cp.problem_statement, cp.input_format, cp.output_format, cp.constraints, cp.starter_code_java, " +
+                   "cp.id AS coding_problem_id, cp.problem_statement, cp.input_format, cp.output_format, cp.constraints, cp.starter_code_java, cp.starter_code_js, " +
                    "qa.status AS attempt_status, qa.marks_obtained, " +
                    "(CASE WHEN bm.id IS NOT NULL THEN 1 ELSE 0 END) AS is_bm " +
                    "FROM assignment_questions aq " +
@@ -301,18 +301,18 @@ public class AssignmentRepository {
                    "    ) qa2 ON qa1.id = qa2.max_id " +
                    ") qa ON q.id = qa.question_id " +
                    "LEFT JOIN bookmarks bm ON bm.user_id = ? AND bm.target_type = 'QUESTION' AND bm.target_id = q.id " +
-                   "WHERE s.assignment_id = ? " +
+                   "WHERE s.assignment_id = ? AND q.is_active = TRUE " +
                    "ORDER BY s.section_number ASC, aq.order_index ASC";
             qParams = new Object[]{userId, userId, assignmentId};
         } else {
             qSql = "SELECT aq.section_id, q.id, q.title, q.description, q.question_type, q.difficulty, q.marks, " +
-                   "cp.id AS coding_problem_id, cp.problem_statement, cp.input_format, cp.output_format, cp.constraints, cp.starter_code_java, " +
+                   "cp.id AS coding_problem_id, cp.problem_statement, cp.input_format, cp.output_format, cp.constraints, cp.starter_code_java, cp.starter_code_js, " +
                    "'NOT_ATTEMPTED' AS attempt_status, 0 AS marks_obtained, 0 AS is_bm " +
                    "FROM assignment_questions aq " +
                    "JOIN questions q ON aq.question_id = q.id " +
                    "JOIN assignment_sections s ON aq.section_id = s.id " +
                    "LEFT JOIN coding_problems cp ON cp.question_id = q.id " +
-                   "WHERE s.assignment_id = ? " +
+                   "WHERE s.assignment_id = ? AND q.is_active = TRUE " +
                    "ORDER BY s.section_number ASC, aq.order_index ASC";
             qParams = new Object[]{assignmentId};
         }
@@ -357,6 +357,7 @@ public class AssignmentRepository {
             q.setOutputFormat(rs.getString("output_format"));
             q.setConstraints(rs.getString("constraints"));
             q.setStarterCodeJava(rs.getString("starter_code_java"));
+            q.setStarterCodeJs(rs.getString("starter_code_js"));
 
             Long cpId = rs.getObject("coding_problem_id") != null ? rs.getLong("coding_problem_id") : null;
             if (cpId != null && testCasesByCpId.containsKey(cpId)) {

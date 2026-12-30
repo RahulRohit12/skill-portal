@@ -192,6 +192,7 @@ public class AssignmentDto {
         private String outputFormat;
         private String constraints;
         private String starterCodeJava;
+        private String starterCodeJs;
         private List<TestCaseItem> testCases;
 
         public String getDescription() { return description; }
@@ -208,6 +209,9 @@ public class AssignmentDto {
 
         public String getStarterCodeJava() { return starterCodeJava; }
         public void setStarterCodeJava(String starterCodeJava) { this.starterCodeJava = starterCodeJava; }
+
+        public String getStarterCodeJs() { return starterCodeJs; }
+        public void setStarterCodeJs(String starterCodeJs) { this.starterCodeJs = starterCodeJs; }
 
         public List<TestCaseItem> getTestCases() { return testCases; }
         public void setTestCases(List<TestCaseItem> testCases) { this.testCases = testCases; }
