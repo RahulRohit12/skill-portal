@@ -41,6 +41,20 @@ export const EXTRA_TOPICS: Topic[] = [
 
 export const EXTRA_SUBTOPICS: SubTopic[] = [
   {
+    id: 8,
+    topicId: 1,
+    assignmentId: 3,
+    sectionNumber: 8,
+    title: 'Type Casting, Precision & Operators',
+    description: 'ASCII codes, type casting, floating precision, time conversions & bitwise operators',
+    questionCount: 10,
+    solvedCount: 0,
+    totalMarks: 100,
+    marksObtained: 0,
+    locked: false,
+    status: 'NOT_STARTED',
+  },
+  {
     id: 7,
     topicId: 5,
     assignmentId: 3,
@@ -350,7 +364,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Given principal P, rate of interest R, and time T in years, calculate Simple Interest = (P * R * T) / 100 using floating division and print integer/2-decimal result? Print integer floor/exact integer value for multiples of 100.",
+    "description": "Given principal P, rate of interest R, and time T in years, calculate Simple Interest = (P * R * T) / 100 and print the integer result.",
     "inputFormat": "Three space-separated integers P, R, T.",
     "outputFormat": "Print (P * R * T) / 100 as an integer.",
     "constraints": "1 <= P <= 10^7, 1 <= R <= 100, 1 <= T <= 50",
@@ -3996,6 +4010,416 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
         "id": 3,
         "inputData": "2[abc]3[cd]ef",
         "expectedOutput": "abcabccdcdcdef",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 111,
+    "subTopicId": 8,
+    "title": "ASCII Value of a Character",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Read a single character from standard input and print its integer ASCII code value.",
+    "inputFormat": "A single non-whitespace character ch.",
+    "outputFormat": "Print the integer ASCII code of ch.",
+    "constraints": "Printable ASCII character (33 <= ASCII <= 126)",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        char ch = sc.next().charAt(0);\n        // Print integer ASCII value using type casting\n    }\n}",
+    "starterCodePython": "ch = input().strip()[0]\n# Print ASCII code using ord(ch)\n",
+    "tags": "Programming,Java,Python,Data Types",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "A",
+        "expectedOutput": "65"
+      },
+      {
+        "id": 2,
+        "inputData": "a",
+        "expectedOutput": "97"
+      },
+      {
+        "id": 3,
+        "inputData": "0",
+        "expectedOutput": "48",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "$",
+        "expectedOutput": "36",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 112,
+    "subTopicId": 8,
+    "title": "Swap Two Numbers Using XOR (No Temp Variable)",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Given two integers a and b, swap their values using bitwise XOR (or arithmetic without a third variable) and print b followed by a separated by a space.",
+    "inputFormat": "Two space-separated integers a and b.",
+    "outputFormat": "Print swapped integers on one line separated by a space.",
+    "constraints": "-10^9 <= a, b <= 10^9",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int a = sc.nextInt();\n        int b = sc.nextInt();\n        // Swap using XOR (a = a ^ b; ...)\n    }\n}",
+    "starterCodePython": "a, b = map(int, input().split())\n# Swap using XOR without extra variable\n",
+    "tags": "Programming,Java,Python,Data Types",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5 12",
+        "expectedOutput": "12 5"
+      },
+      {
+        "id": 2,
+        "inputData": "-4 9",
+        "expectedOutput": "9 -4"
+      },
+      {
+        "id": 3,
+        "inputData": "0 100",
+        "expectedOutput": "100 0",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "42 42",
+        "expectedOutput": "42 42",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 113,
+    "subTopicId": 8,
+    "title": "Area and Circumference of a Circle",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Given radius R (double), calculate and print the Area (pi * R * R) on the first line and Circumference (2 * pi * R) on the second line, each formatted to 2 decimal places (use Math.PI / math.pi).",
+    "inputFormat": "A single number R representing radius.",
+    "outputFormat": "Line 1: Area (2 decimals). Line 2: Circumference (2 decimals).",
+    "constraints": "0 < R <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        double r = sc.nextDouble();\n        // Print area and circumference with %.2f\n    }\n}",
+    "starterCodePython": "import math\nr = float(input().strip())\n# Print area and circumference formatted to 2 decimal places\n",
+    "tags": "Programming,Java,Python,Data Types",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5",
+        "expectedOutput": "78.54\n31.42"
+      },
+      {
+        "id": 2,
+        "inputData": "1",
+        "expectedOutput": "3.14\n6.28"
+      },
+      {
+        "id": 3,
+        "inputData": "10",
+        "expectedOutput": "314.16\n62.83",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "2.5",
+        "expectedOutput": "19.63\n15.71",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 114,
+    "subTopicId": 8,
+    "title": "Convert Seconds to HH:MM:SS",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Given a non-negative integer totalSeconds, convert it into hours, minutes, and seconds printed in zero-padded HH:MM:SS format.",
+    "inputFormat": "Single integer totalSeconds.",
+    "outputFormat": "Time formatted as HH:MM:SS.",
+    "constraints": "0 <= totalSeconds <= 359999",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int total = sc.nextInt();\n        // Compute hours, minutes, seconds and format %02d:%02d:%02d\n    }\n}",
+    "starterCodePython": "total = int(input().strip())\n# Compute hh, mm, ss using // and %\n",
+    "tags": "Programming,Java,Python,Data Types",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "3665",
+        "expectedOutput": "01:01:05"
+      },
+      {
+        "id": 2,
+        "inputData": "60",
+        "expectedOutput": "00:01:00"
+      },
+      {
+        "id": 3,
+        "inputData": "0",
+        "expectedOutput": "00:00:00",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "86399",
+        "expectedOutput": "23:59:59",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 115,
+    "subTopicId": 8,
+    "title": "Convert Days to Years, Weeks and Days",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Given total days N, convert N into complete years (365 days), remaining complete weeks (7 days), and remaining days. Print three integers separated by spaces.",
+    "inputFormat": "Single integer N.",
+    "outputFormat": "Three integers: years weeks days.",
+    "constraints": "0 <= N <= 10^6",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        // Extract years (n/365), weeks, remaining days\n    }\n}",
+    "starterCodePython": "n = int(input().strip())\n# Extract years (365 days), weeks (7 days), and remaining days\n",
+    "tags": "Programming,Java,Python,Data Types",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "400",
+        "expectedOutput": "1 5 0"
+      },
+      {
+        "id": 2,
+        "inputData": "373",
+        "expectedOutput": "1 1 1"
+      },
+      {
+        "id": 3,
+        "inputData": "10",
+        "expectedOutput": "0 1 3",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "730",
+        "expectedOutput": "2 0 0",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 116,
+    "subTopicId": 8,
+    "title": "Exact Floating Average (Type Casting)",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Given three integers a, b, and c, compute their exact floating-point arithmetic average (preventing integer division truncation) formatted to 2 decimal places.",
+    "inputFormat": "Three space-separated integers a, b, c.",
+    "outputFormat": "Exact average rounded to 2 decimal places.",
+    "constraints": "-10^6 <= a, b, c <= 10^6",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int a = sc.nextInt(), b = sc.nextInt(), c = sc.nextInt();\n        // Use double type casting so decimal precision is preserved\n    }\n}",
+    "starterCodePython": "a, b, c = map(int, input().split())\n# Print average with 2 decimal places\n",
+    "tags": "Programming,Java,Python,Data Types",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "10 20 31",
+        "expectedOutput": "20.33"
+      },
+      {
+        "id": 2,
+        "inputData": "5 5 6",
+        "expectedOutput": "5.33"
+      },
+      {
+        "id": 3,
+        "inputData": "-3 0 4",
+        "expectedOutput": "0.33",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "10 20 30",
+        "expectedOutput": "20.00",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 117,
+    "subTopicId": 8,
+    "title": "Compound Interest Calculator",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Given principal P, annual interest rate R (percentage), and time T in years, calculate and print the Compound Interest (Amount - P, where Amount = P * (1 + R/100)^T) formatted to 2 decimal places.",
+    "inputFormat": "Three numbers P, R, and T separated by spaces.",
+    "outputFormat": "Compound Interest formatted to 2 decimal places.",
+    "constraints": "1 <= P <= 10^7, 0 <= R <= 100, 1 <= T <= 30",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        double p = sc.nextDouble(), r = sc.nextDouble(), t = sc.nextDouble();\n        // Compute P * Math.pow(1 + r / 100.0, t) - p\n    }\n}",
+    "starterCodePython": "p, r, t = map(float, input().split())\n# Compute p * ((1 + r / 100.0) ** t) - p\n",
+    "tags": "Programming,Java,Python,Data Types",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "1000 10 2",
+        "expectedOutput": "210.00"
+      },
+      {
+        "id": 2,
+        "inputData": "5000 8 3",
+        "expectedOutput": "1298.56"
+      },
+      {
+        "id": 3,
+        "inputData": "10000 5 1",
+        "expectedOutput": "500.00",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "2000 12 2",
+        "expectedOutput": "508.80",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 118,
+    "subTopicId": 8,
+    "title": "Sum of First and Last Digit",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Given a positive integer N, find and print the sum of its first and last digits using integer operations.",
+    "inputFormat": "Single positive integer N (use 64-bit long in Java if needed).",
+    "outputFormat": "Print sum of first and last digit.",
+    "constraints": "1 <= N <= 10^15",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        long n = sc.nextLong();\n        // Last digit = n % 10; divide n by 10 until single digit for first digit\n    }\n}",
+    "starterCodePython": "n = int(input().strip())\n# Find first and last digit sum\n",
+    "tags": "Programming,Java,Python,Data Types",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "1234",
+        "expectedOutput": "5"
+      },
+      {
+        "id": 2,
+        "inputData": "98",
+        "expectedOutput": "17"
+      },
+      {
+        "id": 3,
+        "inputData": "7",
+        "expectedOutput": "14",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "900000000005",
+        "expectedOutput": "14",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 119,
+    "subTopicId": 8,
+    "title": "Power of Two Using Bitwise Operator",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Given an integer N, check whether N is a power of 2 using bitwise AND (N > 0 && (N & (N - 1)) == 0). Print \"Power of 2\" or \"Not Power of 2\".",
+    "inputFormat": "Single integer N.",
+    "outputFormat": "\"Power of 2\" or \"Not Power of 2\".",
+    "constraints": "-10^9 <= N <= 10^9",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        long n = sc.nextLong();\n        // Check (n > 0) && ((n & (n - 1)) == 0)\n    }\n}",
+    "starterCodePython": "n = int(input().strip())\n# Check bitwise power of 2\n",
+    "tags": "Programming,Java,Python,Data Types",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "16",
+        "expectedOutput": "Power of 2"
+      },
+      {
+        "id": 2,
+        "inputData": "18",
+        "expectedOutput": "Not Power of 2"
+      },
+      {
+        "id": 3,
+        "inputData": "1",
+        "expectedOutput": "Power of 2",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "0",
+        "expectedOutput": "Not Power of 2",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 120,
+    "subTopicId": 8,
+    "title": "Euclidean Distance Between Two Points",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Given coordinates (x1, y1) and (x2, y2) of two 2D points, compute and print the Euclidean distance sqrt((x2 - x1)^2 + (y2 - y1)^2) rounded to 2 decimal places.",
+    "inputFormat": "Four numbers x1 y1 x2 y2 separated by spaces.",
+    "outputFormat": "Distance rounded to 2 decimal places.",
+    "constraints": "-10^4 <= x1, y1, x2, y2 <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        double x1 = sc.nextDouble(), y1 = sc.nextDouble();\n        double x2 = sc.nextDouble(), y2 = sc.nextDouble();\n        // Print Math.hypot(x2 - x1, y2 - y1) with %.2f\n    }\n}",
+    "starterCodePython": "import math\nx1, y1, x2, y2 = map(float, input().split())\n# Print math.hypot(x2 - x1, y2 - y1) formatted to 2 decimal places\n",
+    "tags": "Programming,Java,Python,Data Types",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "0 0 3 4",
+        "expectedOutput": "5.00"
+      },
+      {
+        "id": 2,
+        "inputData": "1 2 4 6",
+        "expectedOutput": "5.00"
+      },
+      {
+        "id": 3,
+        "inputData": "-2 -3 4 5",
+        "expectedOutput": "10.00",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "1 1 2 2",
+        "expectedOutput": "1.41",
         "isHidden": true
       }
     ],

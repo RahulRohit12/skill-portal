@@ -2,7 +2,7 @@
 // Primary: Skillex Backend Native Engine (/coding/execute - single-compile multi-case runner for Java 21 & Python 3)
 // Fallback: Multi-compiler Wandbox cloud fallback (OpenJDK 22/21 & CPython 3.12/3.10)
 
-import api from '../api/client';
+import api, { checkBackendHealth } from '../api/client';
 
 export interface TestCaseItem {
   id?: number | string;
@@ -124,6 +124,20 @@ async function executeViaWandbox(
   };
 }
 
+async function postExecuteWithWarmup(payload: any, timeoutMs: number) {
+  try {
+    return await api.post('/coding/execute', payload, { timeout: timeoutMs } as any);
+  } catch (err: any) {
+    const status = err?.response?.status;
+    const isTransient = !status || status === 502 || status === 503 || status === 504 || err?.code === 'ECONNABORTED';
+    if (isTransient) {
+      await checkBackendHealth(20000).catch(() => {});
+      return await api.post('/coding/execute', payload, { timeout: timeoutMs } as any);
+    }
+    throw err;
+  }
+}
+
 /**
  * Executes a single Java or Python 3 program run with given STDIN input
  */
@@ -134,8 +148,7 @@ export async function executeCode(
 ): Promise<SingleRunResult> {
   const startTime = Date.now();
   try {
-    const res = await api.post(
-      '/coding/execute',
+    const res = await postExecuteWithWarmup(
       {
         code,
         language,
@@ -149,7 +162,7 @@ export async function executeCode(
           },
         ],
       },
-      { timeout: 25000 } as any
+      65000
     );
 
     const data = res.data?.data;
@@ -177,7 +190,18 @@ export async function executeCode(
         exitCode: hadErr ? 1 : 0,
       };
     }
-  } catch (err) {
+  } catch (err: any) {
+    const status = err?.response?.status;
+    if (status === 401 || status === 403) {
+      return {
+        success: false,
+        stdout: '',
+        stderr: 'Please sign in to run code on the Skillex compiler server.',
+        compileError: 'Authentication required (HTTP ' + status + '). Please sign in again.',
+        runtimeMs: Date.now() - startTime,
+        exitCode: 1,
+      };
+    }
     console.warn(`Backend ${language} runner unavailable, trying cloud fallback:`, err);
   }
 
@@ -203,8 +227,7 @@ export async function evaluateAllTestCases(
   const startTime = Date.now();
 
   try {
-    const res = await api.post(
-      '/coding/execute',
+    const res = await postExecuteWithWarmup(
       {
         code,
         language,
@@ -216,7 +239,7 @@ export async function evaluateAllTestCases(
           hidden: Boolean(tc.isHidden),
         })),
       },
-      { timeout: 30000 } as any
+      75000
     );
 
     const data = res.data?.data;

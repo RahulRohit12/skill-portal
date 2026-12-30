@@ -225,6 +225,7 @@ public class RealJavaExecutor implements CodeExecutionEngine {
                     javaBin,
                     "-Xmx64m",
                     "-XX:+UseSerialGC",
+                    "-Dfile.encoding=UTF-8",
                     "-cp",
                     workDir.toString(),
                     mainClassName
@@ -461,6 +462,7 @@ public class RealJavaExecutor implements CodeExecutionEngine {
             ProcessBuilder pb = new ProcessBuilder(command);
             pb.directory(workDir.toFile());
             pb.environment().put("PYTHONIOENCODING", "utf-8");
+            pb.environment().put("PYTHONUTF8", "1");
             process = pb.start();
 
             try (OutputStream os = process.getOutputStream()) {
@@ -518,6 +520,66 @@ public class RealJavaExecutor implements CodeExecutionEngine {
                   .forEach(File::delete);
         } catch (IOException ignored) {
         }
+    }
+
+    private volatile java.util.Map<String, Object> cachedCompilerHealth;
+
+    public java.util.Map<String, Object> getCompilerHealth(boolean forceRefresh) {
+        if (!forceRefresh && cachedCompilerHealth != null) {
+            return cachedCompilerHealth;
+        }
+
+        java.util.Map<String, Object> report = new java.util.LinkedHashMap<>();
+        JavaCompiler jc = ToolProvider.getSystemJavaCompiler();
+        report.put("javaCompilerPresent", jc != null);
+        report.put("javaVersion", System.getProperty("java.version", "unknown"));
+
+        String pyBin = resolvePythonBinary();
+        report.put("pythonBinary", pyBin != null ? pyBin : "none");
+        report.put("pythonVersion", pyBin != null ? readBinaryVersion(pyBin) : "unavailable");
+
+        // Run a real 1-case smoke execution in both languages to prove compilation & execution work end-to-end
+        ExecutionResult javaSmoke = execute(new ExecutionRequest(
+                "import java.util.*; class Solution { public static void main(String[] args){ Scanner sc = new Scanner(System.in); System.out.println(sc.nextInt() + sc.nextInt()); } }",
+                "java",
+                List.of(new TestCaseItem(1L, "19 23", "42", false)),
+                3000,
+                128
+        ));
+        boolean javaOk = "ACCEPTED".equals(javaSmoke.getStatus());
+        report.put("javaStatus", javaOk ? "READY" : javaSmoke.getStatus());
+        report.put("javaRuntimeMs", javaSmoke.getRuntimeMs());
+        if (!javaOk && javaSmoke.getCompileOutput() != null) {
+            report.put("javaError", javaSmoke.getCompileOutput());
+        }
+
+        ExecutionResult pySmoke = execute(new ExecutionRequest(
+                "a, b = map(int, input().split())\nprint(a + b)",
+                "python",
+                List.of(new TestCaseItem(1L, "19 23", "42", false)),
+                3000,
+                128
+        ));
+        boolean pyOk = "ACCEPTED".equals(pySmoke.getStatus());
+        report.put("pythonStatus", pyOk ? "READY" : pySmoke.getStatus());
+        report.put("pythonRuntimeMs", pySmoke.getRuntimeMs());
+        if (!pyOk && pySmoke.getCompileOutput() != null) {
+            report.put("pythonError", pySmoke.getCompileOutput());
+        }
+
+        cachedCompilerHealth = java.util.Collections.unmodifiableMap(report);
+        return cachedCompilerHealth;
+    }
+
+    private String readBinaryVersion(String bin) {
+        try {
+            Process p = new ProcessBuilder(bin, "--version").redirectErrorStream(true).start();
+            if (p.waitFor(2, TimeUnit.SECONDS) && p.exitValue() == 0) {
+                return readCappedStream(p.getInputStream()).trim();
+            }
+        } catch (Exception ignored) {
+        }
+        return "unknown";
     }
 
     private boolean isWindows() {

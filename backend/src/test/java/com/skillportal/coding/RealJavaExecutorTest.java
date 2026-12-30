@@ -115,4 +115,13 @@ class RealJavaExecutorTest {
         assertEquals(0, res.getPassedCount());
         assertNotNull(res.getCompileOutput());
     }
+
+    @Test
+    void verifiesLiveCompilerHealthForBothJavaAndPython() {
+        var health = executor.getCompilerHealth(true);
+        assertEquals(true, health.get("javaCompilerPresent"));
+        assertEquals("READY", health.get("javaStatus"));
+        assertEquals("READY", health.get("pythonStatus"));
+        assertNotEquals("none", health.get("pythonBinary"));
+    }
 }
