@@ -1,9 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   FolderTree,
   Plus,
   Trash2,
-  BookOpen,
   CheckCircle2,
   AlertCircle,
   X,
@@ -12,93 +11,91 @@ import {
   ChevronRight,
   ChevronDown,
   Video,
-  FileText,
-  Eye,
   ExternalLink,
-  Play
+  Play,
+  ArrowLeft,
+  Sparkles,
+  BookOpen,
+  FolderPlus,
 } from 'lucide-react';
 import api from '../../api/client';
 import {
   getEmbedVideoUrl,
   isYouTubeUrl,
-  getYouTubeVideoId
+  getYouTubeVideoId,
 } from '../../utils/videoUtils';
 import {
   CourseItem,
-  CourseCreateRequest,
-  SubjectCreateRequest,
-  ModuleCreateRequest,
-  TopicCreateRequest,
   CourseDetail,
-  SubjectDetail,
-  ModuleDetail,
-  TopicDetail
 } from '../../types';
 
 interface AdminCoursesTabProps {
   onCoursesUpdated?: () => void;
 }
 
+const DOMAIN_PRESETS = [
+  'Java Full Stack',
+  'Python Full Stack',
+  'Data Science & AI',
+  'MERN Full Stack',
+];
+
+function getCoursePresetsForDomain(domainTitle: string): string[] {
+  const lower = domainTitle.toLowerCase();
+  if (lower.includes('python')) {
+    return ['Core Python', 'MySQL', 'Django', 'Flask & FastAPI', 'React Frontend'];
+  }
+  if (lower.includes('data')) {
+    return ['Python for Data Science', 'SQL & Databases', 'NumPy & Pandas', 'Machine Learning', 'Power BI'];
+  }
+  if (lower.includes('mern')) {
+    return ['JavaScript & TypeScript', 'MongoDB', 'Express & Node.js', 'React.js', 'REST APIs'];
+  }
+  return ['Core Java', 'MySQL', 'Spring Boot', 'Hibernate / JPA', 'React & Frontend'];
+}
+
 export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdated }) => {
-  const [courses, setCourses] = useState<CourseItem[]>([]);
+  const [domains, setDomains] = useState<CourseItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // Selected Course for Hierarchy Inspection
-  const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
-  const [courseDetail, setCourseDetail] = useState<CourseDetail | null>(null);
-  const [loadingHierarchy, setLoadingHierarchy] = useState(false);
+  // Selected Domain (stored as top-level `courses` row)
+  const [selectedDomainId, setSelectedDomainId] = useState<number | null>(null);
+  const [domainDetail, setDomainDetail] = useState<CourseDetail | null>(null);
+  const [loadingTree, setLoadingTree] = useState(false);
 
-  // Modals
-  const [showCourseModal, setShowCourseModal] = useState(false);
-  const [showSubjectModal, setShowSubjectModal] = useState(false);
-  const [showModuleModal, setShowModuleModal] = useState(false);
-  const [showTopicModal, setShowTopicModal] = useState(false);
+  // Guided Flow Modal: Step 1 (Domain) -> Step 2 (Course inside Domain) -> Step 3 (Module & Add Video)
+  const [showFlowModal, setShowFlowModal] = useState(false);
+  const [flowStep, setFlowStep] = useState<1 | 2 | 3>(1);
+  const [flowDomainId, setFlowDomainId] = useState<number | null>(null);
+  const [flowDomainDetail, setFlowDomainDetail] = useState<CourseDetail | null>(null);
+  const [flowCourseId, setFlowCourseId] = useState<number | null>(null); // `subject.id`
+  const [flowModuleId, setFlowModuleId] = useState<number | 'NEW'>('NEW');
 
-  // Forms
-  const [courseForm, setCourseForm] = useState({
-    title: '',
-    slug: '',
-    description: '',
-    thumbnailUrl: '',
-    orderIndex: 0,
-    published: true,
-  });
+  // Inline create inside Flow Steps
+  const [newDomainName, setNewDomainName] = useState('');
+  const [newDomainDesc, setNewDomainDesc] = useState('');
+  const [showInlineNewDomain, setShowInlineNewDomain] = useState(false);
 
-  const [subjectForm, setSubjectForm] = useState({
-    courseId: 0,
-    title: '',
-    description: '',
-    orderIndex: 0,
-    published: true,
-  });
+  const [newCourseName, setNewCourseName] = useState('');
+  const [newCourseDesc, setNewCourseDesc] = useState('');
+  const [showInlineNewCourse, setShowInlineNewCourse] = useState(false);
 
-  const [moduleForm, setModuleForm] = useState({
-    courseId: 0,
-    subjectId: 0,
-    title: '',
-    description: '',
-    orderIndex: 0,
-    published: true,
-  });
+  const [newModuleTitle, setNewModuleTitle] = useState('Module 1: Core Lectures');
+  const [videoTitle, setVideoTitle] = useState('');
+  const [videoUrl, setVideoUrl] = useState('');
+  const [videoDurationMin, setVideoDurationMin] = useState(30);
+  const [videoNotes, setVideoNotes] = useState('');
 
-  const [topicForm, setTopicForm] = useState({
-    courseId: 0,
-    subjectId: 0,
-    moduleId: 0,
-    title: '',
-    description: '',
-    videoUrl: '',
-    durationMinutes: 30,
-    orderIndex: 0,
-    published: true,
-  });
+  // Standalone quick modals
+  const [showAddDomainModal, setShowAddDomainModal] = useState(false);
+  const [showAddModuleModal, setShowAddModuleModal] = useState(false);
+  const [standaloneModuleCourseId, setStandaloneModuleCourseId] = useState<number>(0);
+  const [standaloneModuleTitle, setStandaloneModuleTitle] = useState('');
 
-  // Recorded video preview modal
+  // Recorded video preview / quick attach
   const [playingVideo, setPlayingVideo] = useState<{ title: string; videoUrl: string } | null>(null);
-
-  // Quick attach recorded video to existing topic
   const [quickTopicVideo, setQuickTopicVideo] = useState<{ topicId: number; title: string } | null>(null);
   const [quickVideoUrl, setQuickVideoUrl] = useState('');
   const [quickDuration, setQuickDuration] = useState(30);
@@ -107,87 +104,204 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
   const [submitting, setSubmitting] = useState(false);
 
   // Expanded tree items
-  const [expandedSubjects, setExpandedSubjects] = useState<Record<number, boolean>>({});
+  const [expandedCourses, setExpandedCourses] = useState<Record<number, boolean>>({});
   const [expandedModules, setExpandedModules] = useState<Record<number, boolean>>({});
-
-  const fetchCourses = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await api.get('/admin/courses');
-      const list = res.data?.data || [];
-      setCourses(list);
-      if (list.length > 0 && !selectedCourseId) {
-        setSelectedCourseId(list[0].id);
-      }
-    } catch (err: any) {
-      console.error('Failed to load courses', err);
-      setError(err.response?.data?.message || 'Failed to load courses.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchCourses();
-  }, []);
-
-  // Fetch course hierarchy when selectedCourseId changes
-  useEffect(() => {
-    if (!selectedCourseId) {
-      setCourseDetail(null);
-      return;
-    }
-    setLoadingHierarchy(true);
-    api.get(`/courses/${selectedCourseId}`)
-      .then((res) => {
-        setCourseDetail(res.data?.data || null);
-      })
-      .catch((err) => {
-        console.error('Failed to fetch course hierarchy', err);
-      })
-      .finally(() => setLoadingHierarchy(false));
-  }, [selectedCourseId]);
 
   const showNotification = (msg: string) => {
     setSuccessMsg(msg);
     setTimeout(() => setSuccessMsg(null), 4000);
   };
 
-  const handleCreateCourse = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const fetchDomains = async (preferredId?: number) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await api.get('/admin/courses', { skipCache: true } as any);
+      const list: CourseItem[] = res.data?.data || [];
+      setDomains(list);
+      if (preferredId) {
+        setSelectedDomainId(preferredId);
+      } else if (list.length > 0 && (!selectedDomainId || !list.some((d) => d.id === selectedDomainId))) {
+        setSelectedDomainId(list[0].id);
+      }
+    } catch (err: any) {
+      console.error('Failed to load domains', err);
+      setError(err.response?.data?.message || 'Failed to load domains and courses.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchDomainHierarchy = async (domainId: number): Promise<CourseDetail | null> => {
+    try {
+      const res = await api.get(`/courses/${domainId}`, { skipCache: true } as any);
+      return res.data?.data || null;
+    } catch (err) {
+      console.error('Failed to fetch domain hierarchy', err);
+      return null;
+    }
+  };
+
+  useEffect(() => {
+    fetchDomains();
+  }, []);
+
+  useEffect(() => {
+    if (!selectedDomainId) {
+      setDomainDetail(null);
+      return;
+    }
+    setLoadingTree(true);
+    fetchDomainHierarchy(selectedDomainId)
+      .then((d) => setDomainDetail(d))
+      .finally(() => setLoadingTree(false));
+  }, [selectedDomainId]);
+
+  // Sync flowDomainDetail whenever flowDomainId changes inside Wizard
+  useEffect(() => {
+    if (!flowDomainId || !showFlowModal) {
+      setFlowDomainDetail(null);
+      return;
+    }
+    fetchDomainHierarchy(flowDomainId).then((detail) => {
+      setFlowDomainDetail(detail);
+      if (detail?.subjects && detail.subjects.length > 0) {
+        if (!flowCourseId || !detail.subjects.some((s) => s.id === flowCourseId)) {
+          setFlowCourseId(detail.subjects[0].id);
+        }
+      } else {
+        setFlowCourseId(null);
+      }
+    });
+  }, [flowDomainId, showFlowModal]);
+
+  const selectedFlowDomain = useMemo(
+    () => domains.find((d) => d.id === flowDomainId) || null,
+    [domains, flowDomainId]
+  );
+
+  const selectedFlowCourse = useMemo(
+    () => flowDomainDetail?.subjects?.find((s) => s.id === flowCourseId) || null,
+    [flowDomainDetail, flowCourseId]
+  );
+
+  // Sync flowModuleId when flowCourse changes
+  useEffect(() => {
+    const mods = selectedFlowCourse?.modules || [];
+    if (mods.length > 0) {
+      setFlowModuleId(mods[0].id);
+    } else {
+      setFlowModuleId('NEW');
+      setNewModuleTitle(selectedFlowCourse ? `${selectedFlowCourse.title} — Module 1` : 'Module 1: Core Lectures');
+    }
+  }, [selectedFlowCourse?.id]);
+
+  // Open the 3-step Guided Wizard at any step
+  const openCourseVideoWizard = (
+    startStep: 1 | 2 | 3 = 1,
+    presetDomainId?: number,
+    presetCourseId?: number
+  ) => {
     setFormError(null);
-    if (!courseForm.title.trim()) {
-      setFormError('Course title is required.');
+    setShowInlineNewDomain(false);
+    setShowInlineNewCourse(false);
+    setNewDomainName('');
+    setNewDomainDesc('');
+    setNewCourseName('');
+    setNewCourseDesc('');
+    setVideoTitle('');
+    setVideoUrl('');
+    setVideoDurationMin(30);
+    setVideoNotes('');
+
+    const targetDomainId = presetDomainId ?? selectedDomainId ?? domains[0]?.id ?? null;
+    setFlowDomainId(targetDomainId);
+    setFlowCourseId(presetCourseId ?? null);
+    setFlowStep(startStep);
+    setShowFlowModal(true);
+  };
+
+  // Create Domain (Step 1 or standalone)
+  const handleCreateDomain = async (titleInput: string, descInput: string, advanceWizard: boolean) => {
+    setFormError(null);
+    if (!titleInput.trim()) {
+      setFormError('Domain name is required (e.g. Python Full Stack, Java Full Stack).');
       return;
     }
 
-    const slug = courseForm.slug.trim() || courseForm.title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const slug = titleInput.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    setSubmitting(true);
+    try {
+      const res = await api.post('/admin/courses', {
+        title: titleInput.trim(),
+        slug,
+        description: descInput.trim() || `${titleInput.trim()} domain courses and recorded sessions`,
+        thumbnailUrl: '',
+        orderIndex: domains.length + 1,
+        published: true,
+      });
+      const newId = res.data?.data?.id as number | undefined;
+      await fetchDomains(newId);
+      if (onCoursesUpdated) onCoursesUpdated();
+
+      if (advanceWizard && newId) {
+        setFlowDomainId(newId);
+        setShowInlineNewDomain(false);
+        setNewDomainName('');
+        setNewDomainDesc('');
+        setFlowStep(2);
+        showNotification(`Domain "${titleInput.trim()}" created! Now add or pick a course inside it.`);
+      } else {
+        setShowAddDomainModal(false);
+        setNewDomainName('');
+        setNewDomainDesc('');
+        showNotification(`Domain "${titleInput.trim()}" created!`);
+      }
+    } catch (err: any) {
+      setFormError(err.response?.data?.message || 'Failed to create domain.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Create Course (`subject`) inside selected Domain (Step 2)
+  const handleCreateCourseInDomain = async (courseNameInput: string, descInput: string) => {
+    setFormError(null);
+    if (!flowDomainId) {
+      setFormError('Please select a Domain first.');
+      return;
+    }
+    if (!courseNameInput.trim()) {
+      setFormError('Course name is required (e.g. Java, MySQL, Spring Boot, Hibernate).');
+      return;
+    }
 
     setSubmitting(true);
     try {
-      const payload: CourseCreateRequest = {
-        title: courseForm.title.trim(),
-        slug,
-        description: courseForm.description.trim(),
-        thumbnailUrl: courseForm.thumbnailUrl.trim(),
-        orderIndex: Number(courseForm.orderIndex),
-        published: courseForm.published,
-      };
-
-      await api.post('/admin/courses', payload);
-      setShowCourseModal(false);
-      setCourseForm({
-        title: '',
-        slug: '',
-        description: '',
-        thumbnailUrl: '',
-        orderIndex: 0,
+      const res = await api.post('/admin/subjects', {
+        courseId: flowDomainId,
+        title: courseNameInput.trim(),
+        description: descInput.trim() || `${courseNameInput.trim()} lessons & recorded classes`,
+        orderIndex: (flowDomainDetail?.subjects?.length || 0) + 1,
         published: true,
       });
-      showNotification('New course created successfully!');
-      fetchCourses();
+      const createdSubjectId = res.data?.data?.id as number | undefined;
+      const updatedDetail = await fetchDomainHierarchy(flowDomainId);
+      setFlowDomainDetail(updatedDetail);
+      if (selectedDomainId === flowDomainId) {
+        setDomainDetail(updatedDetail);
+      }
+      await fetchDomains(flowDomainId);
       if (onCoursesUpdated) onCoursesUpdated();
+
+      if (createdSubjectId) {
+        setFlowCourseId(createdSubjectId);
+      }
+      setShowInlineNewCourse(false);
+      setNewCourseName('');
+      setNewCourseDesc('');
+      setFlowStep(3);
+      showNotification(`Course "${courseNameInput.trim()}" added under ${selectedFlowDomain?.title || 'Domain'}! Now add videos.`);
     } catch (err: any) {
       setFormError(err.response?.data?.message || 'Failed to create course.');
     } finally {
@@ -195,154 +309,111 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
     }
   };
 
-  const handleDeleteCourse = async (courseId: number, title: string) => {
-    if (!window.confirm(`Are you sure you want to delete course "${title}"? This will archive all nested subjects and modules.`)) {
+  // Save Video Lesson (Step 3)
+  const handleSaveVideoInWizard = async (keepAddingAnother: boolean) => {
+    setFormError(null);
+    if (!flowDomainId || !flowCourseId) {
+      setFormError('Please select both a Domain and a Course.');
       return;
     }
+    if (!videoTitle.trim()) {
+      setFormError('Video / Lesson Title is required.');
+      return;
+    }
+    if (!videoUrl.trim()) {
+      setFormError('Please paste a Video / YouTube link.');
+      return;
+    }
+
+    setSubmitting(true);
     try {
-      await api.delete(`/admin/courses/${courseId}`);
-      showNotification(`Course "${title}" archived.`);
-      fetchCourses();
+      let targetModId: number;
+      if (flowModuleId === 'NEW') {
+        const modTitle = newModuleTitle.trim() || `${selectedFlowCourse?.title || 'Course'} — Module 1`;
+        const modRes = await api.post('/admin/modules', {
+          subjectId: flowCourseId,
+          title: modTitle,
+          description: '',
+          orderIndex: (selectedFlowCourse?.modules?.length || 0) + 1,
+          published: true,
+        });
+        targetModId = modRes.data?.data?.id;
+      } else {
+        targetModId = Number(flowModuleId);
+      }
+
+      const existingTopicsCount =
+        selectedFlowCourse?.modules?.find((m) => m.id === targetModId)?.topics?.length || 0;
+
+      await api.post('/admin/topics', {
+        moduleId: targetModId,
+        title: videoTitle.trim(),
+        description: videoNotes.trim(),
+        orderIndex: existingTopicsCount + 1,
+        published: true,
+        videoUrl: videoUrl.trim(),
+        durationMinutes: Number(videoDurationMin) || 30,
+      });
+
+      const updatedDetail = await fetchDomainHierarchy(flowDomainId);
+      setFlowDomainDetail(updatedDetail);
+      setSelectedDomainId(flowDomainId);
+      setDomainDetail(updatedDetail);
+      setFlowModuleId(targetModId);
+      if (onCoursesUpdated) onCoursesUpdated();
+
+      showNotification(`Video "${videoTitle.trim()}" added to ${selectedFlowCourse?.title}!`);
+
+      if (keepAddingAnother) {
+        setVideoTitle('');
+        setVideoUrl('');
+        setVideoNotes('');
+      } else {
+        setShowFlowModal(false);
+      }
+    } catch (err: any) {
+      setFormError(err.response?.data?.message || 'Failed to add course video.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteDomain = async (domainId: number, title: string) => {
+    if (!window.confirm(`Archive domain "${title}" and its courses?`)) return;
+    try {
+      await api.delete(`/admin/courses/${domainId}`);
+      showNotification(`Domain "${title}" archived.`);
+      await fetchDomains();
       if (onCoursesUpdated) onCoursesUpdated();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to delete course.');
+      alert(err.response?.data?.message || 'Failed to archive domain.');
     }
   };
 
-  const handleCreateSubject = async (e: React.FormEvent) => {
+  const handleCreateStandaloneModule = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    if (!subjectForm.title.trim()) {
-      setFormError('Subject title is required.');
+    if (!standaloneModuleCourseId || !standaloneModuleTitle.trim()) {
+      setFormError('Course and Module title are required.');
       return;
     }
-    const cId = subjectForm.courseId || selectedCourseId;
-    if (!cId) {
-      setFormError('Please select a course for this subject.');
-      return;
-    }
-
     setSubmitting(true);
     try {
-      const payload: SubjectCreateRequest = {
-        courseId: cId,
-        title: subjectForm.title.trim(),
-        description: subjectForm.description.trim(),
-        orderIndex: Number(subjectForm.orderIndex),
-        published: subjectForm.published,
-      };
-
-      await api.post('/admin/subjects', payload);
-      setShowSubjectModal(false);
-      setSubjectForm({
-        courseId: 0,
-        title: '',
+      await api.post('/admin/modules', {
+        subjectId: standaloneModuleCourseId,
+        title: standaloneModuleTitle.trim(),
         description: '',
-        orderIndex: 0,
+        orderIndex: 1,
         published: true,
       });
-      showNotification('New subject created successfully!');
-      // Refresh hierarchy
-      if (selectedCourseId) {
-        const res = await api.get(`/courses/${selectedCourseId}`);
-        setCourseDetail(res.data?.data || null);
+      setShowAddModuleModal(false);
+      setStandaloneModuleTitle('');
+      if (selectedDomainId) {
+        setDomainDetail(await fetchDomainHierarchy(selectedDomainId));
       }
-      fetchCourses();
-    } catch (err: any) {
-      setFormError(err.response?.data?.message || 'Failed to create subject.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleCreateModule = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-    if (!moduleForm.title.trim()) {
-      setFormError('Module title is required.');
-      return;
-    }
-    if (!moduleForm.subjectId) {
-      setFormError('Please select a parent subject.');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const payload: ModuleCreateRequest = {
-        subjectId: Number(moduleForm.subjectId),
-        title: moduleForm.title.trim(),
-        description: moduleForm.description.trim(),
-        orderIndex: Number(moduleForm.orderIndex),
-        published: moduleForm.published,
-      };
-
-      await api.post('/admin/modules', payload);
-      setShowModuleModal(false);
-      setModuleForm({
-        courseId: 0,
-        subjectId: 0,
-        title: '',
-        description: '',
-        orderIndex: 0,
-        published: true,
-      });
-      showNotification('New module created successfully!');
-      if (selectedCourseId) {
-        const res = await api.get(`/courses/${selectedCourseId}`);
-        setCourseDetail(res.data?.data || null);
-      }
+      showNotification('Module added!');
     } catch (err: any) {
       setFormError(err.response?.data?.message || 'Failed to create module.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleCreateTopic = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-    if (!topicForm.title.trim()) {
-      setFormError('Topic title is required.');
-      return;
-    }
-    if (!topicForm.moduleId) {
-      setFormError('Please select a parent module.');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const payload: TopicCreateRequest = {
-        moduleId: Number(topicForm.moduleId),
-        title: topicForm.title.trim(),
-        description: topicForm.description.trim(),
-        orderIndex: Number(topicForm.orderIndex),
-        published: topicForm.published,
-        videoUrl: topicForm.videoUrl.trim(),
-        durationMinutes: Number(topicForm.durationMinutes),
-      };
-
-      await api.post('/admin/topics', payload);
-      setShowTopicModal(false);
-      setTopicForm({
-        courseId: 0,
-        subjectId: 0,
-        moduleId: 0,
-        title: '',
-        description: '',
-        videoUrl: '',
-        durationMinutes: 30,
-        orderIndex: 0,
-        published: true,
-      });
-      showNotification('New topic and recorded session created successfully!');
-      if (selectedCourseId) {
-        const res = await api.get(`/courses/${selectedCourseId}`);
-        setCourseDetail(res.data?.data || null);
-      }
-    } catch (err: any) {
-      setFormError(err.response?.data?.message || 'Failed to create topic.');
     } finally {
       setSubmitting(false);
     }
@@ -351,7 +422,6 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
   const handleQuickAttachVideo = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!quickTopicVideo || !quickVideoUrl.trim()) return;
-
     setSubmitting(true);
     try {
       await api.post('/admin/videos', {
@@ -361,12 +431,11 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
         durationSeconds: Number(quickDuration) * 60,
         published: true,
       });
-      showNotification(`Recorded session attached to ${quickTopicVideo.title}!`);
+      showNotification(`Video attached to "${quickTopicVideo.title}"!`);
       setQuickTopicVideo(null);
       setQuickVideoUrl('');
-      if (selectedCourseId) {
-        const res = await api.get(`/courses/${selectedCourseId}`);
-        setCourseDetail(res.data?.data || null);
+      if (selectedDomainId) {
+        setDomainDetail(await fetchDomainHierarchy(selectedDomainId));
       }
     } catch (err: any) {
       alert(err.response?.data?.message || 'Failed to attach video.');
@@ -375,148 +444,146 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
     }
   };
 
-  const toggleSubject = (sId: number) => {
-    setExpandedSubjects((prev) => ({ ...prev, [sId]: !prev[sId] }));
-  };
-
-  const toggleModule = (mId: number) => {
-    setExpandedModules((prev) => ({ ...prev, [mId]: !prev[mId] }));
-  };
-
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Toast Alert */}
       {successMsg && (
-        <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-bold flex items-center gap-2 shadow-sm animate-fade-in">
+        <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-bold flex items-center gap-2 shadow-sm">
           <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {/* Header Controls */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+      <div className="p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#11151d] border border-slate-200 dark:border-[#1f2633] shadow-sm space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <FolderTree className="w-5 h-5 text-brand-600" />
+              <FolderTree className="w-5 h-5 text-[#00c2ff]" />
               <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
-                Curriculum Hierarchy Management
+                Domains, Courses & Videos
               </h2>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Structure courses into hierarchical tree nodes: <span className="font-bold text-slate-700 dark:text-slate-300">Course &rarr; Subject &rarr; Module &rarr; Topic &rarr; Materials/Videos</span>.
+              Clean 3-step flow: <strong className="text-slate-700 dark:text-slate-200">Domain</strong> (Java Full Stack / Python Full Stack / Data Science) → <strong className="text-slate-700 dark:text-slate-200">Course</strong> (Java, MySQL, Spring, Hibernate) → <strong className="text-slate-700 dark:text-slate-200">Videos</strong>.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={() => fetchCourses()}
-              className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors"
-              title="Refresh Courses"
+              onClick={() => fetchDomains()}
+              className="p-2.5 rounded-xl border border-slate-200 dark:border-[#242c3d] hover:bg-slate-100 dark:hover:bg-[#181f2c] text-slate-600 dark:text-slate-300 transition-colors"
+              title="Refresh"
             >
               <RefreshCw className="w-4 h-4" />
             </button>
             <button
               onClick={() => {
                 setFormError(null);
-                setShowCourseModal(true);
+                setNewDomainName('');
+                setNewDomainDesc('');
+                setShowAddDomainModal(true);
               }}
-              className="px-3 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5"
+              className="px-3.5 py-2.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 text-xs font-bold transition-all flex items-center gap-1.5"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Course</span>
+              <FolderPlus className="w-4 h-4" />
+              <span>Add Domain</span>
             </button>
             <button
-              onClick={() => {
-                setFormError(null);
-                setSubjectForm((prev) => ({ ...prev, courseId: selectedCourseId || (courses[0]?.id ?? 0) }));
-                setShowSubjectModal(true);
-              }}
-              className="px-3 py-2 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5"
+              onClick={() => openCourseVideoWizard(1)}
+              className="px-4 py-2.5 bg-[#00c2ff] hover:bg-[#38bdf8] text-slate-950 rounded-xl text-xs font-black transition-all shadow-sm flex items-center gap-1.5"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Subject</span>
-            </button>
-            <button
-              onClick={() => {
-                setFormError(null);
-                setShowModuleModal(true);
-              }}
-              className="px-3 py-2 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Module</span>
-            </button>
-            <button
-              onClick={() => {
-                setFormError(null);
-                setShowTopicModal(true);
-              }}
-              className="px-3 py-2 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Topic</span>
+              <Plus className="w-4 h-4" />
+              <span>Add Course / Video</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Two Column Layout: Courses list on Left, Hierarchical Tree on Right */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column: Course Cards */}
+      {/* Two Column Layout: Domains on Left, Courses & Videos on Right */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* Left Column: Domains Catalog */}
         <div className="space-y-3">
-          <h3 className="font-extrabold text-xs text-slate-400 uppercase tracking-wider px-1">
-            Courses Catalog ({courses.length})
-          </h3>
+          <div className="flex items-center justify-between px-1">
+            <h3 className="font-extrabold text-xs text-slate-400 uppercase tracking-wider">
+              Domains ({domains.length})
+            </h3>
+            <button
+              onClick={() => {
+                setFormError(null);
+                setShowAddDomainModal(true);
+              }}
+              className="text-[11px] font-bold text-cyan-600 dark:text-[#00c2ff] hover:underline flex items-center gap-1"
+            >
+              <Plus className="w-3 h-3" /> New Domain
+            </button>
+          </div>
 
           {loading ? (
-            <div className="p-8 text-center text-xs text-slate-400">Loading catalog...</div>
-          ) : courses.length === 0 ? (
-            <div className="p-8 text-center text-xs text-slate-400">No courses defined yet.</div>
+            <div className="p-8 text-center text-xs text-slate-400">Loading domains...</div>
+          ) : domains.length === 0 ? (
+            <div className="p-6 rounded-2xl bg-white dark:bg-[#11151d] border border-slate-200 dark:border-[#1f2633] text-center text-xs text-slate-400 space-y-2">
+              <p>No domains yet (e.g. Java Full Stack, Python Full Stack).</p>
+              <button
+                onClick={() => setShowAddDomainModal(true)}
+                className="px-3.5 py-2 bg-[#00c2ff] text-slate-950 rounded-xl font-black text-xs"
+              >
+                + Add First Domain
+              </button>
+            </div>
           ) : (
-            courses.map((course) => {
-              const isSelected = course.id === selectedCourseId;
+            domains.map((dom) => {
+              const isSelected = dom.id === selectedDomainId;
               return (
                 <div
-                  key={course.id}
-                  onClick={() => setSelectedCourseId(course.id)}
+                  key={dom.id}
+                  onClick={() => setSelectedDomainId(dom.id)}
                   className={`p-4 rounded-2xl border transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-brand-50/50 dark:bg-brand-950/40 border-brand-500 shadow-sm'
-                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-brand-300'
+                      ? 'bg-cyan-50/70 dark:bg-[#142030] border-[#00c2ff] shadow-sm'
+                      : 'bg-white dark:bg-[#11151d] border-slate-200 dark:border-[#1f2633] hover:border-cyan-500/40'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="font-mono text-[10px] text-slate-400">{course.slug}</span>
-                      <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">
-                        {course.title}
+                    <div className="min-w-0">
+                      <span className="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-700 dark:text-[#00c2ff] text-[10px] font-black uppercase">
+                        Domain
+                      </span>
+                      <h4 className="font-extrabold text-sm text-slate-900 dark:text-white mt-1 truncate">
+                        {dom.title}
                       </h4>
                     </div>
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleDeleteCourse(course.id, course.title);
+                        handleDeleteDomain(dom.id, dom.title);
                       }}
-                      className="p-1 text-slate-400 hover:text-rose-500 rounded"
-                      title="Archive Course"
+                      className="p-1 text-slate-400 hover:text-rose-500 rounded shrink-0"
+                      title="Archive Domain"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
-                    {course.description || 'No description provided.'}
-                  </p>
+                  {dom.description && (
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
+                      {dom.description}
+                    </p>
+                  )}
 
-                  <div className="mt-3 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[10px] text-slate-400 font-semibold">
-                    <span>{course.totalSubjects} Subjects</span>
-                    <span>{course.totalStudents} Enrolled</span>
-                    <span className={`px-2 py-0.5 rounded-full ${
-                      course.published ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-slate-100 text-slate-600'
-                    }`}>
-                      {course.published ? 'Published' : 'Draft'}
-                    </span>
+                  <div className="mt-3 pt-2 border-t border-slate-100 dark:border-[#1f2633] flex items-center justify-between text-[10px] text-slate-400 font-semibold">
+                    <span>{dom.totalSubjects} Courses</span>
+                    <span>{dom.totalStudents} Students</span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openCourseVideoWizard(2, dom.id);
+                      }}
+                      className="text-cyan-600 dark:text-[#38bdf8] font-bold hover:underline"
+                    >
+                      + Add Course
+                    </button>
                   </div>
                 </div>
               );
@@ -524,151 +591,193 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
           )}
         </div>
 
-        {/* Right Column: Hierarchy Tree Explorer */}
-        <div className="lg:col-span-2 p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        {/* Right Column: Courses & Videos inside Selected Domain */}
+        <div className="lg:col-span-2 p-4 sm:p-6 rounded-2xl bg-white dark:bg-[#11151d] border border-slate-200 dark:border-[#1f2633] shadow-sm space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-[#1f2633]">
             <div>
               <h3 className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                <Layers className="w-4 h-4 text-brand-600" />
-                <span>Curriculum Hierarchy Inspector</span>
+                <Layers className="w-4 h-4 text-[#00c2ff]" />
+                <span>
+                  {domainDetail ? `${domainDetail.title} — Courses & Videos` : 'Courses & Videos'}
+                </span>
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                {courseDetail ? courseDetail.title : 'Select a course to inspect its curriculum tree.'}
+                Pick a course like Java, MySQL, or Spring Boot to manage modules & recorded videos.
               </p>
             </div>
+
+            {selectedDomainId && (
+              <button
+                onClick={() => openCourseVideoWizard(2, selectedDomainId)}
+                className="self-start sm:self-auto px-3 py-2 rounded-xl bg-slate-100 dark:bg-[#161b26] hover:bg-cyan-500/15 border border-slate-200 dark:border-[#242c3d] hover:border-cyan-500/40 text-slate-700 dark:text-cyan-300 text-xs font-bold flex items-center gap-1.5 shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Course / Video Here</span>
+              </button>
+            )}
           </div>
 
-          {loadingHierarchy ? (
-            <div className="py-12 text-center text-xs text-slate-400">Loading syllabus tree...</div>
-          ) : !courseDetail || !courseDetail.subjects || courseDetail.subjects.length === 0 ? (
-            <div className="py-12 text-center text-xs text-slate-400 space-y-2">
-              <p>No subjects added under this course yet.</p>
-              <button
-                onClick={() => {
-                  setSubjectForm((prev) => ({ ...prev, courseId: selectedCourseId || 0 }));
-                  setShowSubjectModal(true);
-                }}
-                className="px-3 py-1.5 bg-brand-600 text-white rounded-xl text-xs font-bold"
-              >
-                Add First Subject
-              </button>
+          {loadingTree ? (
+            <div className="py-12 text-center text-xs text-slate-400">Loading courses & videos...</div>
+          ) : !domainDetail || !domainDetail.subjects || domainDetail.subjects.length === 0 ? (
+            <div className="py-12 text-center text-xs text-slate-400 space-y-3">
+              <p>No courses added inside <strong>{domainDetail?.title || 'this domain'}</strong> yet (e.g. Java, MySQL, Spring Boot).</p>
+              {selectedDomainId && (
+                <button
+                  onClick={() => openCourseVideoWizard(2, selectedDomainId)}
+                  className="px-4 py-2 bg-[#00c2ff] text-slate-950 rounded-xl text-xs font-black"
+                >
+                  + Add First Course & Video
+                </button>
+              )}
             </div>
           ) : (
             <div className="space-y-3 text-xs">
-              {courseDetail.subjects.map((subject, sIdx) => {
-                const isSubExpanded = expandedSubjects[subject.id] !== false; // Default open
+              {domainDetail.subjects.map((course, cIdx) => {
+                const isCourseExpanded = expandedCourses[course.id] !== false;
                 return (
-                  <div key={subject.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-                    {/* Subject Header */}
+                  <div key={course.id} className="rounded-2xl border border-slate-200 dark:border-[#232b3b] overflow-hidden">
+                    {/* Course Header */}
                     <div
-                      onClick={() => toggleSubject(subject.id)}
-                      className="p-3 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800"
+                      onClick={() =>
+                        setExpandedCourses((prev) => ({ ...prev, [course.id]: !isCourseExpanded }))
+                      }
+                      className="p-3 sm:p-3.5 bg-slate-50 dark:bg-[#161b26] flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer hover:bg-slate-100 dark:hover:bg-[#1b2230]"
                     >
-                      <div className="flex items-center gap-2">
-                        {isSubExpanded ? (
-                          <ChevronDown className="w-4 h-4 text-slate-400" />
+                      <div className="flex items-center gap-2 min-w-0">
+                        {isCourseExpanded ? (
+                          <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
                         ) : (
-                          <ChevronRight className="w-4 h-4 text-slate-400" />
+                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                         )}
-                        <span className="font-mono text-[10px] text-brand-600 dark:text-brand-400 font-bold">
-                          S{sIdx + 1}
+                        <span className="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-700 dark:text-[#00c2ff] font-mono text-[10px] font-black shrink-0">
+                          Course {cIdx + 1}
                         </span>
-                        <span className="font-extrabold text-slate-900 dark:text-white">
-                          {subject.title}
+                        <span className="font-extrabold text-slate-900 dark:text-white truncate">
+                          {course.title}
                         </span>
                       </div>
-                      <span className="text-[10px] text-slate-400 font-semibold">
-                        {subject.modules?.length || 0} Modules
-                      </span>
+
+                      <div className="flex items-center gap-2 pl-6 sm:pl-0 shrink-0">
+                        <span className="text-[10px] text-slate-400 font-semibold">
+                          {course.modules?.length || 0} Modules
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setFormError(null);
+                            setStandaloneModuleCourseId(course.id);
+                            setStandaloneModuleTitle('');
+                            setShowAddModuleModal(true);
+                          }}
+                          className="px-2 py-1 rounded-lg border border-slate-200 dark:border-[#263044] text-slate-600 dark:text-slate-300 hover:border-cyan-500/40 text-[10px] font-bold"
+                        >
+                          + Module
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openCourseVideoWizard(3, domainDetail.id, course.id);
+                          }}
+                          className="px-2.5 py-1 rounded-lg bg-[#00c2ff] hover:bg-[#38bdf8] text-slate-950 text-[10px] font-black flex items-center gap-1"
+                        >
+                          <Video className="w-3 h-3" />
+                          <span>+ Add Video</span>
+                        </button>
+                      </div>
                     </div>
 
-                    {/* Modules under subject */}
-                    {isSubExpanded && (
-                      <div className="p-3 pl-6 space-y-2 bg-white dark:bg-slate-900">
-                        {(!subject.modules || subject.modules.length === 0) ? (
-                          <div className="py-2 text-[11px] text-slate-400 italic">
-                            No modules added to this subject yet.
+                    {/* Modules & Video Lessons */}
+                    {isCourseExpanded && (
+                      <div className="p-3 sm:pl-5 space-y-2.5 bg-white dark:bg-[#11151d]">
+                        {!course.modules || course.modules.length === 0 ? (
+                          <div className="py-3 text-[11px] text-slate-400 flex items-center justify-between gap-2">
+                            <span>No modules or videos in {course.title} yet.</span>
+                            <button
+                              onClick={() => openCourseVideoWizard(3, domainDetail.id, course.id)}
+                              className="text-cyan-600 dark:text-[#00c2ff] font-bold hover:underline"
+                            >
+                              + Add First Video
+                            </button>
                           </div>
                         ) : (
-                          subject.modules.map((mod, mIdx) => {
+                          course.modules.map((mod, mIdx) => {
                             const isModExpanded = expandedModules[mod.id] !== false;
                             return (
-                              <div key={mod.id} className="rounded-xl border border-slate-100 dark:border-slate-800/80 overflow-hidden">
+                              <div key={mod.id} className="rounded-xl border border-slate-100 dark:border-[#1f2633] overflow-hidden">
                                 <div
-                                  onClick={() => toggleModule(mod.id)}
-                                  className="p-2.5 bg-slate-50/50 dark:bg-slate-800/30 flex items-center justify-between cursor-pointer hover:bg-slate-100/50"
+                                  onClick={() =>
+                                    setExpandedModules((prev) => ({ ...prev, [mod.id]: !isModExpanded }))
+                                  }
+                                  className="p-2.5 bg-slate-50/70 dark:bg-[#151a24] flex items-center justify-between cursor-pointer hover:bg-slate-100/70 dark:hover:bg-[#19202d]"
                                 >
-                                  <div className="flex items-center gap-2">
+                                  <div className="flex items-center gap-2 min-w-0">
                                     {isModExpanded ? (
-                                      <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                                      <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                                     ) : (
-                                      <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                                     )}
-                                    <span className="font-mono text-[10px] text-cyan-400 font-bold">
+                                    <span className="font-mono text-[10px] text-[#38bdf8] font-bold shrink-0">
                                       M{mIdx + 1}
                                     </span>
-                                    <span className="font-bold text-slate-800 dark:text-slate-200">
+                                    <span className="font-bold text-slate-800 dark:text-slate-200 truncate">
                                       {mod.title}
                                     </span>
                                   </div>
-                                  <span className="text-[10px] text-slate-400 font-semibold">
-                                    {mod.topics?.length || 0} Topics
+                                  <span className="text-[10px] text-slate-400 font-semibold shrink-0">
+                                    {mod.topics?.length || 0} Videos
                                   </span>
                                 </div>
 
-                                {/* Topics under module */}
+                                {/* Video Lessons under module */}
                                 {isModExpanded && (
-                                  <div className="p-2.5 pl-6 space-y-1.5 bg-slate-50/20 dark:bg-slate-900/40">
-                                    {(!mod.topics || mod.topics.length === 0) ? (
-                                      <div className="text-[10px] text-slate-400 italic">No topics in this module.</div>
+                                  <div className="p-2.5 sm:pl-5 space-y-1.5 bg-slate-50/30 dark:bg-[#0e1219]">
+                                    {!mod.topics || mod.topics.length === 0 ? (
+                                      <div className="text-[10px] text-slate-400 italic">No videos in this module yet.</div>
                                     ) : (
                                       mod.topics.map((top, tIdx) => (
                                         <div
                                           key={top.id}
-                                          className="p-2.5 rounded-xl bg-white dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 flex items-center justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+                                          className="p-2.5 rounded-xl bg-white dark:bg-[#151a24] border border-slate-100 dark:border-[#222a3a] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                                         >
                                           <div className="flex items-center gap-2 min-w-0">
-                                            <span className="font-mono text-[10px] text-emerald-600 font-bold shrink-0">
-                                              T{tIdx + 1}
+                                            <span className="font-mono text-[10px] text-emerald-500 font-bold shrink-0">
+                                              #{tIdx + 1}
                                             </span>
                                             <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">
                                               {top.title}
                                             </span>
                                             {top.hasVideo && (
-                                              <span className="px-2 py-0.5 rounded-md bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 text-[10px] font-bold flex items-center gap-1 shrink-0">
-                                                <Play className="w-2.5 h-2.5 fill-current" /> Recorded Class
+                                              <span className="px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-500 text-[10px] font-bold flex items-center gap-1 shrink-0">
+                                                <Play className="w-2.5 h-2.5 fill-current" /> Video
                                               </span>
                                             )}
                                           </div>
 
-                                          <div className="flex items-center gap-2 shrink-0">
-                                            {top.hasVideo && top.videoUrl && (
+                                          <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                                            {top.hasVideo && top.videoUrl ? (
                                               <button
                                                 onClick={() => setPlayingVideo({ title: top.title, videoUrl: top.videoUrl! })}
-                                                className="px-2 py-1 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 font-bold text-[10px] flex items-center gap-1 hover:bg-cyan-500/20 transition-colors"
-                                                title="Preview Recorded Class Video"
+                                                className="px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-[#38bdf8] border border-cyan-500/20 font-bold text-[10px] flex items-center gap-1 hover:bg-cyan-500/20"
                                               >
                                                 <Play className="w-3 h-3 fill-current" />
                                                 <span>Play Video</span>
                                               </button>
-                                            )}
-                                            {!top.hasVideo && (
+                                            ) : (
                                               <button
                                                 onClick={() => {
                                                   setQuickTopicVideo({ topicId: top.id, title: top.title });
                                                   setQuickVideoUrl('');
                                                   setQuickDuration(30);
                                                 }}
-                                                className="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-cyan-400 dark:hover:text-cyan-400 text-[10px] font-bold flex items-center gap-1 transition-colors"
-                                                title="Attach Recorded YouTube Session"
+                                                className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-[#263044] text-slate-500 hover:text-[#00c2ff] text-[10px] font-bold flex items-center gap-1"
                                               >
                                                 <Plus className="w-3 h-3" />
-                                                <span>Add YouTube</span>
+                                                <span>Add Video Link</span>
                                               </button>
                                             )}
-                                            <span className="text-[10px] text-slate-400 font-mono">
-                                              ID: {top.id}
-                                            </span>
                                           </div>
                                         </div>
                                       ))
@@ -690,225 +799,564 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
       </div>
 
       {/* ========================================================= */}
-      {/* ADD COURSE MODAL */}
+      {/* GUIDED 3-STEP FLOW: DOMAIN -> COURSE -> ADD VIDEO          */}
       {/* ========================================================= */}
-      {showCourseModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full max-w-md shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-              <h3 className="font-black text-sm text-slate-900 dark:text-white">Create New Course Track</h3>
-              <button onClick={() => setShowCourseModal(false)} className="p-1 text-slate-400 rounded-lg">
+      {showFlowModal && (
+        <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-2xl shadow-2xl p-4 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto">
+            {/* Header + Breadcrumb */}
+            <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#1f2633]">
+              <div>
+                <h3 className="font-black text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#00c2ff]" />
+                  <span>Add Course & Video</span>
+                </h3>
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px] mt-1 font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => setFlowStep(1)}
+                    className={`px-2 py-0.5 rounded-full ${
+                      flowStep === 1
+                        ? 'bg-[#00c2ff] text-slate-950 font-black'
+                        : 'bg-slate-100 dark:bg-[#181f2c] text-slate-500 dark:text-slate-300'
+                    }`}
+                  >
+                    1. Domain {selectedFlowDomain ? `(${selectedFlowDomain.title})` : ''}
+                  </button>
+                  <ChevronRight className="w-3 h-3 text-slate-500" />
+                  <button
+                    type="button"
+                    disabled={!flowDomainId}
+                    onClick={() => flowDomainId && setFlowStep(2)}
+                    className={`px-2 py-0.5 rounded-full disabled:opacity-40 ${
+                      flowStep === 2
+                        ? 'bg-[#00c2ff] text-slate-950 font-black'
+                        : 'bg-slate-100 dark:bg-[#181f2c] text-slate-500 dark:text-slate-300'
+                    }`}
+                  >
+                    2. Course {selectedFlowCourse ? `(${selectedFlowCourse.title})` : ''}
+                  </button>
+                  <ChevronRight className="w-3 h-3 text-slate-500" />
+                  <button
+                    type="button"
+                    disabled={!flowCourseId}
+                    onClick={() => flowCourseId && setFlowStep(3)}
+                    className={`px-2 py-0.5 rounded-full disabled:opacity-40 ${
+                      flowStep === 3
+                        ? 'bg-[#00c2ff] text-slate-950 font-black'
+                        : 'bg-slate-100 dark:bg-[#181f2c] text-slate-500 dark:text-slate-300'
+                    }`}
+                  >
+                    3. Add Videos
+                  </button>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowFlowModal(false)}
+                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-white rounded-lg"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {formError && (
-              <div className="p-3 rounded-xl bg-rose-50 text-rose-700 text-xs font-medium">{formError}</div>
+              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-medium flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{formError}</span>
+              </div>
             )}
 
-            <form onSubmit={handleCreateCourse} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Course Title *</label>
-                <input
-                  type="text"
-                  required
-                  value={courseForm.title}
-                  onChange={(e) => setCourseForm({ ...courseForm, title: e.target.value })}
-                  placeholder="e.g. Advanced Java & Cloud Microservices"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:ring-2 focus:ring-brand-500"
-                />
-              </div>
+            {/* STEP 1: CHOOSE OR CREATE DOMAIN */}
+            {flowStep === 1 && (
+              <div className="space-y-4 text-xs">
+                <div>
+                  <p className="font-bold text-slate-800 dark:text-slate-200">
+                    Step 1: Select Domain (or create a new one)
+                  </p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Example: Java Full Stack, Python Full Stack, Data Science & AI
+                  </p>
+                </div>
 
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Slug Identifier</label>
-                <input
-                  type="text"
-                  value={courseForm.slug}
-                  onChange={(e) => setCourseForm({ ...courseForm, slug: e.target.value })}
-                  placeholder="e.g. java-cloud-microservices"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:ring-2 focus:ring-brand-500 font-mono"
-                />
-              </div>
+                {domains.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {domains.map((dom) => {
+                      const active = flowDomainId === dom.id;
+                      return (
+                        <button
+                          key={dom.id}
+                          type="button"
+                          onClick={() => {
+                            setFlowDomainId(dom.id);
+                            setFormError(null);
+                            setFlowStep(2);
+                          }}
+                          className={`p-3.5 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
+                            active
+                              ? 'bg-cyan-500/10 border-[#00c2ff] text-slate-900 dark:text-white'
+                              : 'bg-slate-50 dark:bg-[#161b26] border-slate-200 dark:border-[#242c3d] hover:border-[#00c2ff]/60'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="font-extrabold text-sm text-slate-900 dark:text-white truncate">
+                              {dom.title}
+                            </div>
+                            <div className="text-[10px] text-slate-400 mt-0.5">
+                              {dom.totalSubjects} Courses
+                            </div>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-[#00c2ff] shrink-0" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
 
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Description</label>
-                <textarea
-                  rows={2}
-                  value={courseForm.description}
-                  onChange={(e) => setCourseForm({ ...courseForm, description: e.target.value })}
-                  placeholder="Overview of syllabus, prerequisites, outcomes..."
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:ring-2 focus:ring-brand-500"
-                />
+                {!showInlineNewDomain && domains.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowInlineNewDomain(true)}
+                    className="w-full py-2.5 rounded-xl border border-dashed border-cyan-500/50 text-cyan-600 dark:text-[#00c2ff] font-bold hover:bg-cyan-500/5 flex items-center justify-center gap-1.5"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>+ Create New Domain (e.g. Python Full Stack, Data Science)</span>
+                  </button>
+                ) : (
+                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] space-y-3">
+                    <div className="font-bold text-slate-800 dark:text-white">Create New Domain</div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {DOMAIN_PRESETS.map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => setNewDomainName(p)}
+                          className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#1d2433] border border-slate-200 dark:border-[#2b364a] text-slate-700 dark:text-slate-200 font-semibold hover:border-[#00c2ff]"
+                        >
+                          {p}
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      type="text"
+                      value={newDomainName}
+                      onChange={(e) => setNewDomainName(e.target.value)}
+                      placeholder="Enter Domain Name (e.g. Python Full Stack)"
+                      className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#11151d] border border-slate-200 dark:border-[#242c3d] text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#00c2ff]"
+                    />
+                    <div className="flex items-center justify-end gap-2">
+                      {domains.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowInlineNewDomain(false)}
+                          className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#242c3d] font-bold"
+                        >
+                          Cancel
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => handleCreateDomain(newDomainName, newDomainDesc, true)}
+                        className="px-4 py-1.5 rounded-lg bg-[#00c2ff] hover:bg-[#38bdf8] text-slate-950 font-black"
+                      >
+                        {submitting ? 'Creating...' : 'Create Domain & Continue →'}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
+            )}
 
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="pubCourse"
-                  checked={courseForm.published}
-                  onChange={(e) => setCourseForm({ ...courseForm, published: e.target.checked })}
-                  className="w-4 h-4 text-brand-600 rounded"
-                />
-                <label htmlFor="pubCourse" className="font-semibold text-slate-700 dark:text-slate-300">
-                  Publish course immediately to student catalog
-                </label>
-              </div>
+            {/* STEP 2: CHOOSE OR CREATE COURSE INSIDE SELECTED DOMAIN */}
+            {flowStep === 2 && (
+              <div className="space-y-4 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="font-bold text-slate-800 dark:text-slate-200">
+                      Step 2: Select Course inside <span className="text-[#00c2ff]">{selectedFlowDomain?.title}</span>
+                    </p>
+                    <p className="text-[11px] text-slate-400 mt-0.5">
+                      Pick a course (e.g. Java, MySQL, Spring Boot, Hibernate) or add a new course to this domain.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setFlowStep(1)}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#242c3d] text-slate-500 hover:text-white font-bold flex items-center gap-1 shrink-0"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" /> Change Domain
+                  </button>
+                </div>
 
-              <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setShowCourseModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-5 py-2 rounded-xl bg-brand-600 text-white font-bold disabled:opacity-50"
-                >
-                  {submitting ? 'Creating...' : 'Create Course'}
-                </button>
+                {flowDomainDetail?.subjects && flowDomainDetail.subjects.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {flowDomainDetail.subjects.map((sub) => (
+                      <button
+                        key={sub.id}
+                        type="button"
+                        onClick={() => {
+                          setFlowCourseId(sub.id);
+                          setFormError(null);
+                          setFlowStep(3);
+                        }}
+                        className={`p-3.5 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
+                          flowCourseId === sub.id
+                            ? 'bg-cyan-500/10 border-[#00c2ff]'
+                            : 'bg-slate-50 dark:bg-[#161b26] border-slate-200 dark:border-[#242c3d] hover:border-[#00c2ff]/60'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="font-extrabold text-sm text-slate-900 dark:text-white flex items-center gap-1.5 truncate">
+                            <BookOpen className="w-3.5 h-3.5 text-[#00c2ff] shrink-0" />
+                            <span className="truncate">{sub.title}</span>
+                          </div>
+                          <div className="text-[10px] text-slate-400 mt-0.5">
+                            {sub.modules?.length || 0} Modules • {sub.totalTopics || 0} Videos
+                          </div>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-[#00c2ff] shrink-0" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {!showInlineNewCourse && (flowDomainDetail?.subjects?.length || 0) > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowInlineNewCourse(true)}
+                    className="w-full py-2.5 rounded-xl border border-dashed border-cyan-500/50 text-cyan-600 dark:text-[#00c2ff] font-bold hover:bg-cyan-500/5 flex items-center justify-center gap-1.5"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>+ Add New Course in {selectedFlowDomain?.title}</span>
+                  </button>
+                ) : (
+                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] space-y-3">
+                    <div className="font-bold text-slate-800 dark:text-white">
+                      Add Course to {selectedFlowDomain?.title}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {getCoursePresetsForDomain(selectedFlowDomain?.title || '').map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setNewCourseName(preset)}
+                          className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#1d2433] border border-slate-200 dark:border-[#2b364a] text-slate-700 dark:text-slate-200 font-semibold hover:border-[#00c2ff]"
+                        >
+                          {preset}
+                        </button>
+                      ))}
+                    </div>
+                    <input
+                      type="text"
+                      value={newCourseName}
+                      onChange={(e) => setNewCourseName(e.target.value)}
+                      placeholder="Enter Course Name (e.g. Core Java, MySQL, Spring Boot)"
+                      className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#11151d] border border-slate-200 dark:border-[#242c3d] text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#00c2ff]"
+                    />
+                    <div className="flex items-center justify-end gap-2">
+                      {(flowDomainDetail?.subjects?.length || 0) > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowInlineNewCourse(false)}
+                          className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#242c3d] font-bold"
+                        >
+                          Cancel
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => handleCreateCourseInDomain(newCourseName, newCourseDesc)}
+                        className="px-4 py-1.5 rounded-lg bg-[#00c2ff] hover:bg-[#38bdf8] text-slate-950 font-black"
+                      >
+                        {submitting ? 'Creating...' : 'Create Course & Add Videos →'}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
-            </form>
+            )}
+
+            {/* STEP 3: ADD VIDEO LESSON TO SELECTED DOMAIN + COURSE */}
+            {flowStep === 3 && (
+              <div className="space-y-3 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="font-bold text-slate-800 dark:text-slate-200">
+                      Step 3: Add Video to <span className="text-[#00c2ff]">{selectedFlowDomain?.title} › {selectedFlowCourse?.title}</span>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setFlowStep(2)}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-[#242c3d] text-slate-500 hover:text-white font-bold flex items-center gap-1 shrink-0"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" /> Change Course
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                      Section / Module
+                    </label>
+                    <select
+                      value={flowModuleId === 'NEW' ? 'NEW' : String(flowModuleId)}
+                      onChange={(e) =>
+                        setFlowModuleId(e.target.value === 'NEW' ? 'NEW' : Number(e.target.value))
+                      }
+                      className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#00c2ff]"
+                    >
+                      {selectedFlowCourse?.modules?.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.title} ({m.topics?.length || 0} videos)
+                        </option>
+                      ))}
+                      <option value="NEW">+ Create New Module</option>
+                    </select>
+                  </div>
+
+                  {flowModuleId === 'NEW' ? (
+                    <div>
+                      <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                        New Module Name *
+                      </label>
+                      <input
+                        type="text"
+                        value={newModuleTitle}
+                        onChange={(e) => setNewModuleTitle(e.target.value)}
+                        placeholder="e.g. Module 1: Fundamentals"
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#00c2ff]"
+                      />
+                    </div>
+                  ) : (
+                    <div>
+                      <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                        Duration (Minutes)
+                      </label>
+                      <input
+                        type="number"
+                        value={videoDurationMin}
+                        onChange={(e) => setVideoDurationMin(Number(e.target.value))}
+                        className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] text-slate-900 dark:text-white outline-none font-mono"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Video / Class Title *
+                  </label>
+                  <input
+                    type="text"
+                    value={videoTitle}
+                    onChange={(e) => setVideoTitle(e.target.value)}
+                    placeholder={`e.g. ${selectedFlowCourse?.title || 'Java'} Day 01 — Introduction & Setup`}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[#00c2ff]"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                      <Video className="w-3.5 h-3.5 text-[#00c2ff]" />
+                      <span>Video URL (YouTube / Recorded Link) *</span>
+                    </label>
+                    {videoUrl && isYouTubeUrl(videoUrl) && (
+                      <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-500 font-bold text-[10px] flex items-center gap-1">
+                        <Play className="w-2.5 h-2.5 fill-current" /> YouTube Detected
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="url"
+                    value={videoUrl}
+                    onChange={(e) => setVideoUrl(e.target.value)}
+                    placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] text-slate-900 dark:text-white outline-none font-mono"
+                  />
+                </div>
+
+                {videoUrl && isYouTubeUrl(videoUrl) && getYouTubeVideoId(videoUrl) && (
+                  <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d]">
+                    <div className="rounded-lg overflow-hidden aspect-video bg-black max-h-48 mx-auto">
+                      <iframe
+                        src={`https://www.youtube.com/embed/${getYouTubeVideoId(videoUrl)}`}
+                        title="Video Preview"
+                        className="w-full h-full border-0"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Notes (Optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={videoNotes}
+                    onChange={(e) => setVideoNotes(e.target.value)}
+                    placeholder="Key points covered in this video..."
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] text-slate-900 dark:text-white outline-none"
+                  />
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-[#1f2633]">
+                  <button
+                    type="button"
+                    onClick={() => setShowFlowModal(false)}
+                    className="px-4 py-2 rounded-xl border border-slate-200 dark:border-[#242c3d] font-bold"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => handleSaveVideoInWizard(true)}
+                    className="px-4 py-2 rounded-xl border border-cyan-500/40 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 font-bold disabled:opacity-50"
+                  >
+                    {submitting ? 'Saving...' : 'Save & Add Another Video'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => handleSaveVideoInWizard(false)}
+                    className="px-5 py-2 rounded-xl bg-[#00c2ff] hover:bg-[#38bdf8] text-slate-950 font-black disabled:opacity-50"
+                  >
+                    {submitting ? 'Saving...' : 'Save & Finish'}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
 
       {/* ========================================================= */}
-      {/* ADD SUBJECT MODAL */}
+      {/* STANDALONE ADD DOMAIN MODAL                               */}
       {/* ========================================================= */}
-      {showSubjectModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full max-w-md shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-              <h3 className="font-black text-sm text-slate-900 dark:text-white">Add Subject to Course</h3>
-              <button onClick={() => setShowSubjectModal(false)} className="p-1 text-slate-400 rounded-lg">
+      {showAddDomainModal && (
+        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-md shadow-2xl p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#1f2633]">
+              <h3 className="font-black text-sm text-slate-900 dark:text-white">Add Domain</h3>
+              <button onClick={() => setShowAddDomainModal(false)} className="p-1 text-slate-400 rounded-lg">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {formError && (
-              <div className="p-3 rounded-xl bg-rose-50 text-rose-700 text-xs font-medium">{formError}</div>
+              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-xs font-medium">
+                {formError}
+              </div>
             )}
 
-            <form onSubmit={handleCreateSubject} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Parent Course *</label>
-                <select
-                  value={subjectForm.courseId}
-                  onChange={(e) => setSubjectForm({ ...subjectForm, courseId: Number(e.target.value) })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none"
-                >
-                  {courses.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.title}
-                    </option>
-                  ))}
-                </select>
+            <div className="space-y-3 text-xs">
+              <div className="flex flex-wrap gap-1.5">
+                {DOMAIN_PRESETS.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setNewDomainName(p)}
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-[#181f2c] border border-slate-200 dark:border-[#263044] font-semibold"
+                  >
+                    {p}
+                  </button>
+                ))}
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Subject Title *</label>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Domain Name *</label>
                 <input
                   type="text"
-                  required
-                  value={subjectForm.title}
-                  onChange={(e) => setSubjectForm({ ...subjectForm, title: e.target.value })}
-                  placeholder="e.g. Core Java & Object Oriented Design"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:ring-2 focus:ring-brand-500"
+                  value={newDomainName}
+                  onChange={(e) => setNewDomainName(e.target.value)}
+                  placeholder="e.g. Python Full Stack"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] outline-none focus:ring-2 focus:ring-[#00c2ff]"
                 />
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Description</label>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Description (Optional)</label>
                 <textarea
                   rows={2}
-                  value={subjectForm.description}
-                  onChange={(e) => setSubjectForm({ ...subjectForm, description: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none"
+                  value={newDomainDesc}
+                  onChange={(e) => setNewDomainDesc(e.target.value)}
+                  placeholder="Domain overview..."
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] outline-none"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-[#1f2633]">
                 <button
                   type="button"
-                  onClick={() => setShowSubjectModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold"
+                  onClick={() => setShowAddDomainModal(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-[#242c3d] font-bold"
                 >
                   Cancel
                 </button>
                 <button
-                  type="submit"
+                  type="button"
                   disabled={submitting}
-                  className="px-5 py-2 rounded-xl bg-brand-600 text-white font-bold disabled:opacity-50"
+                  onClick={() => handleCreateDomain(newDomainName, newDomainDesc, false)}
+                  className="px-5 py-2 rounded-xl bg-[#00c2ff] hover:bg-[#38bdf8] text-slate-950 font-black disabled:opacity-50"
                 >
-                  {submitting ? 'Adding...' : 'Add Subject'}
+                  {submitting ? 'Adding...' : 'Create Domain'}
                 </button>
               </div>
-            </form>
+            </div>
           </div>
         </div>
       )}
 
       {/* ========================================================= */}
-      {/* ADD MODULE MODAL */}
+      {/* ADD MODULE MODAL                                          */}
       {/* ========================================================= */}
-      {showModuleModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full max-w-md shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-              <h3 className="font-black text-sm text-slate-900 dark:text-white">Add Module under Subject</h3>
-              <button onClick={() => setShowModuleModal(false)} className="p-1 text-slate-400 rounded-lg">
+      {showAddModuleModal && (
+        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-md shadow-2xl p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#1f2633]">
+              <h3 className="font-black text-sm text-slate-900 dark:text-white">Add Module</h3>
+              <button onClick={() => setShowAddModuleModal(false)} className="p-1 text-slate-400 rounded-lg">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {formError && (
-              <div className="p-3 rounded-xl bg-rose-50 text-rose-700 text-xs font-medium">{formError}</div>
+              <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-xs font-medium">
+                {formError}
+              </div>
             )}
 
-            <form onSubmit={handleCreateModule} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Target Subject *</label>
-                <select
-                  value={moduleForm.subjectId}
-                  onChange={(e) => setModuleForm({ ...moduleForm, subjectId: Number(e.target.value) })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none"
-                >
-                  <option value={0}>Select Subject</option>
-                  {courseDetail?.subjects?.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
+            <form onSubmit={handleCreateStandaloneModule} className="space-y-3 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Module Title *</label>
                 <input
                   type="text"
                   required
-                  value={moduleForm.title}
-                  onChange={(e) => setModuleForm({ ...moduleForm, title: e.target.value })}
-                  placeholder="e.g. Collections Framework & Generics"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:ring-2 focus:ring-brand-500"
+                  value={standaloneModuleTitle}
+                  onChange={(e) => setStandaloneModuleTitle(e.target.value)}
+                  placeholder="e.g. Module 2: Collections & Streams"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] outline-none focus:ring-2 focus:ring-[#00c2ff]"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-[#1f2633]">
                 <button
                   type="button"
-                  onClick={() => setShowModuleModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold"
+                  onClick={() => setShowAddModuleModal(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-[#242c3d] font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 rounded-xl bg-brand-600 text-white font-bold disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl bg-[#00c2ff] hover:bg-[#38bdf8] text-slate-950 font-black disabled:opacity-50"
                 >
                   {submitting ? 'Adding...' : 'Add Module'}
                 </button>
@@ -919,159 +1367,16 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
       )}
 
       {/* ========================================================= */}
-      {/* ADD TOPIC MODAL */}
-      {/* ========================================================= */}
-      {showTopicModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full max-w-md shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-              <h3 className="font-black text-sm text-slate-900 dark:text-white">Add Topic under Module</h3>
-              <button onClick={() => setShowTopicModal(false)} className="p-1 text-slate-400 rounded-lg">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {formError && (
-              <div className="p-3 rounded-xl bg-rose-50 text-rose-700 text-xs font-medium">{formError}</div>
-            )}
-
-            <form onSubmit={handleCreateTopic} className="space-y-3 text-xs">
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Target Module *</label>
-                <select
-                  value={topicForm.moduleId}
-                  onChange={(e) => setTopicForm({ ...topicForm, moduleId: Number(e.target.value) })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none"
-                >
-                  <option value={0}>Select Module</option>
-                  {courseDetail?.subjects?.flatMap((s) => s.modules || []).map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Topic Title *</label>
-                <input
-                  type="text"
-                  required
-                  value={topicForm.title}
-                  onChange={(e) => setTopicForm({ ...topicForm, title: e.target.value })}
-                  placeholder="e.g. HashMap Internals & Collision Resolution"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none focus:ring-2 focus:ring-brand-500"
-                />
-              </div>
-
-              {/* Recorded Session / YouTube Video Link */}
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                <div className="flex items-center justify-between">
-                  <label className="font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                    <Video className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>Recorded Session / YouTube Link (Optional)</span>
-                  </label>
-                  {topicForm.videoUrl && isYouTubeUrl(topicForm.videoUrl) && (
-                    <span className="px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400 font-bold text-[10px] flex items-center gap-1">
-                      <Play className="w-2.5 h-2.5 fill-current" />
-                      <span>YouTube Detected</span>
-                    </span>
-                  )}
-                </div>
-                <input
-                  type="url"
-                  value={topicForm.videoUrl}
-                  onChange={(e) => setTopicForm({ ...topicForm, videoUrl: e.target.value })}
-                  placeholder="Paste YouTube link (e.g. https://www.youtube.com/watch?v=... or https://youtu.be/...)"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none font-mono text-xs"
-                />
-                <p className="text-[10px] text-slate-400">
-                  When added here, this YouTube video is automatically attached as the recorded session for this topic.
-                </p>
-
-                {/* Live YouTube Preview */}
-                {topicForm.videoUrl && isYouTubeUrl(topicForm.videoUrl) && getYouTubeVideoId(topicForm.videoUrl) && (
-                  <div className="p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-1">
-                    <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 block">
-                      Live Recorded Session Preview:
-                    </span>
-                    <div className="rounded-xl overflow-hidden aspect-video bg-black shadow">
-                      <iframe
-                        src={`https://www.youtube.com/embed/${getYouTubeVideoId(topicForm.videoUrl)}`}
-                        title="Recorded Session Preview"
-                        className="w-full h-full border-0"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Duration (Minutes)</label>
-                  <input
-                    type="number"
-                    value={topicForm.durationMinutes}
-                    onChange={(e) => setTopicForm({ ...topicForm, durationMinutes: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none font-mono"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Order Index</label>
-                  <input
-                    type="number"
-                    value={topicForm.orderIndex}
-                    onChange={(e) => setTopicForm({ ...topicForm, orderIndex: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none font-mono"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Lesson Notes & Summary</label>
-                <textarea
-                  rows={2}
-                  value={topicForm.description}
-                  onChange={(e) => setTopicForm({ ...topicForm, description: e.target.value })}
-                  placeholder="Key concepts, syllabus notes, and lecture summary..."
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setShowTopicModal(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-5 py-2 rounded-xl bg-brand-600 text-white font-bold disabled:opacity-50"
-                >
-                  {submitting ? 'Adding...' : 'Add Topic & Video'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================= */}
-      {/* QUICK ATTACH YOUTUBE VIDEO TO EXISTING TOPIC MODAL */}
+      {/* QUICK ATTACH YOUTUBE VIDEO TO EXISTING TOPIC MODAL         */}
       {/* ========================================================= */}
       {quickTopicVideo && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full max-w-md shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-md shadow-2xl p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#1f2633]">
               <div className="flex items-center gap-2">
-                <Video className="w-5 h-5 text-cyan-400" />
+                <Video className="w-5 h-5 text-[#00c2ff]" />
                 <h3 className="font-black text-sm text-slate-900 dark:text-white">
-                  Attach Recorded Class
+                  Add Video Link
                 </h3>
               </div>
               <button onClick={() => setQuickTopicVideo(null)} className="p-1 text-slate-400 rounded-lg">
@@ -1080,13 +1385,13 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
             </div>
 
             <p className="text-xs text-slate-500">
-              Target Topic: <strong className="text-slate-900 dark:text-white">{quickTopicVideo.title}</strong>
+              Lesson: <strong className="text-slate-900 dark:text-white">{quickTopicVideo.title}</strong>
             </p>
 
             <form onSubmit={handleQuickAttachVideo} className="space-y-3 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                  YouTube Video Link *
+                  YouTube / Video URL *
                 </label>
                 <input
                   type="url"
@@ -1094,15 +1399,12 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
                   value={quickVideoUrl}
                   onChange={(e) => setQuickVideoUrl(e.target.value)}
                   placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none font-mono text-xs"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] outline-none font-mono"
                 />
               </div>
 
               {quickVideoUrl && isYouTubeUrl(quickVideoUrl) && getYouTubeVideoId(quickVideoUrl) && (
-                <div className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
-                  <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 block mb-1">
-                    Preview:
-                  </span>
+                <div className="p-2 rounded-xl bg-slate-100 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d]">
                   <div className="rounded-lg overflow-hidden aspect-video bg-black">
                     <iframe
                       src={`https://www.youtube.com/embed/${getYouTubeVideoId(quickVideoUrl)}`}
@@ -1123,24 +1425,24 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
                   type="number"
                   value={quickDuration}
                   onChange={(e) => setQuickDuration(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] outline-none font-mono"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-[#1f2633]">
                 <button
                   type="button"
                   onClick={() => setQuickTopicVideo(null)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold"
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-[#242c3d] font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold disabled:opacity-50"
+                  className="px-5 py-2 rounded-xl bg-[#00c2ff] hover:bg-[#38bdf8] text-slate-950 font-black disabled:opacity-50"
                 >
-                  {submitting ? 'Attaching...' : 'Attach Video'}
+                  {submitting ? 'Saving...' : 'Attach Video'}
                 </button>
               </div>
             </form>
@@ -1149,19 +1451,19 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
       )}
 
       {/* ========================================================= */}
-      {/* PLAY RECORDED SESSION VIDEO PREVIEW MODAL */}
+      {/* PLAY VIDEO PREVIEW MODAL                                  */}
       {/* ========================================================= */}
       {playingVideo && (
-        <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full max-w-3xl shadow-2xl overflow-hidden">
-            <div className="p-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
-              <div className="flex items-center gap-2">
-                <Play className="w-4 h-4 text-red-600 fill-current" />
+        <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-3xl shadow-2xl overflow-hidden">
+            <div className="p-4 flex items-center justify-between border-b border-slate-100 dark:border-[#1f2633]">
+              <div className="flex items-center gap-2 min-w-0">
+                <Play className="w-4 h-4 text-rose-500 fill-current shrink-0" />
                 <h3 className="font-extrabold text-sm text-slate-900 dark:text-white truncate">
                   {playingVideo.title}
                 </h3>
               </div>
-              <button onClick={() => setPlayingVideo(null)} className="p-1 text-slate-400 hover:text-slate-600 rounded-lg">
+              <button onClick={() => setPlayingVideo(null)} className="p-1 text-slate-400 hover:text-white rounded-lg">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1177,9 +1479,9 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
             </div>
 
             <div className="p-4 flex items-center justify-between text-xs">
-              <span className="font-bold text-red-600 flex items-center gap-1">
+              <span className="font-bold text-rose-500 flex items-center gap-1">
                 <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Recorded Class (YouTube)</span>
+                <span>Recorded Video</span>
               </span>
               <a
                 href={playingVideo.videoUrl}

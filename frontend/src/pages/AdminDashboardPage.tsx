@@ -61,9 +61,9 @@ export const AdminDashboardPage: React.FC = () => {
     setError(null);
     try {
       const [overviewRes, batchesRes, coursesRes] = await Promise.all([
-        api.get('/admin/overview'),
-        api.get('/admin/batches'),
-        api.get('/admin/courses'),
+        api.get('/admin/overview', { skipCache: true } as any),
+        api.get('/admin/batches', { skipCache: true } as any),
+        api.get('/admin/courses', { skipCache: true } as any),
       ]);
 
       setOverview(overviewRes.data?.data || null);
