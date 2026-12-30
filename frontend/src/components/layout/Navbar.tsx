@@ -90,7 +90,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
           </button>
 
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#0077b6] via-[#0096c7] to-[#00c2ff] flex items-center justify-center text-white shadow-md shadow-cyan-500/25">
+            <div className="w-9 h-9 rounded-xl bg-blue-600 border border-blue-400/30 flex items-center justify-center text-white">
               <GraduationCap className="w-5 h-5 text-white" />
             </div>
             <div className="flex flex-col">
@@ -120,7 +120,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
         <div className="flex items-center gap-2 md:gap-3">
           {/* Daily Streak Indicator */}
           <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-semibold">
-            <Flame className="w-4 h-4 fill-amber-500 text-amber-500 animate-bounce" />
+            <Flame className="w-4 h-4 text-amber-400" />
             <span>5 Day Streak</span>
           </div>
 

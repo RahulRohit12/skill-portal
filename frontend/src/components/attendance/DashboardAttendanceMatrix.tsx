@@ -251,9 +251,9 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
   const percentage = realTotal > 0 ? Math.round((realPresent / realTotal) * 100) : 100;
 
   const getPercentageColor = (pct: number) => {
-    if (pct < 60) return 'text-[#f87171]';
+    if (pct < 60) return 'text-rose-400';
     if (pct < 75) return 'text-amber-400';
-    return 'text-[#38bdf8]';
+    return 'text-emerald-400';
   };
 
   const shiftMonths = (delta: number) => {
@@ -269,23 +269,23 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
   const rangeLabel = `${visibleMonthSpecs[0].name} – ${visibleMonthSpecs[visibleMonthSpecs.length - 1].name} ${visibleMonthSpecs[visibleMonthSpecs.length - 1].year}`;
 
   return (
-    <div className="bg-[#12151c] border border-[#1e2330] rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
-      {/* 1. Header Bar: ATTENDANCE & Month Range Controls */}
+    <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-4 sm:p-6 space-y-4">
+      {/* 1. Header Bar: Attendance & Month Range Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs sm:text-sm font-black tracking-widest text-slate-300 uppercase select-none">
-            ATTENDANCE
+          <span className="text-xs font-semibold tracking-wider text-slate-400 uppercase select-none">
+            Attendance Overview
           </span>
           <span className="text-[10px] text-slate-500 sm:hidden">Swipe days ↔</span>
         </div>
 
         {/* Month Navigation + Live Sync + QR */}
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto w-full sm:w-auto">
-          <div className="flex items-center justify-between sm:justify-start gap-1.5 px-2.5 py-1 rounded-xl bg-[#151924] border border-[#232a3c] text-xs text-slate-300 flex-1 sm:flex-initial">
+          <div className="flex items-center justify-between sm:justify-start gap-1.5 px-2.5 py-1 rounded-xl bg-[#161922] border border-[#232836] text-xs text-slate-300 flex-1 sm:flex-initial">
             <button
               type="button"
               onClick={() => shiftMonths(-1)}
-              className="p-1 hover:bg-[#1f2636] rounded-lg text-slate-400 hover:text-white transition-colors"
+              className="p-1 hover:bg-[#1f2432] rounded-lg text-slate-400 hover:text-white transition-colors"
               title="Previous Month"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
@@ -293,7 +293,7 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
             <button
               type="button"
               onClick={jumpToCurrentMonth}
-              className="px-2 py-0.5 font-bold text-slate-200 hover:text-[#38bdf8] transition-colors whitespace-nowrap text-[11px] sm:text-xs"
+              className="px-2 py-0.5 font-medium text-slate-200 hover:text-blue-400 transition-colors whitespace-nowrap text-[11px] sm:text-xs tabular-nums"
               title="Jump to current month"
             >
               {rangeLabel}
@@ -301,7 +301,7 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
             <button
               type="button"
               onClick={() => shiftMonths(1)}
-              className="p-1 hover:bg-[#1f2636] rounded-lg text-slate-400 hover:text-white transition-colors"
+              className="p-1 hover:bg-[#1f2432] rounded-lg text-slate-400 hover:text-white transition-colors"
               title="Next Month"
             >
               <ChevronRight className="w-3.5 h-3.5" />
@@ -312,19 +312,19 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
             type="button"
             onClick={fetchAttendanceData}
             disabled={refreshing}
-            className="p-2 rounded-xl bg-[#161c2b] hover:bg-[#1d2538] text-slate-300 hover:text-white transition-all border border-[#242e44]"
+            className="p-2 rounded-xl bg-[#161922] hover:bg-[#1c202c] text-slate-300 hover:text-white transition-colors border border-[#232836]"
             title="Sync Latest Attendance"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-[#00c2ff]' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-blue-400' : ''}`} />
           </button>
 
           {onOpenQrModal && (
             <button
               onClick={onOpenQrModal}
-              className="p-1.5 px-2.5 rounded-xl bg-[#161c2b] hover:bg-[#1d2538] text-slate-300 hover:text-white transition-all border border-[#242e44] flex items-center gap-1.5 text-xs font-bold shrink-0"
+              className="p-1.5 px-2.5 rounded-xl bg-[#161922] hover:bg-[#1c202c] text-slate-200 hover:text-white transition-colors border border-[#232836] flex items-center gap-1.5 text-xs font-medium shrink-0"
               title="View My Attendance QR Code"
             >
-              <QrCode className="w-3.5 h-3.5 text-[#00c2ff]" />
+              <QrCode className="w-3.5 h-3.5 text-blue-400" />
               <span className="hidden sm:inline">My QR</span>
             </button>
           )}
@@ -339,10 +339,10 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
             <button
               key={sub.id}
               onClick={() => setActiveSubject(sub.id)}
-              className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap shrink-0 ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap shrink-0 border ${
                 isActive
-                  ? 'bg-[#38bdf8] text-slate-950 shadow-[0_0_12px_rgba(56,189,248,0.4)] font-black'
-                  : 'bg-[#151924] text-slate-400 hover:text-slate-200 hover:bg-[#1b2130] border border-[#202738]'
+                  ? 'bg-blue-600 text-white border-blue-500'
+                  : 'bg-[#161922] text-slate-400 hover:text-slate-200 hover:bg-[#1c202c] border-[#232836]'
               }`}
             >
               {sub.name}
@@ -352,24 +352,24 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
       </div>
 
       {/* 3. Summary Stats Row & Legend */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1 pb-3 border-b border-[#1b202a]">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1 pb-3 border-b border-[#1e222d]">
         <div className="flex flex-wrap items-baseline gap-2 sm:gap-3">
           <div className="flex items-baseline gap-1.5">
-            <span className={`text-2xl sm:text-3xl font-black tracking-tight ${getPercentageColor(percentage)}`}>
+            <span className={`text-2xl sm:text-3xl font-semibold tracking-tight tabular-nums ${getPercentageColor(percentage)}`}>
               {percentage}%
             </span>
-            <span className="text-xs sm:text-sm text-slate-400 font-semibold">
+            <span className="text-xs sm:text-sm text-slate-400 font-medium">
               attended
             </span>
           </div>
 
-          <div className="h-4 w-px bg-slate-700/60 hidden sm:block mx-1" />
+          <div className="h-4 w-px bg-slate-800 hidden sm:block mx-1" />
 
-          <div className="text-xs sm:text-sm text-slate-300 font-medium">
-            <span className="font-extrabold text-white">
+          <div className="text-xs sm:text-sm text-slate-300 tabular-nums">
+            <span className="font-semibold text-slate-100">
               {realPresent} of {realTotal} classes attended
             </span>
-            <span className="text-slate-400 ml-1.5">
+            <span className="text-slate-500 ml-1.5">
               · {realAbsent} missed
             </span>
           </div>
@@ -423,7 +423,7 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
                 <div className="flex-1 grid grid-cols-[repeat(31,minmax(0,1fr))] gap-1 text-center">
                   {dayNumbers.map((d) => {
                     const cell = mRow.days[d];
-                    const todayHighlight = cell?.isToday ? 'ring-1 ring-[#00c2ff]/60 rounded-md bg-cyan-500/5' : '';
+                    const todayHighlight = cell?.isToday ? 'ring-1 ring-blue-500/50 rounded-md bg-blue-500/10' : '';
 
                     if (!cell || cell.status === 'NONE') {
                       return (

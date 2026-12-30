@@ -145,11 +145,11 @@ export const AdminDashboardPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#11151d] border border-slate-200 dark:border-[#1f2633] shadow-sm">
         <div>
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-sky-400 text-[11px] font-bold border border-cyan-500/25 mb-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#00c2ff]" />
+            <ShieldCheck className="w-3.5 h-3.5 text-blue-400" />
             <span>Admin Console</span>
           </div>
           <h1 className="text-lg sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white flex flex-wrap items-center gap-1.5">
-            <span>SKILL<span className="text-[#00c2ff]">X</span> ACADEMY</span>
+            <span>Skill<span className="text-blue-400">X</span> Academy</span>
             <span className="text-slate-500 dark:text-slate-400 font-semibold text-sm sm:text-lg">Administration</span>
           </h1>
           <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -177,7 +177,7 @@ export const AdminDashboardPage: React.FC = () => {
               onClick={() => handleTabChange(tab.id)}
               className={`px-3 sm:px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
                 isActive
-                  ? 'bg-[#00c2ff] text-slate-950 shadow-md shadow-cyan-500/20'
+                  ? 'bg-blue-600 text-white border border-blue-500'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#19202d]'
               }`}
             >

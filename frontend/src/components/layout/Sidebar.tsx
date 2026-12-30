@@ -170,7 +170,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
               className="flex items-center gap-3 group overflow-hidden"
             >
               <div className="relative shrink-0">
-                <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#0077b6] via-[#0096c7] to-[#00c2ff] flex items-center justify-center text-white shadow-md shadow-cyan-500/30 border border-cyan-300/30">
+                <div className="w-9 h-9 rounded-xl bg-blue-600 border border-blue-400/30 flex items-center justify-center text-white shrink-0">
                   <GraduationCap className="w-5 h-5 text-white" />
                 </div>
                 {/* Dynamic Notification Badge on Logo (only when collapsed icon-only) */}
@@ -183,14 +183,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
 
               {isExpanded && (
                 <div className="flex flex-col overflow-hidden animate-in fade-in duration-200">
-                  <span className="font-black text-base sm:text-lg tracking-tight text-white leading-none whitespace-nowrap flex items-center">
-                    <span>SKILL</span>
-                    <span className="text-[#00c2ff] mx-0.5">X</span>
-                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-400">
-                      ACADEMY
+                  <span className="font-semibold text-base tracking-tight text-slate-100 leading-none whitespace-nowrap flex items-center">
+                    <span>Skill</span>
+                    <span className="text-blue-400 font-bold">X</span>
+                    <span className="ml-1 text-slate-300 font-medium">
+                      Academy
                     </span>
                   </span>
-                  <span className="text-[11px] text-cyan-400 tracking-wider font-extrabold uppercase mt-1 whitespace-nowrap">
+                  <span className="text-[10px] text-slate-500 tracking-wider font-medium uppercase mt-1 whitespace-nowrap">
                     Engineering Portal
                   </span>
                 </div>

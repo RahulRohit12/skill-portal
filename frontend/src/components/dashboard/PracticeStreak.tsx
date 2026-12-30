@@ -86,13 +86,13 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
     if (count === 1) return 'bg-[#14532d] border border-[#166534]'; // Dark green
     if (count === 2) return 'bg-[#15803d] border border-[#22c55e]'; // Medium green
     if (count === 3) return 'bg-[#22c55e] border border-[#4ade80]'; // Bright green
-    return 'bg-[#4ade80] border border-[#86efac] shadow-sm shadow-[#22c55e]/30'; // Neon green
+    return 'bg-emerald-500 border border-emerald-400/50'; // Neon green
   };
 
   const months = ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'];
 
   return (
-    <div className="bg-[#0c0e12] border border-[#1b1f2b] rounded-2xl p-5 sm:p-6 space-y-5 shadow-2xl relative">
+    <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-5 sm:p-6 space-y-5 relative">
       {/* Top Header Row */}
       <div className="flex items-center justify-between">
         <h3 className="text-base sm:text-lg font-black text-white tracking-tight">
@@ -120,8 +120,8 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
         <div className="flex items-center gap-4 sm:gap-8 flex-wrap">
           {/* Flame Icon Container */}
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-950/60 to-orange-900/40 border border-amber-600/40 flex items-center justify-center text-2xl shadow-lg shadow-orange-950/30">
-              🔥
+            <div className="w-11 h-11 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
+              <Flame className="w-5 h-5" />
             </div>
             <div>
               <div className="text-2xl sm:text-3xl font-black text-white leading-none">
@@ -193,7 +193,7 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
                   title={`${day.date}: ${day.count} correct submissions${day.isToday ? ' (Today)' : ''}`}
                   className={`w-3 h-3 rounded-[3px] transition-all cursor-pointer ${getCellColor(day.count)} ${
                     day.isToday
-                      ? 'ring-2 ring-amber-500 ring-offset-1 ring-offset-[#0c0e12]'
+                      ? 'ring-2 ring-amber-500 ring-offset-1 ring-offset-[#111318]'
                       : 'hover:scale-125 hover:z-10'
                   }`}
                 />
@@ -209,8 +209,8 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
         <div className="flex items-center gap-2">
           {practicedToday ? (
             <span className="flex items-center gap-1.5 text-emerald-400 font-bold">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Practiced today! 🔥</span>
+              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+              <span>Practiced today</span>
             </span>
           ) : (
             <span className="flex items-center gap-1.5 text-amber-500 font-bold">
@@ -266,7 +266,7 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
               </div>
             </div>
 
-            <div className="space-y-3 text-xs text-slate-300 leading-relaxed bg-[#12151c] p-4 rounded-xl border border-[#1f2430]">
+            <div className="space-y-3 text-xs text-slate-300 leading-relaxed bg-[#161922] p-4 rounded-xl border border-[#232836]">
               <div className="flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 <p>

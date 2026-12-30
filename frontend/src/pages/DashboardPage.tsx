@@ -144,8 +144,8 @@ export const DashboardPage: React.FC = () => {
             key={idx}
             className={`w-1 sm:w-1.5 h-3 sm:h-3.5 rounded-[2px] ${
               idx < filledSegments
-                ? 'bg-[#38bdf8] shadow-[0_0_8px_rgba(56,189,248,0.4)]'
-                : 'bg-[#1a202c]'
+                ? 'bg-blue-500'
+                : 'bg-[#1e222d]'
             }`}
           />
         ))}
@@ -158,148 +158,109 @@ export const DashboardPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-4 sm:space-y-6 max-w-[1500px] mx-auto pb-12">
-      {/* 1. HERO TOP BANNER (Compact & Crisp on Mobile, Spacious on Desktop) */}
-      <div className="relative rounded-2xl sm:rounded-3xl bg-gradient-to-r from-[#070b14] via-[#0d1527] to-[#0a1222] border border-cyan-500/25 sm:border-2 p-4 sm:p-6 lg:p-7 overflow-hidden shadow-xl shadow-cyan-950/30">
-        {/* Ambient glowing cyber light effects */}
-        <div className="hidden sm:block absolute -top-24 -left-20 w-80 h-80 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="hidden sm:block absolute -bottom-24 -right-20 w-80 h-80 bg-blue-600/15 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
-          {/* Left: Compact Brand Tag on Mobile + Full Brand on Tablet/Desktop + Personalized Welcome */}
-          <div className="space-y-2 sm:space-y-3 min-w-0">
-            {/* Compact Mobile Top Pill (Desktop top bar already shows brand cleanly via Sidebar/Banner) */}
-            <div className="flex sm:hidden items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-950/80 text-cyan-300 text-[10px] font-black border border-cyan-800/60 uppercase tracking-wider">
-                <GraduationCap className="w-3 h-3 text-[#00c2ff]" />
-                <span>SkillX Portal</span>
+    <div className="space-y-5 sm:space-y-6 max-w-[1440px] mx-auto pb-12">
+      {/* 1. UNIFIED WORKSPACE HEADER & QUICK STATS */}
+      <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-5 sm:p-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          {/* Left: Context Meta & Personalized Greeting */}
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex items-center gap-2 text-[11px] font-medium text-slate-400">
+              <span className="inline-flex items-center gap-1.5 text-slate-300">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                Student Workspace
               </span>
-              <span className="text-[10px] font-bold text-slate-400">BATCH 2026</span>
+              <span className="text-slate-600">/</span>
+              <span className="uppercase tracking-wider text-slate-500">Batch 2026</span>
             </div>
 
-            {/* Desktop / Tablet SKILLEX ACADEMY Display */}
-            <div className="hidden sm:flex items-center gap-3.5">
-              <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-2xl bg-gradient-to-tr from-cyan-600 via-sky-600 to-blue-600 flex items-center justify-center text-white shadow-lg shadow-cyan-500/30 border border-cyan-300/40 shrink-0">
-                <GraduationCap className="w-6 h-6 lg:w-7 lg:h-7" />
-              </div>
-              <div>
-                <h1 className="text-3xl lg:text-4xl font-black tracking-tight text-white flex items-center leading-none">
-                  <span>SKILL</span>
-                  <span className="text-[#00c2ff] text-4xl lg:text-5xl font-black drop-shadow-[0_0_20px_rgba(0,194,255,0.9)] mx-0.5">
-                    X
-                  </span>
-                  <span className="ml-1.5 font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-400 text-2xl lg:text-3xl">
-                    ACADEMY
-                  </span>
-                </h1>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="px-2 py-0.5 rounded-full bg-cyan-950/80 text-cyan-400 text-[10px] font-black border border-cyan-800/60 uppercase tracking-widest">
-                    STUDENT LEARNING & PLACEMENT PORTAL
-                  </span>
-                  <span className="text-slate-500">•</span>
-                  <span className="text-[11px] font-semibold text-slate-400">BATCH 2026</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Personalized Welcome Header */}
-            <div>
-              <h2 className="text-lg sm:text-2xl lg:text-3xl font-black text-white tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span>Welcome back,</span>
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-200 via-sky-300 to-blue-400 underline decoration-cyan-500/40 underline-offset-4 truncate max-w-[210px] sm:max-w-none">
-                  {user?.fullName || 'Student'}
-                </span>
-                <span className="text-lg sm:text-2xl">👋</span>
-              </h2>
-              <p className="text-[11px] sm:text-sm text-slate-300/85 mt-1 max-w-2xl leading-relaxed line-clamp-2 sm:line-clamp-none">
-                Stay consistent with your daily coding practice, complete assignments, and boost your placement readiness.
-              </p>
-            </div>
+            <h1 className="text-xl sm:text-2xl font-semibold text-slate-100 tracking-tight truncate">
+              Welcome back, {user?.fullName || 'Student'}
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-400 max-w-xl leading-relaxed">
+              Track your daily coding consistency, upcoming coursework, and placement readiness.
+            </p>
           </div>
 
-          {/* Right: Key Performance Badges (Single Compact 3-Col Row on Mobile) */}
-          <div className="grid grid-cols-3 sm:flex sm:items-center gap-2 sm:gap-3 shrink-0">
-            {/* Current Streak Badge */}
-            <div className="p-2.5 sm:px-3.5 sm:py-3 rounded-xl sm:rounded-2xl bg-[#0f1626]/90 border border-amber-500/30 shadow-md flex flex-col sm:flex-row items-center sm:items-center gap-1.5 sm:gap-3 text-center sm:text-left">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
-                <Flame className="w-4 h-4 sm:w-5 sm:h-5 fill-amber-400" />
+          {/* Right: Key Metric Tiles */}
+          <div className="grid grid-cols-3 sm:flex sm:items-center gap-2.5 shrink-0">
+            <div className="px-3.5 py-2.5 rounded-xl bg-[#161922] border border-[#232836] flex flex-col sm:flex-row items-center sm:items-center gap-2 sm:gap-3 text-center sm:text-left">
+              <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
+                <Flame className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <span className="text-[10px] sm:text-[11px] text-slate-400 font-semibold block leading-tight">Streak</span>
-                <span className="text-xs sm:text-sm font-black text-amber-300 whitespace-nowrap">
-                  {studentStats.currentStreak} Days
+                <span className="text-[11px] text-slate-400 font-medium block leading-tight">Streak</span>
+                <span className="text-sm font-semibold text-slate-100 tabular-nums whitespace-nowrap">
+                  {studentStats.currentStreak} {studentStats.currentStreak === 1 ? 'Day' : 'Days'}
                 </span>
               </div>
             </div>
 
-            {/* Problems Solved Badge */}
-            <div className="p-2.5 sm:px-3.5 sm:py-3 rounded-xl sm:rounded-2xl bg-[#0f1626]/90 border border-cyan-500/30 shadow-md flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 text-center sm:text-left">
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-[#00c2ff] shrink-0">
-                <Code2 className="w-4 h-4 sm:w-5 sm:h-5" />
+            <div className="px-3.5 py-2.5 rounded-xl bg-[#161922] border border-[#232836] flex flex-col sm:flex-row items-center sm:items-center gap-2 sm:gap-3 text-center sm:text-left">
+              <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shrink-0">
+                <Code2 className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <span className="text-[10px] sm:text-[11px] text-slate-400 font-semibold block leading-tight">Solved</span>
-                <span className="text-xs sm:text-sm font-black text-cyan-300 whitespace-nowrap">
+                <span className="text-[11px] text-slate-400 font-medium block leading-tight">Solved</span>
+                <span className="text-sm font-semibold text-slate-100 tabular-nums whitespace-nowrap">
                   {studentStats.correctSubmissions}
                 </span>
               </div>
             </div>
 
-            {/* Live Class Schedule Shortcut */}
             <Link
               to="/courses"
-              className="p-2.5 sm:px-3.5 sm:py-3 rounded-xl sm:rounded-2xl bg-[#0f1626]/90 border border-emerald-500/30 hover:border-emerald-400/60 shadow-md flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 text-center sm:text-left transition-colors"
+              className="px-3.5 py-2.5 rounded-xl bg-[#161922] hover:bg-[#1c202c] border border-[#232836] hover:border-slate-700 flex flex-col sm:flex-row items-center sm:items-center gap-2 sm:gap-3 text-center sm:text-left transition-colors group"
             >
-              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+                <GraduationCap className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <span className="text-[10px] sm:text-[11px] text-emerald-400 font-bold block leading-tight">Classes</span>
-                <span className="text-xs sm:text-sm font-black text-slate-200 flex items-center justify-center sm:justify-start gap-0.5 whitespace-nowrap">
+                <span className="text-[11px] text-slate-400 font-medium block leading-tight">Learn</span>
+                <span className="text-sm font-semibold text-slate-100 flex items-center justify-center sm:justify-start gap-0.5 whitespace-nowrap">
                   <span>Courses</span>
-                  <ChevronRight className="w-3 h-3 text-cyan-400 hidden sm:inline" />
+                  <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-slate-300 group-hover:translate-x-0.5 transition-all hidden sm:inline" />
                 </span>
               </div>
             </Link>
           </div>
         </div>
-      </div>
 
-      {/* Classroom QR Attendance Quick Access Strip */}
-      <div className="p-3.5 sm:p-5 rounded-2xl bg-gradient-to-r from-[#0d131f] via-[#101826] to-[#0d131f] border border-[#1d273a] flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 shadow-lg shadow-cyan-950/20">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-cyan-950/80 border border-cyan-800/60 flex items-center justify-center text-[#00c2ff] shrink-0">
-            <QrCode className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h4 className="text-xs sm:text-sm font-black text-white">
-                Classroom Attendance QR
-              </h4>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-950/80 text-emerald-400 text-[10px] font-bold border border-emerald-800/50">
-                Verified
-              </span>
+        {/* Integrated Classroom Attendance Quick Bar */}
+        <div className="mt-5 pt-4 border-t border-[#1e222d] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-[#161922] border border-[#232836] flex items-center justify-center text-blue-400 shrink-0">
+              <QrCode className="w-4 h-4" />
             </div>
-            <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-1 sm:line-clamp-none">
-              Show your encrypted student QR pass for quick classroom check-in.
-            </p>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs sm:text-sm font-medium text-slate-200">
+                  Classroom Attendance Pass
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] font-medium border border-emerald-500/20">
+                  Active
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 truncate">
+                Scan your student QR pass during classroom check-in.
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
-          <Link
-            to="/attendance"
-            className="px-3 py-2 rounded-xl bg-[#141a27] hover:bg-[#1a2334] text-slate-300 hover:text-white text-xs font-bold transition-all border border-[#222c3f] text-center"
-          >
-            Calendar
-          </Link>
-          <button
-            onClick={() => setShowQrModal(true)}
-            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#00b4d8] to-[#0096c7] hover:from-[#00c2ff] hover:to-[#00b4d8] text-slate-950 text-xs font-black transition-all flex items-center justify-center gap-1.5 shadow-md shadow-cyan-500/20"
-          >
-            <QrCode className="w-3.5 h-3.5" />
-            <span>Show My QR</span>
-          </button>
+          <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
+            <Link
+              to="/attendance"
+              className="px-3 py-1.5 rounded-lg bg-[#161922] hover:bg-[#1c202c] text-slate-300 hover:text-white text-xs font-medium transition-colors border border-[#232836] text-center"
+            >
+              Attendance Log
+            </Link>
+            <button
+              onClick={() => setShowQrModal(true)}
+              className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
+            >
+              <QrCode className="w-3.5 h-3.5" />
+              <span>Show QR Pass</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -308,7 +269,7 @@ export const DashboardPage: React.FC = () => {
         {/* LEFT COLUMN: My Learning, Practice Streak & Drives (7 Cols) */}
         <div className="lg:col-span-7 space-y-6">
           {/* Card 1: My Learning */}
-          <div className="bg-[#12151c] border border-[#1e2330] rounded-2xl p-5 sm:p-6 shadow-sm">
+          <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-5 sm:p-6">
             <div className="flex items-center justify-between mb-5">
               <h3 className="font-extrabold text-sm text-white">
                 My Learning
@@ -348,8 +309,8 @@ export const DashboardPage: React.FC = () => {
             {/* Resume In-Progress Box */}
             <div className="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#151922] border border-[#1f2533] p-4 rounded-xl">
               <div className="space-y-1 min-w-0">
-                <span className="text-[10px] font-black uppercase text-[#38bdf8] tracking-wider flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#38bdf8]" />
+                <span className="text-[10px] font-semibold uppercase text-blue-400 tracking-wider flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
                   ASSIGNMENT
                 </span>
                 <h4 className="text-sm font-bold text-white truncate">
@@ -374,7 +335,7 @@ export const DashboardPage: React.FC = () => {
                       cy="18"
                       r="15"
                       fill="none"
-                      stroke="#38bdf8"
+                      stroke="#3b82f6"
                       strokeWidth="3"
                       strokeDasharray="94.2"
                       strokeDashoffset={94.2 - (94.2 * studentStats.resumeProgress) / 100}
@@ -388,7 +349,7 @@ export const DashboardPage: React.FC = () => {
 
                 <Link
                   to="/assignments"
-                  className="text-xs font-bold text-[#38bdf8] hover:text-sky-300 transition-colors flex items-center gap-1"
+                  className="text-xs font-medium text-blue-400 hover:text-blue-300 transition-colors flex items-center gap-1"
                 >
                   <span>Resume</span>
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -408,7 +369,7 @@ export const DashboardPage: React.FC = () => {
 
         {/* RIGHT COLUMN: Leaderboard with 3D Podium & Rankings (5 Cols) */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="bg-[#12151c] border border-[#1e2330] rounded-2xl p-5 sm:p-6 shadow-sm">
+          <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-5 sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="font-extrabold text-base text-white">
@@ -444,7 +405,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
 
                 {/* Podium Block 2 */}
-                <div className="w-full h-24 rounded-t-xl bg-gradient-to-b from-[#2a303d] to-[#1a1f29] border-t-2 border-slate-400 flex items-center justify-center shadow-lg">
+                <div className="w-full h-24 rounded-t-xl bg-[#161922] border-t-2 border-slate-400/70 border-x border-[#232836] flex items-center justify-center">
                   <span className="text-2xl font-black text-slate-300">2</span>
                 </div>
               </div>
@@ -453,7 +414,9 @@ export const DashboardPage: React.FC = () => {
               <div className="flex flex-col items-center flex-1 max-w-[120px] -mt-6">
                 {/* Gold Crown + Gold Wreath Avatar */}
                 <div className="relative mb-2 flex flex-col items-center">
-                  <div className="text-xl -mb-1 animate-bounce">👑</div>
+                  <div className="w-6 h-6 rounded-full bg-amber-500/10 border border-amber-500/25 flex items-center justify-center text-amber-400 mb-0.5">
+                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>
+                  </div>
                   <div className="w-14 h-14 rounded-full bg-[#2a2415] border-2 border-amber-400 flex items-center justify-center text-amber-300 font-black text-base shadow-lg shadow-amber-500/20">
                     {topStudents[0].initial}
                   </div>
@@ -466,7 +429,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
 
                 {/* Podium Block 1 */}
-                <div className="w-full h-32 rounded-t-xl bg-gradient-to-b from-[#3d331e] to-[#241e12] border-t-2 border-amber-400 flex items-center justify-center shadow-xl">
+                <div className="w-full h-32 rounded-t-xl bg-[#161922] border-t-2 border-amber-400/80 border-x border-[#232836] flex items-center justify-center">
                   <span className="text-3xl font-black text-amber-400">1</span>
                 </div>
               </div>
@@ -487,7 +450,7 @@ export const DashboardPage: React.FC = () => {
                 </div>
 
                 {/* Podium Block 3 */}
-                <div className="w-full h-20 rounded-t-xl bg-gradient-to-b from-[#33241b] to-[#1c1510] border-t-2 border-amber-700 flex items-center justify-center shadow-lg">
+                <div className="w-full h-20 rounded-t-xl bg-[#161922] border-t-2 border-amber-600/60 border-x border-[#232836] flex items-center justify-center">
                   <span className="text-2xl font-black text-amber-700">3</span>
                 </div>
               </div>
@@ -530,16 +493,16 @@ export const DashboardPage: React.FC = () => {
       {/* 4. CAREER & SKILLS ROW (Balanced 2-Column Split) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Placement Drives Card */}
-        <div className="bg-[#12151c] border border-[#1e2330] rounded-2xl p-6 shadow-sm space-y-4">
+        <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h4 className="font-extrabold text-sm text-white">Placement Drives</h4>
-            <Briefcase className="w-4 h-4 text-[#38bdf8]" />
+            <Briefcase className="w-4 h-4 text-blue-400" />
           </div>
 
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-[#181c26] border border-[#222837] flex items-center justify-center text-slate-300 text-lg">
-                💼
+                <Briefcase className="w-4 h-4 text-slate-400" />
               </div>
               <div>
                 <span className="text-xl font-black text-white block leading-tight">
@@ -564,7 +527,7 @@ export const DashboardPage: React.FC = () => {
 
           <div className="pt-1">
             <div className="w-full bg-[#181c26] h-2 rounded-full overflow-hidden">
-              <div className="bg-gradient-to-r from-sky-500 to-cyan-400 h-full rounded-full w-[5%]" />
+              <div className="bg-blue-500 h-full rounded-full w-[5%]" />
             </div>
             <span className="text-xs text-slate-400 font-medium block mt-1.5">
               {studentStats.appliedPercent}% applied of eligible drives
@@ -573,7 +536,7 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* Skills Acquired Card */}
-        <div className="bg-[#12151c] border border-[#1e2330] rounded-2xl p-6 shadow-sm space-y-4">
+        <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h4 className="font-extrabold text-sm text-white">Skills Acquired</h4>
             <span className="text-xs text-slate-400 font-semibold">1 skill verified</span>
@@ -591,7 +554,7 @@ export const DashboardPage: React.FC = () => {
               </div>
             </div>
 
-            <span className="px-3 py-1 rounded-lg bg-[#181c26] text-[#38bdf8] text-xs font-black tracking-wider uppercase border border-[#222734]">
+            <span className="px-3 py-1 rounded-lg bg-[#161922] text-blue-400 text-xs font-semibold tracking-wider uppercase border border-[#232836]">
               BEGINNER
             </span>
           </div>
