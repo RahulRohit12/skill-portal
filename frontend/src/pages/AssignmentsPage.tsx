@@ -336,63 +336,63 @@ export const AssignmentsPage: React.FC = () => {
       {/* Title */}
       <h1 className="text-2xl font-bold tracking-tight text-white">Assignments</h1>
 
-      {/* Top Overall Progress Summary Card (Matching screenshot media_1790007954348.png) */}
-      <div className="bg-[#0c0e12] border border-[#1f2430] rounded-2xl p-6 shadow-xl">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-center">
+      {/* Top Overall Progress Summary Card */}
+      <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-4 sm:p-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 items-center">
           {/* Col 1: Overall Progress */}
-          <div className="flex flex-col justify-between pr-4 sm:border-r border-[#1f2430]">
-            <div className="flex items-baseline justify-between">
-              <span className="text-xs font-medium text-slate-400">Overall progress</span>
-              <span className="text-2xl font-black text-[#00c2ff]">{overallPercentage}%</span>
+          <div className="flex flex-col justify-between pr-2 sm:pr-4 sm:border-r border-[#1e222d]">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-[11px] sm:text-xs font-medium text-slate-400">Overall progress</span>
+              <span className="text-xl sm:text-2xl font-semibold text-blue-400 tabular-nums">{overallPercentage}%</span>
             </div>
-            <div className="mt-2 text-sm font-bold text-white">
-              {totalSolved} of {(totalQuestions / 1000).toFixed(2)}k questions solved
+            <div className="mt-1.5 text-xs sm:text-sm font-semibold text-white tabular-nums">
+              {totalSolved} of {(totalQuestions / 1000).toFixed(2)}k solved
             </div>
-            <div className="text-xs text-slate-500 mt-1">Across {assignments.length} assignments</div>
+            <div className="text-[11px] text-slate-500 mt-0.5">Across {assignments.length} assignments</div>
           </div>
 
           {/* Col 2: Assignments Done */}
-          <div className="flex flex-col justify-between px-0 sm:px-4 lg:border-r border-[#1f2430]">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-              <span className="text-xs font-medium text-slate-400">Assignments done</span>
+          <div className="flex flex-col justify-between px-0 sm:px-4 lg:border-r border-[#1e222d]">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+              <span className="text-[11px] sm:text-xs font-medium text-slate-400 truncate">Done</span>
             </div>
-            <div className="mt-2 text-2xl font-black text-white">
+            <div className="mt-1.5 text-xl sm:text-2xl font-semibold text-white tabular-nums">
               {completedCount} / {assignments.length}
             </div>
-            <div className="text-xs text-slate-500 mt-1 opacity-0">spacer</div>
+            <div className="text-[11px] text-slate-500 mt-0.5">Completed sets</div>
           </div>
 
           {/* Col 3: Questions Attempted */}
-          <div className="flex flex-col justify-between px-0 sm:px-4 sm:border-r border-[#1f2430]">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
-              <span className="text-xs font-medium text-slate-400">Questions attempted</span>
+          <div className="flex flex-col justify-between pr-2 sm:px-4 sm:border-r border-[#1e222d]">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-blue-400 shrink-0"></span>
+              <span className="text-[11px] sm:text-xs font-medium text-slate-400 truncate">Solved</span>
             </div>
-            <div className="mt-2 text-2xl font-black text-white">{totalSolved}</div>
-            <div className="text-xs text-slate-500 mt-1">{overallPercentage}% of all questions</div>
+            <div className="mt-1.5 text-xl sm:text-2xl font-semibold text-white tabular-nums">{totalSolved}</div>
+            <div className="text-[11px] text-slate-500 mt-0.5 tabular-nums">{overallPercentage}% of total</div>
           </div>
 
           {/* Col 4: Marks Earned */}
           <div className="flex flex-col justify-between pl-0 lg:pl-4">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-blue-400"></span>
-              <span className="text-xs font-medium text-slate-400">Marks earned</span>
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+              <span className="text-[11px] sm:text-xs font-medium text-slate-400 truncate">Marks earned</span>
             </div>
-            <div className="mt-2 text-2xl font-black text-white">
+            <div className="mt-1.5 text-lg sm:text-2xl font-semibold text-white tabular-nums">
               {(totalMarksEarned / 1000).toFixed(2)}k / {(totalAvailableMarks / 1000).toFixed(2)}k
             </div>
-            <div className="text-xs text-slate-500 mt-1">
-              {totalAvailableMarks > 0 ? Math.round((totalMarksEarned / totalAvailableMarks) * 100) : 33}% of available marks
+            <div className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+              {totalAvailableMarks > 0 ? Math.round((totalMarksEarned / totalAvailableMarks) * 100) : 33}% of marks
             </div>
           </div>
         </div>
       </div>
 
       {/* Filter Tabs & Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         {/* Pills */}
-        <div className="flex items-center gap-2 bg-[#090b0e] p-1 rounded-xl border border-[#1f2430] w-fit">
+        <div className="flex items-center gap-1.5 bg-[#111318] p-1 rounded-xl border border-[#1e222d] max-w-full overflow-x-auto no-scrollbar">
           <button
             onClick={() => setActiveTab('all')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${
@@ -449,20 +449,20 @@ export const AssignmentsPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Assignments Grid (3 Columns) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      {/* Assignments Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredAssignments.map((ass) => (
           <Link
             key={ass.id}
             to={`/assignments/${ass.id}`}
-            className="bg-[#0c0e12] hover:bg-[#12151c] border border-[#1f2430] hover:border-[#2b3345] transition-all duration-200 rounded-2xl p-5 flex flex-col justify-between group shadow-lg"
+            className="bg-[#111318] hover:bg-[#151821] border border-[#1e222d] hover:border-blue-500/40 transition-all duration-200 rounded-2xl p-4 sm:p-5 flex flex-col justify-between group"
           >
             <div>
               {/* Header: Icon + Title + Difficulty Badge */}
               <div className="flex items-start gap-3">
                 {renderSubjectIcon(ass.iconType, ass.title)}
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-bold text-base text-white group-hover:text-[#00c2ff] transition-colors truncate">
+                  <h3 className="font-semibold text-sm sm:text-base text-white group-hover:text-blue-400 transition-colors truncate">
                     {ass.title}
                   </h3>
                   <div className="mt-1">

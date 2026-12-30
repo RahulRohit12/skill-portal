@@ -900,31 +900,31 @@ class Solution {
   if (loading) return <LoadingSpinner fullPage message="Spinning up Monaco execution environment..." />;
 
   return (
-    <div className="flex flex-col h-[calc(100vh-3.5rem)] -m-4 sm:-m-6 lg:-m-8 bg-[#090b0e] text-slate-200 overflow-hidden">
+    <div className="flex flex-col min-h-[calc(100vh-3.5rem)] lg:h-[calc(100vh-3.5rem)] -m-3 sm:-m-6 lg:-m-8 bg-[#090b0e] text-slate-200 overflow-y-auto lg:overflow-hidden">
       {/* Top Header Bar */}
-      <header className="h-12 border-b border-[#1f2430] bg-[#0c0e12] px-4 flex items-center justify-between shrink-0 select-none">
+      <header className="min-h-12 py-1.5 border-b border-[#1f2430] bg-[#111318] px-3 sm:px-4 flex flex-wrap items-center justify-between gap-2 shrink-0 select-none">
         {/* Left: Back Arrow + Title + EASY Badge */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <button
             onClick={() => navigate(assignmentId ? `/assignments/${assignmentId}` : '/assignments')}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-[#181c26] transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#181c26] transition-colors shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
 
-          <span className="font-bold text-sm text-white">{activeProblem.title}</span>
+          <span className="font-semibold text-xs sm:text-sm text-white truncate">{activeProblem.title}</span>
 
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950/60 text-emerald-400 border border-emerald-800/50 uppercase tracking-wider">
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 uppercase tracking-wider shrink-0">
             {activeProblem.difficulty || 'EASY'}
           </span>
 
-          <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-950/60 text-[#38bdf8] border border-sky-800/50">
+          <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-blue-500/10 text-blue-400 border border-blue-500/25 shrink-0">
             <Cpu className="w-3 h-3" /> {isMcqQuiz ? (isMultiSelectMcq ? 'MSQ Quiz' : 'MCQ Quiz') : isWebLab ? 'HTML5 / CSS3 Lab' : language === 'python' ? 'Python 3' : 'OpenJDK 21'}
           </span>
         </div>
 
         {/* Right: Bookmark + Prev / Next */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={handleToggleBookmark}
             className={`p-1.5 rounded-lg transition-colors ${
@@ -942,7 +942,7 @@ class Solution {
                 navigate(`/coding?questionId=${prevQuestion.id}&assignmentId=${assignmentId || 1}`);
               }
             }}
-            className="px-3 py-1 bg-[#141822] hover:bg-[#1a202c] border border-[#232a3b] text-slate-300 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-2.5 sm:px-3 py-1 bg-[#161922] hover:bg-[#1d222f] border border-[#232a3b] text-slate-300 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
             <span>Prev</span>
@@ -955,7 +955,7 @@ class Solution {
                 navigate(`/coding?questionId=${nextQuestion.id}&assignmentId=${assignmentId || 1}`);
               }
             }}
-            className="px-3.5 py-1 bg-[#00c2ff] hover:bg-[#38bdf8] text-slate-950 font-bold text-xs rounded-lg flex items-center gap-1 shadow-md shadow-cyan-500/20 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-3 sm:px-3.5 py-1 bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs rounded-lg flex items-center gap-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <span>Next</span>
             <ChevronRight className="w-3.5 h-3.5" />
@@ -964,9 +964,9 @@ class Solution {
       </header>
 
       {/* Main Split Body: Left Description Pane & Right Editor + Console */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex flex-col lg:flex-row overflow-visible lg:overflow-hidden">
         {/* Left Column: Description / Submissions */}
-        <div className="w-[45%] border-r border-[#1f2430] flex flex-col bg-[#0c0e12] overflow-hidden">
+        <div className="w-full lg:w-[45%] border-b lg:border-b-0 lg:border-r border-[#1f2430] flex flex-col bg-[#0c0e12] max-h-[55vh] lg:max-h-none overflow-hidden shrink-0 lg:shrink">
           {/* Left Tabs Bar */}
           <div className="h-10 border-b border-[#1f2430] px-4 flex items-center justify-between bg-[#0a0c10] shrink-0">
             <div className="flex items-center gap-4 h-full">
@@ -1144,7 +1144,7 @@ class Solution {
         </div>
 
         {/* Right Column: Interactive MCQ Quiz OR Code Editor + Console */}
-        <div className="w-full lg:w-[55%] flex flex-col bg-[#0c0e12] overflow-hidden">
+        <div className="w-full lg:w-[55%] flex flex-col bg-[#0c0e12] min-h-[420px] lg:min-h-0 overflow-visible lg:overflow-hidden">
           {isMcqQuiz ? (
             <div className="flex-1 overflow-y-auto p-6 sm:p-8 flex flex-col justify-between space-y-6">
               <div className="space-y-5">

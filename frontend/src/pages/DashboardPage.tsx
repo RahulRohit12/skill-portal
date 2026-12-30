@@ -2,21 +2,20 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Flame,
-  Clock,
   CheckCircle2,
-  Share2,
   Briefcase,
-  Star,
   ChevronRight,
-  Sparkles,
   Award,
-  AlertCircle,
-  ExternalLink,
   Code2,
   BookOpen,
   QrCode,
   GraduationCap,
-  ScrollText
+  ScrollText,
+  Trophy,
+  ArrowUpRight,
+  FileCheck2,
+  Target,
+  Play
 } from 'lucide-react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -24,7 +23,6 @@ import { LoadingSpinner } from '../components/common/LoadingSpinner';
 import { StudentQrModal } from '../components/attendance/StudentQrModal';
 import { DashboardAttendanceMatrix } from '../components/attendance/DashboardAttendanceMatrix';
 import { PracticeStreak } from '../components/dashboard/PracticeStreak';
-
 
 interface LeaderboardItem {
   rank: number;
@@ -36,9 +34,7 @@ interface LeaderboardItem {
 export const DashboardPage: React.FC = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  // Student metrics state
   const [studentStats, setStudentStats] = useState({
     practiceDays: 14,
     currentStreak: 3,
@@ -55,10 +51,9 @@ export const DashboardPage: React.FC = () => {
     skills: 'Core Java',
   });
 
-  const [heatmapData, setHeatmapData] = useState<Record<string, number>>({});
+  const [, setHeatmapData] = useState<Record<string, number>>({});
   const [showQrModal, setShowQrModal] = useState(false);
 
-  // Live Leaderboard data from backend database with fallback
   const [topStudents, setTopStudents] = useState<LeaderboardItem[]>([
     { rank: 1, name: 'Pasupathi M', points: 9871, initial: 'P' },
     { rank: 2, name: 'Fakkirappa S', points: 9807, initial: 'F' },
@@ -73,95 +68,74 @@ export const DashboardPage: React.FC = () => {
   ]);
 
   useEffect(() => {
-    // 1. Fetch live leaderboard updated in real time from coding submissions
-    api.get('/dashboard').then((dRes) => {
-      const top = dRes.data?.data?.leaderboard?.topStudents;
-      if (Array.isArray(top) && top.length > 0) {
-        const live: LeaderboardItem[] = top.map((item: any, idx: number) => ({
-          rank: item.rank || idx + 1,
-          name: item.name || 'Student',
-          points: item.points != null ? item.points : 0,
-          initial: (item.name || 'S').trim().charAt(0).toUpperCase(),
-        }));
-        if (live.length >= 3) {
-          setTopStudents(live);
-        } else {
-          setTopStudents((prev) => {
-            const merged = [...live];
-            for (let i = live.length; i < prev.length; i++) {
-              merged.push({ ...prev[i], rank: i + 1 });
-            }
-            return merged;
-          });
+    api
+      .get('/dashboard')
+      .then((dRes) => {
+        const top = dRes.data?.data?.leaderboard?.topStudents;
+        if (Array.isArray(top) && top.length > 0) {
+          const live: LeaderboardItem[] = top.map((item: any, idx: number) => ({
+            rank: item.rank || idx + 1,
+            name: item.name || 'Student',
+            points: item.points != null ? item.points : 0,
+            initial: (item.name || 'S').trim().charAt(0).toUpperCase(),
+          }));
+          if (live.length >= 3) {
+            setTopStudents(live);
+          } else {
+            setTopStudents((prev) => {
+              const merged = [...live];
+              for (let i = live.length; i < prev.length; i++) {
+                merged.push({ ...prev[i], rank: i + 1 });
+              }
+              return merged;
+            });
+          }
         }
-      }
-    }).catch((err) => {
-      console.warn('Real-time leaderboard fetch notice:', err);
-    });
+      })
+      .catch((err) => console.warn('Real-time leaderboard fetch notice:', err));
 
-    // 2. Fetch live personalized dashboard & statistics
-    api.get('/student/dashboard').then((res) => {
-      let map: Record<string, number> = {};
-
-      if (res.data?.data) {
-        const sData = res.data.data;
-        const stats = sData.statistics || {};
-        setStudentStats((prev) => ({
-          ...prev,
-          practiceDays: stats.practiceDays || prev.practiceDays,
-          currentStreak: stats.currentStreak || prev.currentStreak,
-          longestStreak: stats.longestStreak || prev.longestStreak,
-          correctSubmissions: stats.problemsSolved || prev.correctSubmissions,
-          courseProgress: Math.round(stats.courseProgressPercentage || stats.courseProgress || prev.courseProgress),
-          assignmentProgress: Math.round(stats.overallPercentage || prev.assignmentProgress),
-          testProgress: Math.round(stats.testAveragePercentage || prev.testProgress),
-          resumeTitle: sData.resumeLearning?.topicTitle || prev.resumeTitle,
-          resumeProgress: Math.round(sData.resumeLearning?.watchedPercentage || prev.resumeProgress),
-        }));
-
-        if (Array.isArray(sData.activityHeatmap)) {
-          sData.activityHeatmap.forEach((item: { date: string; count: number }) => {
-            if (item && item.date) map[item.date] = item.count;
-          });
+    api
+      .get('/student/dashboard')
+      .then((res) => {
+        const map: Record<string, number> = {};
+        if (res.data?.data) {
+          const sData = res.data.data;
+          const stats = sData.statistics || {};
+          setStudentStats((prev) => ({
+            ...prev,
+            practiceDays: stats.practiceDays || prev.practiceDays,
+            currentStreak: stats.currentStreak || prev.currentStreak,
+            longestStreak: stats.longestStreak || prev.longestStreak,
+            correctSubmissions: stats.problemsSolved || prev.correctSubmissions,
+            courseProgress: Math.round(stats.courseProgressPercentage || stats.courseProgress || prev.courseProgress),
+            assignmentProgress: Math.round(stats.overallPercentage || prev.assignmentProgress),
+            testProgress: Math.round(stats.testAveragePercentage || prev.testProgress),
+            resumeTitle: sData.resumeLearning?.topicTitle || prev.resumeTitle,
+            resumeProgress: Math.round(sData.resumeLearning?.watchedPercentage || prev.resumeProgress),
+          }));
+          if (Array.isArray(sData.activityHeatmap)) {
+            sData.activityHeatmap.forEach((item: { date: string; count: number }) => {
+              if (item && item.date) map[item.date] = item.count;
+            });
+          }
         }
-      }
-
-      setHeatmapData(map);
-      setLoading(false);
-    }).catch(() => {
-      setLoading(false);
-    });
+        setHeatmapData(map);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
   }, []);
-
-  // Helper to render Segmented progress dash bars
-  const renderDashBar = (percentage: number) => {
-    const totalSegments = 16;
-    const filledSegments = Math.round((percentage / 100) * totalSegments);
-
-    return (
-      <div className="flex items-center gap-0.5 sm:gap-1 flex-1 sm:flex-initial">
-        {Array.from({ length: totalSegments }).map((_, idx) => (
-          <div
-            key={idx}
-            className={`w-1 sm:w-1.5 h-3 sm:h-3.5 rounded-[2px] ${
-              idx < filledSegments
-                ? 'bg-blue-500'
-                : 'bg-[#1e222d]'
-            }`}
-          />
-        ))}
-      </div>
-    );
-  };
 
   if (loading && !studentStats) {
     return <LoadingSpinner fullPage message="Loading your student learning dashboard..." />;
   }
 
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+
   const readinessScore = Math.min(
     100,
     Math.max(
-      12,
+      14,
       Math.round(
         studentStats.courseProgress * 0.25 +
           studentStats.assignmentProgress * 0.35 +
@@ -171,447 +145,365 @@ export const DashboardPage: React.FC = () => {
     )
   );
 
+  const leaderMaxPoints = Math.max(1, topStudents[0]?.points || 1);
+  const skillsList = (studentStats.skills || 'Core Java')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
   return (
-    <div className="space-y-5 sm:space-y-6 max-w-[1440px] mx-auto pb-12">
-      {/* 1. ARCHITECTURAL SAAS WORKSPACE HERO */}
-      <div className="relative rounded-2xl border border-[#222838] bg-gradient-to-br from-[#131a2c] via-[#10131c] to-[#0c0e14] p-5 sm:p-7 overflow-hidden">
-        {/* Subtle engineered dot matrix & directional top hairline */}
-        <div className="absolute inset-0 bg-[radial-gradient(#273047_1px,transparent_1px)] [background-size:20px_20px] opacity-35 pointer-events-none" />
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-500/45 to-transparent pointer-events-none" />
+    <div className="space-y-5 max-w-[1440px] mx-auto pb-12">
+      {/* 1. DISTINCT ENGINEERING COMMAND HEADER */}
+      <section className="relative rounded-2xl border border-[#222838] bg-[#111318] overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(#242b3d_1px,transparent_1px)] [background-size:22px_22px] opacity-30 pointer-events-none" />
+        <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 opacity-80 pointer-events-none" />
 
-        <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-          {/* Left: Brand Identity, Personalized Greeting & Primary Actions */}
-          <div className="space-y-4 min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#161c2d] border border-[#263047]">
-                <div className="w-5 h-5 rounded-md bg-blue-600 flex items-center justify-center text-white">
-                  <GraduationCap className="w-3.5 h-3.5" />
-                </div>
-                <span className="text-xs font-semibold text-slate-200 tracking-tight">
-                  Skill<span className="text-blue-400">X</span> Academy
-                </span>
-              </div>
-
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#141824] border border-[#22283a] text-[11px] font-medium text-slate-300">
+        <div className="relative z-10 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="space-y-2.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#161b29] border border-[#262f45] text-[11px] font-medium text-slate-200">
+                <GraduationCap className="w-3.5 h-3.5 text-blue-400" />
+                <span>SkillX Engineering Workspace</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-medium text-emerald-400">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                Batch 2026 · Engineering Track
+                Batch 2026 Active
               </span>
             </div>
 
             <div>
-              <h1 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight">
-                Welcome back, {user?.fullName || 'Student'}
+              <h1 className="text-xl sm:text-2xl lg:text-[28px] font-semibold text-white tracking-tight truncate">
+                {greeting}, {user?.fullName || 'Student'}
               </h1>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1.5 max-w-2xl leading-relaxed">
-                Track daily coding streaks, complete interactive lessons and timed assessments, and build an ATS-ready engineering resume for upcoming placement drives.
+              <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-2xl">
+                Monitor curriculum velocity, daily coding consistency, classroom attendance, and ATS placement readiness from one workspace.
               </p>
             </div>
-
-            {/* Action Toolbar */}
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
-              <Link
-                to="/courses"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-medium transition-colors"
-              >
-                <BookOpen className="w-4 h-4" />
-                <span>Continue Learning</span>
-              </Link>
-              <Link
-                to="/assignments"
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#161b26] hover:bg-[#1d2433] border border-[#262e42] text-slate-200 text-xs sm:text-sm font-medium transition-colors"
-              >
-                <Code2 className="w-4 h-4 text-blue-400" />
-                <span>Practice Coding</span>
-              </Link>
-              <Link
-                to="/resume"
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#161b26] hover:bg-[#1d2433] border border-[#262e42] text-slate-200 text-xs sm:text-sm font-medium transition-colors"
-              >
-                <ScrollText className="w-4 h-4 text-emerald-400" />
-                <span>ATS Resume Builder</span>
-              </Link>
-              <button
-                onClick={() => setShowQrModal(true)}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#161b26] hover:bg-[#1d2433] border border-[#262e42] text-slate-300 hover:text-white text-xs sm:text-sm font-medium transition-colors"
-              >
-                <QrCode className="w-4 h-4 text-slate-400" />
-                <span>Show Attendance QR</span>
-              </button>
-            </div>
           </div>
 
-          {/* Right: Structured Readiness & Activity Card */}
-          <div className="xl:w-[370px] shrink-0 rounded-xl bg-[#0c0f16]/90 border border-[#202636] p-4 sm:p-5 space-y-4">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400 block">
-                  Placement Readiness
-                </span>
-                <div className="flex items-baseline gap-2 mt-1">
-                  <span className="text-2xl font-semibold text-white tabular-nums">
-                    {readinessScore}%
-                  </span>
-                  <span className="text-xs text-emerald-400 font-medium">
-                    On Track
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Based on courses, coding &amp; tests
-                </p>
-              </div>
+          {/* Responsive Action Bar (2x2 on phones, single row on desktop) */}
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
+            <Link
+              to="/courses"
+              className="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
+            >
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Courses</span>
+            </Link>
+            <Link
+              to="/assignments"
+              className="px-3.5 py-2.5 rounded-xl bg-[#161922] hover:bg-[#1d2230] border border-[#242a3a] text-slate-200 text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
+            >
+              <Code2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+              <span className="truncate">Coding Lab</span>
+            </Link>
+            <Link
+              to="/resume"
+              className="px-3.5 py-2.5 rounded-xl bg-[#161922] hover:bg-[#1d2230] border border-[#242a3a] text-slate-200 text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
+            >
+              <ScrollText className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span className="truncate">ATS Resume</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => setShowQrModal(true)}
+              className="px-3.5 py-2.5 rounded-xl bg-[#161922] hover:bg-[#1d2230] border border-[#242a3a] text-slate-200 text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
+            >
+              <QrCode className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+              <span className="truncate">QR Pass</span>
+            </button>
+          </div>
+        </div>
+      </section>
 
-              {/* Clean Circular Readiness Ring */}
-              <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
-                <svg className="w-full h-full -rotate-90" viewBox="0 0 44 44">
-                  <circle cx="22" cy="22" r="18" fill="none" stroke="#1b2130" strokeWidth="4" />
-                  <circle
-                    cx="22"
-                    cy="22"
-                    r="18"
-                    fill="none"
-                    stroke="#3b82f6"
-                    strokeWidth="4"
-                    strokeDasharray="113.1"
-                    strokeDashoffset={113.1 - (113.1 * readinessScore) / 100}
-                    strokeLinecap="round"
-                  />
-                </svg>
-                <Award className="w-4 h-4 text-blue-400 absolute" />
-              </div>
+      {/* 2. 4-CARD TELEMETRY KPI STRIP (2x2 on mobile, 4-across on desktop) */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="bg-[#111318] border border-[#1e222d] rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-medium text-slate-400 truncate">Readiness Index</span>
+            <Target className="w-4 h-4 text-blue-400 shrink-0" />
+          </div>
+          <div>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-xl sm:text-2xl font-semibold text-white tabular-nums">{readinessScore}%</span>
+              <span className="text-[11px] font-medium text-emerald-400">On Track</span>
             </div>
-
-            <div className="grid grid-cols-3 gap-2.5 pt-3.5 border-t border-[#1c2130]">
-              <div className="rounded-lg bg-[#121621] border border-[#1d2333] p-2.5">
-                <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                  <Flame className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                  <span>Streak</span>
-                </div>
-                <div className="text-sm font-semibold text-slate-100 tabular-nums mt-1">
-                  {studentStats.currentStreak} {studentStats.currentStreak === 1 ? 'Day' : 'Days'}
-                </div>
-              </div>
-
-              <div className="rounded-lg bg-[#121621] border border-[#1d2333] p-2.5">
-                <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span>Solved</span>
-                </div>
-                <div className="text-sm font-semibold text-slate-100 tabular-nums mt-1">
-                  {studentStats.correctSubmissions}
-                </div>
-              </div>
-
-              <Link
-                to="/attendance"
-                className="rounded-lg bg-[#121621] hover:bg-[#171c2b] border border-[#1d2333] p-2.5 transition-colors block"
-              >
-                <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                  <Clock className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                  <span>Check-in</span>
-                </div>
-                <div className="text-xs font-medium text-blue-400 mt-1.5 flex items-center gap-0.5">
-                  <span>Calendar</span>
-                  <ChevronRight className="w-3 h-3" />
-                </div>
-              </Link>
+            <div className="w-full h-1.5 rounded-full bg-[#1a1f2b] mt-2 overflow-hidden">
+              <div className="h-full bg-blue-500 rounded-full" style={{ width: `${readinessScore}%` }} />
             </div>
           </div>
         </div>
-      </div>
 
-      {/* 2. MAIN 2-COLUMN DASHBOARD GRID */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* LEFT COLUMN: My Learning, Practice Streak & Drives (7 Cols) */}
-        <div className="lg:col-span-7 space-y-6">
-          {/* Card 1: My Learning */}
-          <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-5 sm:p-6">
-            <div className="flex items-center justify-between mb-5">
-              <h3 className="font-extrabold text-sm text-white">
-                My Learning
-              </h3>
-              <span className="text-[11px] text-slate-400 font-medium">
-                Pick up where you left off
+        <div className="bg-[#111318] border border-[#1e222d] rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-medium text-slate-400 truncate">Active Streak</span>
+            <Flame className="w-4 h-4 text-amber-400 shrink-0" />
+          </div>
+          <div>
+            <div className="text-xl sm:text-2xl font-semibold text-white tabular-nums">
+              {studentStats.currentStreak} {studentStats.currentStreak === 1 ? 'Day' : 'Days'}
+            </div>
+            <div className="text-[11px] text-slate-500 mt-1 tabular-nums">
+              Peak: {studentStats.longestStreak} days · {studentStats.practiceDays} active
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-[#111318] border border-[#1e222d] rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-medium text-slate-400 truncate">Problems Solved</span>
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          </div>
+          <div>
+            <div className="text-xl sm:text-2xl font-semibold text-white tabular-nums">
+              {studentStats.correctSubmissions}
+            </div>
+            <div className="text-[11px] text-slate-500 mt-1">Verified OpenJDK &amp; Python runs</div>
+          </div>
+        </div>
+
+        <Link
+          to="/jobs"
+          className="bg-[#111318] hover:bg-[#14171f] border border-[#1e222d] hover:border-[#2a3040] rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 transition-colors group"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-medium text-slate-400 truncate">Placement Drives</span>
+            <Briefcase className="w-4 h-4 text-slate-400 group-hover:text-blue-400 transition-colors shrink-0" />
+          </div>
+          <div>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-xl sm:text-2xl font-semibold text-white tabular-nums">
+                {studentStats.eligibleDrives}
+              </span>
+              <span className="text-[11px] text-blue-400 font-medium flex items-center gap-0.5">
+                View <ChevronRight className="w-3 h-3" />
+              </span>
+            </div>
+            <div className="text-[11px] text-slate-500 mt-1 tabular-nums">
+              {studentStats.appliedDrives} applied ({studentStats.appliedPercent}%)
+            </div>
+          </div>
+        </Link>
+      </section>
+
+      {/* 3. ASYMMETRIC BENTO WORKSPACE (8 Cols Primary + 4 Cols Career & Leaderboard Rail) */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        {/* LEFT PRIMARY WORKSPACE (8 Cols) */}
+        <div className="xl:col-span-8 space-y-5 min-w-0">
+          {/* Track Velocity & Active Resume Strip */}
+          <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-4 sm:p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div>
+                <h2 className="text-sm sm:text-base font-semibold text-white">
+                  Curriculum &amp; Practice Velocity
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Progress across video modules, coding tracks, and timed assessments
+                </p>
+              </div>
+              <Link
+                to="/assignments"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#161922] hover:bg-[#1c212e] border border-[#232836] text-xs font-medium text-slate-200 self-start sm:self-auto shrink-0 transition-colors"
+              >
+                <Play className="w-3 h-3 text-blue-400 fill-blue-400" />
+                <span className="truncate max-w-[170px] sm:max-w-none">
+                  Continue: {studentStats.resumeTitle} ({studentStats.resumeProgress}%)
+                </span>
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Link
+                to="/courses"
+                className="p-3.5 rounded-xl bg-[#161922] hover:bg-[#1a1e29] border border-[#232836] transition-colors space-y-2.5 block"
+              >
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-slate-300 flex items-center gap-1.5">
+                    <BookOpen className="w-3.5 h-3.5 text-blue-400" />
+                    Courses
+                  </span>
+                  <span className="font-semibold text-white tabular-nums">{studentStats.courseProgress}%</span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-[#222736] overflow-hidden">
+                  <div className="h-full bg-blue-500 rounded-full" style={{ width: `${Math.max(3, studentStats.courseProgress)}%` }} />
+                </div>
+              </Link>
+
+              <Link
+                to="/assignments"
+                className="p-3.5 rounded-xl bg-[#161922] hover:bg-[#1a1e29] border border-[#232836] transition-colors space-y-2.5 block"
+              >
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-slate-300 flex items-center gap-1.5">
+                    <Code2 className="w-3.5 h-3.5 text-emerald-400" />
+                    Assignments
+                  </span>
+                  <span className="font-semibold text-white tabular-nums">{studentStats.assignmentProgress}%</span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-[#222736] overflow-hidden">
+                  <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${Math.max(3, studentStats.assignmentProgress)}%` }} />
+                </div>
+              </Link>
+
+              <Link
+                to="/tests"
+                className="p-3.5 rounded-xl bg-[#161922] hover:bg-[#1a1e29] border border-[#232836] transition-colors space-y-2.5 block"
+              >
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-slate-300 flex items-center gap-1.5">
+                    <FileCheck2 className="w-3.5 h-3.5 text-indigo-400" />
+                    Mock Tests
+                  </span>
+                  <span className="font-semibold text-white tabular-nums">{studentStats.testProgress}%</span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-[#222736] overflow-hidden">
+                  <div className="h-full bg-indigo-400 rounded-full" style={{ width: `${Math.max(3, studentStats.testProgress)}%` }} />
+                </div>
+              </Link>
+            </div>
+          </div>
+
+          {/* Wide Attendance Matrix (cleanly proportioned inside 8 cols) */}
+          <DashboardAttendanceMatrix onOpenQrModal={() => setShowQrModal(true)} />
+
+          {/* Practice Streak Heatmap */}
+          <PracticeStreak
+            initialCurrentStreak={studentStats.currentStreak || 8}
+            initialLongestStreak={studentStats.longestStreak || 8}
+            initialTotalSubmissions={studentStats.correctSubmissions || 495}
+          />
+        </div>
+
+        {/* RIGHT FOCUS RAIL (4 Cols): Career Toolkit + Ranked Leaderboard */}
+        <div className="xl:col-span-4 space-y-5 min-w-0">
+          {/* Career & ATS Resume Card */}
+          <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-4 sm:p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm sm:text-base font-semibold text-white">Career &amp; Skills</h3>
+                <p className="text-xs text-slate-400">Placement portfolio &amp; ATS readiness</p>
+              </div>
+              <Award className="w-4 h-4 text-blue-400 shrink-0" />
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {skillsList.map((sk) => (
+                <span
+                  key={sk}
+                  className="px-2.5 py-1 rounded-lg bg-[#161922] border border-[#232836] text-xs font-medium text-slate-200"
+                >
+                  {sk}
+                </span>
+              ))}
+              <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-xs font-medium text-emerald-400">
+                Verified
               </span>
             </div>
 
-            {/* Segmented Dash Progress Bars */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pb-6 border-b border-[#1b202a]">
-              <div>
-                <span className="text-xs text-slate-400 block mb-2 font-medium">Courses</span>
-                <div className="flex items-center gap-3">
-                  {renderDashBar(studentStats.courseProgress)}
-                  <span className="text-xs font-bold text-slate-200">{studentStats.courseProgress}%</span>
-                </div>
-              </div>
-
-              <div>
-                <span className="text-xs text-slate-400 block mb-2 font-medium">Assignments</span>
-                <div className="flex items-center gap-3">
-                  {renderDashBar(studentStats.assignmentProgress)}
-                  <span className="text-xs font-bold text-slate-200">{studentStats.assignmentProgress}%</span>
-                </div>
-              </div>
-
-              <div>
-                <span className="text-xs text-slate-400 block mb-2 font-medium">Tests</span>
-                <div className="flex items-center gap-3">
-                  {renderDashBar(studentStats.testProgress)}
-                  <span className="text-xs font-bold text-slate-200">{studentStats.testProgress}%</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Resume In-Progress Box */}
-            <div className="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#151922] border border-[#1f2533] p-4 rounded-xl">
-              <div className="space-y-1 min-w-0">
-                <span className="text-[10px] font-semibold uppercase text-blue-400 tracking-wider flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
-                  ASSIGNMENT
-                </span>
-                <h4 className="text-sm font-bold text-white truncate">
-                  {studentStats.resumeTitle}
-                </h4>
-              </div>
-
-              <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
-                {/* Circular Progress Meter */}
-                <div className="relative w-11 h-11 flex items-center justify-center">
-                  <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
-                    <circle
-                      cx="18"
-                      cy="18"
-                      r="15"
-                      fill="none"
-                      stroke="#1e2330"
-                      strokeWidth="3"
-                    />
-                    <circle
-                      cx="18"
-                      cy="18"
-                      r="15"
-                      fill="none"
-                      stroke="#3b82f6"
-                      strokeWidth="3"
-                      strokeDasharray="94.2"
-                      strokeDashoffset={94.2 - (94.2 * studentStats.resumeProgress) / 100}
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <span className="absolute text-[10px] font-black text-white">
-                    {studentStats.resumeProgress}%
-                  </span>
-                </div>
-
-                <Link
-                  to="/assignments"
-                  className="text-xs font-medium text-blue-400 hover:text-blue-300 transition-colors flex items-center gap-1"
-                >
-                  <span>Resume</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            </div>
-          </div>
-
-          {/* Card 2: Practice Streak Heatmap (Matching Image 1) */}
-          <PracticeStreak
-            initialCurrentStreak={8}
-            initialLongestStreak={8}
-            initialTotalSubmissions={495}
-          />
-
-        </div>
-
-        {/* RIGHT COLUMN: Leaderboard with 3D Podium & Rankings (5 Cols) */}
-        <div className="lg:col-span-5 space-y-6">
-          <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-5 sm:p-6">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="font-extrabold text-base text-white">
-                  Leaderboard
-                </h3>
-                <span className="text-xs text-slate-400">
-                  Overall top performers
+            <div className="p-3 rounded-xl bg-[#161922] border border-[#232836] space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-slate-400">Drive Applications</span>
+                <span className="font-semibold text-white tabular-nums">
+                  {studentStats.appliedDrives} / {studentStats.eligibleDrives}
                 </span>
               </div>
-              <button
-                className="p-1.5 text-slate-400 hover:text-white transition-colors"
-                title="Share Leaderboard"
-              >
-                <Share2 className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* 3D Podium for Top 3 */}
-            <div className="pt-8 pb-4 flex items-end justify-center gap-3">
-              {/* 2nd Place (Silver, Left) */}
-              <div className="flex flex-col items-center flex-1 max-w-[110px]">
-                {/* Silver Wreath Avatar */}
-                <div className="relative mb-2 flex flex-col items-center">
-                  <div className="w-12 h-12 rounded-full bg-[#1e2430] border-2 border-slate-400 flex items-center justify-center text-slate-200 font-black text-sm shadow-md">
-                    {topStudents[1].initial}
-                  </div>
-                  <span className="text-[10px] font-bold text-slate-200 mt-1.5 text-center truncate max-w-[90px]">
-                    {topStudents[1].name}
-                  </span>
-                  <span className="text-[10px] font-black text-slate-400">
-                    {topStudents[1].points} pts
-                  </span>
-                </div>
-
-                {/* Podium Block 2 */}
-                <div className="w-full h-24 rounded-t-xl bg-[#161922] border-t-2 border-slate-400/70 border-x border-[#232836] flex items-center justify-center">
-                  <span className="text-2xl font-black text-slate-300">2</span>
-                </div>
-              </div>
-
-              {/* 1st Place (Gold, Center, Highest) */}
-              <div className="flex flex-col items-center flex-1 max-w-[120px] -mt-6">
-                {/* Gold Crown + Gold Wreath Avatar */}
-                <div className="relative mb-2 flex flex-col items-center">
-                  <div className="w-6 h-6 rounded-full bg-amber-500/10 border border-amber-500/25 flex items-center justify-center text-amber-400 mb-0.5">
-                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>
-                  </div>
-                  <div className="w-14 h-14 rounded-full bg-[#2a2415] border-2 border-amber-400 flex items-center justify-center text-amber-300 font-black text-base shadow-lg shadow-amber-500/20">
-                    {topStudents[0].initial}
-                  </div>
-                  <span className="text-xs font-black text-white mt-1.5 text-center truncate max-w-[100px]">
-                    {topStudents[0].name}
-                  </span>
-                  <span className="text-[10px] font-black text-amber-400">
-                    {topStudents[0].points} pts
-                  </span>
-                </div>
-
-                {/* Podium Block 1 */}
-                <div className="w-full h-32 rounded-t-xl bg-[#161922] border-t-2 border-amber-400/80 border-x border-[#232836] flex items-center justify-center">
-                  <span className="text-3xl font-black text-amber-400">1</span>
-                </div>
-              </div>
-
-              {/* 3rd Place (Bronze, Right) */}
-              <div className="flex flex-col items-center flex-1 max-w-[110px]">
-                {/* Bronze Wreath Avatar */}
-                <div className="relative mb-2 flex flex-col items-center">
-                  <div className="w-12 h-12 rounded-full bg-[#261d18] border-2 border-amber-700 flex items-center justify-center text-amber-600 font-black text-sm shadow-md">
-                    {topStudents[2].initial}
-                  </div>
-                  <span className="text-[10px] font-bold text-slate-200 mt-1.5 text-center truncate max-w-[90px]">
-                    {topStudents[2].name}
-                  </span>
-                  <span className="text-[10px] font-black text-slate-400">
-                    {topStudents[2].points} pts
-                  </span>
-                </div>
-
-                {/* Podium Block 3 */}
-                <div className="w-full h-20 rounded-t-xl bg-[#161922] border-t-2 border-amber-600/60 border-x border-[#232836] flex items-center justify-center">
-                  <span className="text-2xl font-black text-amber-700">3</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Ranks 4 to 10 List */}
-            <div className="divide-y divide-[#1b202a] text-xs pt-2">
-              {topStudents.slice(3).map((item) => (
+              <div className="w-full h-1.5 rounded-full bg-[#222736] overflow-hidden">
                 <div
-                  key={item.rank}
-                  className="py-2.5 px-2 flex items-center justify-between hover:bg-[#151922] rounded-lg transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="w-4 font-bold text-slate-400 text-center text-xs">
-                      {item.rank}
-                    </span>
-                    <div className="w-6 h-6 rounded-full bg-[#1e2430] text-slate-200 text-[10px] font-bold flex items-center justify-center">
-                      {item.initial}
+                  className="h-full bg-blue-500 rounded-full"
+                  style={{ width: `${Math.max(4, studentStats.appliedPercent)}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-2">
+              <Link
+                to="/resume"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium flex items-center justify-between transition-colors"
+              >
+                <span className="flex items-center gap-2">
+                  <ScrollText className="w-4 h-4" />
+                  Open ATS Resume Builder
+                </span>
+                <ArrowUpRight className="w-4 h-4" />
+              </Link>
+              <Link
+                to="/jobs"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#161922] hover:bg-[#1c212e] border border-[#232836] text-slate-200 text-xs font-medium flex items-center justify-between transition-colors"
+              >
+                <span className="flex items-center gap-2">
+                  <Briefcase className="w-4 h-4 text-slate-400" />
+                  Browse {studentStats.eligibleDrives} Placement Drives
+                </span>
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Cohort Leaderboard (Crisp Ranked Engineering Table - Zero 3D Podium) */}
+          <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-4 sm:p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
+                  <Trophy className="w-4 h-4 text-amber-400" />
+                  Cohort Leaderboard
+                </h3>
+                <p className="text-xs text-slate-400">Live rankings by verified submissions</p>
+              </div>
+              <span className="px-2 py-0.5 rounded-md bg-[#161922] border border-[#232836] text-[11px] font-medium text-slate-400">
+                Top 10
+              </span>
+            </div>
+
+            <div className="space-y-1.5">
+              {topStudents.map((item) => {
+                const isTop3 = item.rank <= 3;
+                const barWidth = Math.max(15, Math.round((item.points / leaderMaxPoints) * 100));
+                const badgeClass =
+                  item.rank === 1
+                    ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                    : item.rank === 2
+                    ? 'bg-slate-400/15 text-slate-200 border-slate-400/30'
+                    : item.rank === 3
+                    ? 'bg-orange-500/15 text-orange-300 border-orange-500/30'
+                    : 'bg-[#161922] text-slate-400 border-[#232836]';
+
+                return (
+                  <div
+                    key={item.rank}
+                    className={`p-2.5 rounded-xl flex items-center justify-between gap-3 transition-colors ${
+                      isTop3
+                        ? 'bg-[#161922] border border-[#232836]'
+                        : 'hover:bg-[#161922]/60 border border-transparent'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                      <span
+                        className={`w-6 h-6 rounded-md border text-[11px] font-semibold flex items-center justify-center tabular-nums shrink-0 ${badgeClass}`}
+                      >
+                        {item.rank}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-medium text-slate-100 truncate">
+                          {item.name}
+                        </div>
+                        <div className="w-full h-1 rounded-full bg-[#222736] mt-1 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${
+                              item.rank === 1 ? 'bg-amber-400' : isTop3 ? 'bg-blue-500' : 'bg-slate-500/70'
+                            }`}
+                            style={{ width: `${barWidth}%` }}
+                          />
+                        </div>
+                      </div>
                     </div>
-                    <span className="font-semibold text-slate-200">
-                      {item.name}
+
+                    <span className="text-xs font-semibold text-slate-200 tabular-nums shrink-0">
+                      {item.points.toLocaleString()} <span className="text-[10px] font-normal text-slate-500">pts</span>
                     </span>
                   </div>
-
-                  <span className="font-mono font-bold text-slate-300">
-                    {item.points} <span className="text-[10px] text-slate-400 font-normal">pts</span>
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 3. FULL-WIDTH ATTENDANCE MATRIX (Spanning Edge-to-Edge across entire width) */}
-      <div className="w-full">
-        <DashboardAttendanceMatrix onOpenQrModal={() => setShowQrModal(true)} />
-      </div>
-
-      {/* 4. CAREER & SKILLS ROW (Balanced 2-Column Split) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Placement Drives Card */}
-        <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h4 className="font-extrabold text-sm text-white">Placement Drives</h4>
-            <Briefcase className="w-4 h-4 text-blue-400" />
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#181c26] border border-[#222837] flex items-center justify-center text-slate-300 text-lg">
-                <Briefcase className="w-4 h-4 text-slate-400" />
-              </div>
-              <div>
-                <span className="text-xl font-black text-white block leading-tight">
-                  {studentStats.eligibleDrives}
-                </span>
-                <span className="text-xs text-slate-400">Eligible drives</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
-                <CheckCircle2 className="w-5 h-5" />
-              </div>
-              <div>
-                <span className="text-xl font-black text-white block leading-tight">
-                  {studentStats.appliedDrives}
-                </span>
-                <span className="text-xs text-slate-400">Applied</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="pt-1">
-            <div className="w-full bg-[#181c26] h-2 rounded-full overflow-hidden">
-              <div className="bg-blue-500 h-full rounded-full w-[5%]" />
-            </div>
-            <span className="text-xs text-slate-400 font-medium block mt-1.5">
-              {studentStats.appliedPercent}% applied of eligible drives
-            </span>
-          </div>
-        </div>
-
-        {/* Skills Acquired Card */}
-        <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h4 className="font-extrabold text-sm text-white">Skills Acquired</h4>
-            <span className="text-xs text-slate-400 font-semibold">1 skill verified</span>
-          </div>
-
-          <div className="flex items-center justify-between pt-1">
-            <div>
-              <h5 className="text-base font-bold text-white mb-1.5">
-                {studentStats.skills}
-              </h5>
-              <div className="flex items-center gap-1.5 text-amber-400">
-                {[1, 2, 3, 4, 5].map((s) => (
-                  <Star key={s} className="w-4 h-4 fill-amber-400 text-amber-400" />
-                ))}
-              </div>
-            </div>
-
-            <span className="px-3 py-1 rounded-lg bg-[#161922] text-blue-400 text-xs font-semibold tracking-wider uppercase border border-[#232836]">
-              BEGINNER
-            </span>
           </div>
         </div>
       </div>

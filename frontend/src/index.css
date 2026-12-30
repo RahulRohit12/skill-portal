@@ -9,6 +9,8 @@
 
   body {
     @apply bg-[#090b0e] text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200;
+    overflow-x: clip;
+    max-width: 100%;
   }
 }
 
