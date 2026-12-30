@@ -517,6 +517,152 @@ function parseDelimitedRows(text: string): QuestionCreateRequest[] {
   return items;
 }
 
+function cleanMarkdownText(raw: string): string {
+  return raw
+    .replace(/\\\\\(|\\\\\)|\\\(|\\\)|\\\[|\\\]/g, '')
+    .replace(/\\leq/g, '<=')
+    .replace(/\\geq/g, '>=')
+    .replace(/\\times/g, 'x')
+    .replace(/\\text\{([^}]*)\}/g, '$1')
+    .replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '($1)/($2)')
+    .replace(/\*\*/g, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .trim();
+}
+
+function cleanTableCell(cell: string): string {
+  return cell
+    .replace(/<br\s*\/?>/gi, '\n')
+    .split('\n')
+    .map((line) => line.trim().replace(/^`+|`+$/g, '').trim())
+    .filter((line) => line.length > 0)
+    .join('\n');
+}
+
+function parseMarkdownCodingProblemSet(rawInput: string): QuestionCreateRequest[] {
+  // Trim trailing guide/preparation sections if present
+  const stopIdx = rawInput.search(/^#\s*\*{0,2}How to prepare\b/im);
+  const body = (stopIdx > 0 ? rawInput.slice(0, stopIdx) : rawInput).replace(/\r\n/g, '\n');
+
+  // Match either Markdown headings (`## **1. Title**`, `## 1. Title`) OR plain-text numbered titles followed soon by `Problem statement:`
+  const headingRegex = /^(?:#{1,4}\s*)?\*{0,2}(?:Question|Problem|Q)?\s*(\d+)[.):]\s*(.+?)\*{0,2}\s*$/gm;
+  const allMatches = Array.from(body.matchAll(headingRegex));
+  // Filter out 1-line intro bullets like `1. **Problem statement** – ...`
+  const matches = allMatches.filter((m) => {
+    const titlePart = cleanMarkdownText(m[2]).toLowerCase();
+    return !titlePart.startsWith('problem statement') && !titlePart.startsWith('input format') && !titlePart.startsWith('output format') && !titlePart.startsWith('constraints') && !titlePart.includes('sample test cases');
+  });
+  if (matches.length === 0) return [];
+
+  const levelRegex = /^#{1,3}\s+\*{0,2}Level\s+(\d+)\b/gim;
+  const levels = Array.from(body.matchAll(levelRegex)).map((m) => ({
+    index: m.index ?? 0,
+    level: Number(m[1]) || 1,
+  }));
+
+  const getLevelAt = (pos: number): number => {
+    let cur = 1;
+    for (const l of levels) {
+      if (l.index <= pos) cur = l.level;
+    }
+    return cur;
+  };
+
+  const results: QuestionCreateRequest[] = [];
+
+  for (let i = 0; i < matches.length; i++) {
+    const m = matches[i];
+    const startPos = (m.index ?? 0) + m[0].length;
+    const endPos = i + 1 < matches.length ? (matches[i + 1].index ?? body.length) : body.length;
+    let chunk = body.slice(startPos, endPos);
+    const nextLevelInChunk = chunk.search(/^#{1,3}\s+\*{0,2}Level\s+\d+/im);
+    if (nextLevelInChunk >= 0) {
+      chunk = chunk.slice(0, nextLevelInChunk);
+    }
+
+    const rawTitle = cleanMarkdownText(m[2]).replace(/^[-–:\s]+/, '').trim();
+    if (!rawTitle) continue;
+
+    // Require at least Problem statement OR Sample test cases OR Constraints so random list lines aren't captured
+    if (!/(Problem\s*statement|Sample\s*test\s*cases|Constraints|Input\s*format)/i.test(chunk)) {
+      continue;
+    }
+
+    const level = getLevelAt(m.index ?? 0);
+    const difficulty: 'EASY' | 'MEDIUM' | 'HARD' =
+      level <= 1 ? 'EASY' : level <= 3 ? 'MEDIUM' : 'HARD';
+    const marks = level <= 1 ? 10 : level <= 3 ? 15 : 20;
+
+    const extractSection = (labelPattern: string): string => {
+      const re = new RegExp(
+        `\\*{0,2}(?:${labelPattern})\\s*:\\*{0,2}\\s*([\\s\\S]*?)(?=\\n\\*{0,2}(?:Problem\\s*statement|Input\\s*format|Output\\s*format|Constraints|Sample\\s*test\\s*cases|Note)\\s*:\\*{0,2}|\\n#{1,4}\\s|$)`,
+        'i'
+      );
+      const found = chunk.match(re);
+      return found ? cleanMarkdownText(found[1]) : '';
+    };
+
+    const statement = extractSection('Problem\\s*statement|Statement|Description') || rawTitle;
+    const inputFormat = extractSection('Input\\s*format') || 'Line 1: N (size), Line 2: N integers (see sample test cases).';
+    const outputFormat = extractSection('Output\\s*format') || 'Print the expected output as shown in sample test cases.';
+    const constraints = extractSection('Constraints|Limits') || '1 <= N <= 10^5';
+
+    // Parse Markdown table rows: | 1 | `5`<br>`10 20...` | `Largest = 40`... |
+    const testCases: TestCaseItem[] = [];
+    const lines = chunk.split('\n');
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line.startsWith('|')) continue;
+      const cells = line
+        .split('|')
+        .slice(1, -1)
+        .map((c) => c.trim());
+      if (cells.length < 2) continue;
+
+      const joinedLower = cells.join(' ').toLowerCase();
+      if (joinedLower.includes('input') && joinedLower.includes('output')) continue;
+      if (/^[-\s:|]+$/.test(cells.join(''))) continue;
+
+      const tcInput = cells.length >= 3 ? cleanTableCell(cells[1]) : cleanTableCell(cells[0]);
+      const tcOutput = cells.length >= 3 ? cleanTableCell(cells[2]) : cleanTableCell(cells[1]);
+      if (tcInput || tcOutput) {
+        testCases.push({
+          inputData: tcInput,
+          expectedOutput: tcOutput,
+          hidden: testCases.length >= 2,
+        });
+      }
+    }
+
+    if (testCases.length === 0) {
+      testCases.push({ inputData: '5\n1 2 3 4 5', expectedOutput: '5', hidden: false });
+    }
+
+    results.push({
+      title: rawTitle.slice(0, 240),
+      description: statement,
+      questionType: 'CODING',
+      difficulty,
+      marks,
+      negativeMarks: 0,
+      tags: `Programming,Level ${level}`,
+      active: true,
+      codingSpecs: {
+        problemStatement: statement,
+        inputFormat,
+        outputFormat,
+        constraints,
+        starterCodeJava: DEFAULT_JAVA_STARTER,
+        starterCodePython: DEFAULT_PYTHON_STARTER,
+        starterCodeJs: DEFAULT_JS_STARTER,
+        testCases,
+      },
+    });
+  }
+
+  return results;
+}
+
 export function parseBulkQuestions(rawInput: string): {
   questions: QuestionCreateRequest[];
   detectedFormat: string;
@@ -529,6 +675,11 @@ export function parseBulkQuestions(rawInput: string): {
     if (jsonParsed && jsonParsed.length > 0) {
       return { questions: jsonParsed, detectedFormat: 'JSON' };
     }
+  }
+
+  const mdCoding = parseMarkdownCodingProblemSet(text);
+  if (mdCoding.length > 0) {
+    return { questions: mdCoding, detectedFormat: 'Markdown Coding Problem Set' };
   }
 
   const codingBlocks = parseCodingBlockText(text);

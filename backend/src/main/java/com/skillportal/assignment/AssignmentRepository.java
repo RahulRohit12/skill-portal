@@ -544,8 +544,9 @@ public class AssignmentRepository {
             // 1. Insert into questions
             String qSql = "INSERT INTO questions (title, description, question_type, difficulty, marks, is_active, current_version) VALUES (?, ?, 'CODING', ?, ?, TRUE, 1)";
             KeyHolder qKeyHolder = new GeneratedKeyHolder();
-            final String qTitle = item.getTitle();
-            final String qDesc = (item.getDescription() != null && !item.getDescription().isBlank()) ? item.getDescription() : item.getTitle();
+            String rawQTitle = item.getTitle() != null ? item.getTitle().trim() : "Coding Question";
+            final String qTitle = rawQTitle.length() > 250 ? rawQTitle.substring(0, 250) : rawQTitle;
+            final String qDesc = (item.getDescription() != null && !item.getDescription().isBlank()) ? item.getDescription() : qTitle;
 
             jdbcTemplate.update(connection -> {
                 PreparedStatement ps = connection.prepareStatement(qSql, Statement.RETURN_GENERATED_KEYS);

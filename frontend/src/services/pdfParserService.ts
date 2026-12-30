@@ -2,6 +2,7 @@
 // Supports local smart NLP extraction and optional Gemini Flash API integration
 
 import * as pdfjsLib from 'pdfjs-dist';
+import { parseBulkQuestions } from '../utils/bulkQuestionParser';
 
 // Configure PDF.js worker via public CDN for browser bundle compatibility
 if (typeof window !== 'undefined') {
@@ -65,7 +66,32 @@ export function parseQuestionsLocally(rawText: string): ExtractedQuestion[] {
   const clean = rawText.replace(/\r\n/g, '\n').trim();
   if (!clean) return [];
 
-  // Split into chunks based on common question header delimiters
+  // First try structured Markdown Coding / Quiz / CSV bulk parser (handles 50-question Markdown tables too)
+  const bulk = parseBulkQuestions(clean);
+  const codingFromBulk = bulk.questions.filter((q) => q.questionType === 'CODING');
+  if (codingFromBulk.length > 0) {
+    return codingFromBulk.map((q) => ({
+      title: q.title,
+      difficulty: (q.difficulty as 'EASY' | 'MEDIUM' | 'HARD') || 'MEDIUM',
+      marks: q.marks || 10,
+      description: q.description || q.title,
+      inputFormat: q.codingSpecs?.inputFormat || 'Standard input',
+      outputFormat: q.codingSpecs?.outputFormat || 'Standard output',
+      constraints: q.codingSpecs?.constraints || '1 <= N <= 10^5',
+      starterCodeJava:
+        q.codingSpecs?.starterCodeJava ||
+        `import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n    }\n}`,
+      testCases: (q.codingSpecs?.testCases || []).map((tc, idx) => ({
+        id: idx + 1,
+        inputData: tc.inputData,
+        expectedOutput: tc.expectedOutput,
+        isHidden: tc.hidden,
+        explanation: `Test case ${idx + 1}`,
+      })),
+    }));
+  }
+
+  // Fallback split into chunks based on common question header delimiters
   // e.g. "Problem 1:", "Question 1:", "Q1.", "1. ", "Problem Title:", "### Question"
   const questionDelimiter = /(?:^|\n)(?=(?:Problem|Question|Q)\s*\d+[\.\:\-]|(?:\d+[\.\)]\s+[A-Z][a-zA-Z0-9\s]{3,}))/gi;
   let chunks = clean.split(questionDelimiter).map((c) => c.trim()).filter(Boolean);

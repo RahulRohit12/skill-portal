@@ -995,13 +995,18 @@ public class AdminRepository {
     }
 
     public Long createQuestion(AdminDto.QuestionCreateRequest req) {
+        String rawTitle = req.getTitle() != null ? req.getTitle().trim() : "Untitled Question";
+        final String safeTitle = rawTitle.length() > 250 ? rawTitle.substring(0, 250) : rawTitle;
+        final String safeTags = (req.getTags() != null && req.getTags().length() > 250)
+                ? req.getTags().substring(0, 250) : req.getTags();
+
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcTemplate.update(connection -> {
             PreparedStatement ps = connection.prepareStatement(
                     "INSERT INTO questions (title, description, explanation, question_type, difficulty, marks, negative_marks, topic_id, tags, is_active) " +
                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     Statement.RETURN_GENERATED_KEYS);
-            ps.setString(1, req.getTitle().trim());
+            ps.setString(1, safeTitle);
             ps.setString(2, req.getDescription());
             ps.setString(3, req.getExplanation());
             ps.setString(4, req.getQuestionType() != null ? req.getQuestionType() : "MCQ_SINGLE");
@@ -1009,7 +1014,7 @@ public class AdminRepository {
             ps.setInt(6, req.getMarks());
             ps.setInt(7, req.getNegativeMarks());
             if (req.getTopicId() != null) ps.setLong(8, req.getTopicId()); else ps.setNull(8, java.sql.Types.BIGINT);
-            ps.setString(9, req.getTags());
+            ps.setString(9, safeTags);
             ps.setBoolean(10, req.isActive());
             return ps;
         }, keyHolder);
