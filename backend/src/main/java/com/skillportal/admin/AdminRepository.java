@@ -351,6 +351,24 @@ public class AdminRepository {
         return count != null && count > 0;
     }
 
+    private Long resolveCourseIdForBatch(Long batchId) {
+        if (batchId == null) return null;
+        try {
+            return jdbcTemplate.queryForObject("SELECT course_id FROM batches WHERE id = ?", Long.class, batchId);
+        } catch (EmptyResultDataAccessException e) {
+            return null;
+        }
+    }
+
+    private void syncStudentPrimaryEnrollment(Long studentId, Long targetCourseId) {
+        if (studentId == null || targetCourseId == null) return;
+        jdbcTemplate.update("DELETE FROM enrollments WHERE student_id = ? AND course_id <> ?", studentId, targetCourseId);
+        jdbcTemplate.update(
+                "INSERT INTO enrollments (student_id, course_id, status) VALUES (?, ?, 'ACTIVE') " +
+                "ON DUPLICATE KEY UPDATE status = 'ACTIVE'",
+                studentId, targetCourseId);
+    }
+
     public Long createStudent(AdminDto.StudentCreateRequest req, String passwordHash) {
         // 1. Insert user
         KeyHolder userKeyHolder = new GeneratedKeyHolder();
@@ -388,11 +406,9 @@ public class AdminRepository {
 
         Long studentId = Objects.requireNonNull(studentKeyHolder.getKey()).longValue();
 
-        // 4. Enroll in course if courseId provided
-        if (req.getCourseId() != null) {
-            jdbcTemplate.update("INSERT INTO enrollments (student_id, course_id, status) VALUES (?, ?, 'ACTIVE')",
-                    studentId, req.getCourseId());
-        }
+        // 4. Sync enrollment to student's Domain (from explicit courseId or selected batch's domain)
+        Long resolvedCourseId = req.getCourseId() != null ? req.getCourseId() : resolveCourseIdForBatch(req.getBatchId());
+        syncStudentPrimaryEnrollment(studentId, resolvedCourseId);
 
         return userId;
     }
@@ -410,12 +426,12 @@ public class AdminRepository {
                 "UPDATE students SET student_id_number = COALESCE(?, student_id_number), phone = ?, college = ?, semester_or_year = ?, batch_id = COALESCE(?, batch_id), avatar_url = COALESCE(?, avatar_url) WHERE user_id = ?",
                 cleanCode, req.getPhone(), req.getCollege(), req.getSemesterOrYear(), req.getBatchId(), req.getAvatarUrl(), userId);
 
-        if (req.getCourseId() != null) {
-            Long studentId = jdbcTemplate.queryForObject("SELECT id FROM students WHERE user_id = ?", Long.class, userId);
-            if (studentId != null) {
-                jdbcTemplate.update("INSERT INTO enrollments (student_id, course_id, status) VALUES (?, ?, 'ACTIVE') " +
-                                    "ON DUPLICATE KEY UPDATE course_id = VALUES(course_id)", studentId, req.getCourseId());
-            }
+        if (req.getCourseId() != null || req.getBatchId() != null) {
+            try {
+                Long studentId = jdbcTemplate.queryForObject("SELECT id FROM students WHERE user_id = ?", Long.class, userId);
+                Long targetCourseId = req.getCourseId() != null ? req.getCourseId() : resolveCourseIdForBatch(req.getBatchId());
+                syncStudentPrimaryEnrollment(studentId, targetCourseId);
+            } catch (EmptyResultDataAccessException ignored) {}
         }
     }
 
@@ -429,6 +445,11 @@ public class AdminRepository {
 
     public void assignStudentBatch(Long userId, Long batchId) {
         jdbcTemplate.update("UPDATE students SET batch_id = ? WHERE user_id = ?", batchId, userId);
+        try {
+            Long studentId = jdbcTemplate.queryForObject("SELECT id FROM students WHERE user_id = ?", Long.class, userId);
+            Long targetCourseId = resolveCourseIdForBatch(batchId);
+            syncStudentPrimaryEnrollment(studentId, targetCourseId);
+        } catch (EmptyResultDataAccessException ignored) {}
     }
 
     public void deleteStudent(Long userId) {

@@ -20,6 +20,98 @@ public class CourseRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    public List<Long> findAllowedCourseIdsForStudent(Long userId) {
+        if (userId == null) {
+            return java.util.Collections.emptyList();
+        }
+        // 1. Primary source of truth: the Domain (course_id) linked to the student's current Batch
+        String batchDomainSql = "SELECT DISTINCT b.course_id " +
+                                "FROM students st " +
+                                "JOIN batches b ON st.batch_id = b.id " +
+                                "WHERE st.user_id = ? AND b.course_id IS NOT NULL";
+        List<Long> batchCourseIds = jdbcTemplate.queryForList(batchDomainSql, Long.class, userId);
+        if (!batchCourseIds.isEmpty()) {
+            return batchCourseIds;
+        }
+
+        // 2. Fallback: active enrollments if student's batch has no domain assigned yet
+        String enrollSql = "SELECT DISTINCT e.course_id " +
+                           "FROM students st " +
+                           "JOIN enrollments e ON st.id = e.student_id " +
+                           "WHERE st.user_id = ? AND e.status = 'ACTIVE'";
+        return jdbcTemplate.queryForList(enrollSql, Long.class, userId);
+    }
+
+    public boolean canStudentAccessCourse(Long userId, Long courseId) {
+        return findAllowedCourseIdsForStudent(userId).contains(courseId);
+    }
+
+    public boolean canStudentAccessSubject(Long userId, Long subjectId) {
+        List<Long> allowed = findAllowedCourseIdsForStudent(userId);
+        if (allowed.isEmpty()) return false;
+        try {
+            Long courseId = jdbcTemplate.queryForObject(
+                    "SELECT course_id FROM subjects WHERE id = ? AND is_deleted = FALSE",
+                    Long.class, subjectId);
+            return courseId != null && allowed.contains(courseId);
+        } catch (EmptyResultDataAccessException e) {
+            return false;
+        }
+    }
+
+    public boolean canStudentAccessTopic(Long userId, Long topicId) {
+        List<Long> allowed = findAllowedCourseIdsForStudent(userId);
+        if (allowed.isEmpty()) return false;
+        try {
+            Long courseId = jdbcTemplate.queryForObject(
+                    "SELECT s.course_id FROM topics t " +
+                    "JOIN modules m ON t.module_id = m.id " +
+                    "JOIN subjects s ON m.subject_id = s.id " +
+                    "WHERE t.id = ? AND t.is_deleted = FALSE",
+                    Long.class, topicId);
+            return courseId != null && allowed.contains(courseId);
+        } catch (EmptyResultDataAccessException e) {
+            return false;
+        }
+    }
+
+    public List<CourseDto.CourseSummary> findPublishedForUser(Long userId, boolean isAdminOrInstructor) {
+        if (!isAdminOrInstructor) {
+            List<Long> allowedCourseIds = findAllowedCourseIdsForStudent(userId);
+            if (allowedCourseIds.isEmpty()) {
+                return java.util.Collections.emptyList();
+            }
+            String placeholders = String.join(",", java.util.Collections.nCopies(allowedCourseIds.size(), "?"));
+            String sql = "SELECT c.id, c.title, c.slug, c.description, c.thumbnail_url, c.order_index, c.is_published, " +
+                         "(SELECT COUNT(*) FROM subjects s WHERE s.course_id = c.id AND s.is_deleted = FALSE) AS subject_count, " +
+                         "(SELECT COUNT(*) FROM topics t " +
+                         " JOIN modules m ON t.module_id = m.id " +
+                         " JOIN subjects s ON m.subject_id = s.id " +
+                         " WHERE s.course_id = c.id AND t.is_deleted = FALSE) AS topic_count " +
+                         "FROM courses c WHERE c.is_published = TRUE AND c.is_deleted = FALSE AND c.id IN (" + placeholders + ") " +
+                         "ORDER BY c.order_index ASC, c.id ASC";
+
+            List<CourseDto.CourseSummary> list = jdbcTemplate.query(sql, (rs, rowNum) -> {
+                CourseDto.CourseSummary dto = new CourseDto.CourseSummary();
+                dto.setId(rs.getLong("id"));
+                dto.setTitle(rs.getString("title"));
+                dto.setSlug(rs.getString("slug"));
+                dto.setDescription(rs.getString("description"));
+                dto.setThumbnailUrl(rs.getString("thumbnail_url"));
+                dto.setOrderIndex(rs.getInt("order_index"));
+                dto.setPublished(rs.getBoolean("is_published"));
+                dto.setSubjectCount(rs.getInt("subject_count"));
+                dto.setTopicCount(rs.getInt("topic_count"));
+                dto.setStudentProgressPercentage(0.0);
+                return dto;
+            }, allowedCourseIds.toArray());
+
+            populateStudentProgress(userId, list);
+            return list;
+        }
+        return findAllPublished(userId);
+    }
+
     public List<CourseDto.CourseSummary> findAllPublished(Long userId) {
         String sql = "SELECT c.id, c.title, c.slug, c.description, c.thumbnail_url, c.order_index, c.is_published, " +
                      "(SELECT COUNT(*) FROM subjects s WHERE s.course_id = c.id AND s.is_deleted = FALSE) AS subject_count, " +
@@ -45,6 +137,11 @@ public class CourseRepository {
             return dto;
         });
 
+        populateStudentProgress(userId, list);
+        return list;
+    }
+
+    private void populateStudentProgress(Long userId, List<CourseDto.CourseSummary> list) {
         if (userId != null && !list.isEmpty()) {
             String progressSql = "SELECT s.course_id, COUNT(DISTINCT pe.reference_id) AS completed_count " +
                                  "FROM progress_events pe " +
@@ -65,8 +162,6 @@ public class CourseRepository {
                 dto.setStudentProgressPercentage(Math.min(100.0, Math.round(pct * 10.0) / 10.0));
             }
         }
-
-        return list;
     }
 
     public Optional<CourseDto.CourseDetail> findCourseById(Long courseId) {

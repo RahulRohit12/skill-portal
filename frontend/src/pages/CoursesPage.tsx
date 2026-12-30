@@ -1,48 +1,43 @@
-import React, { useEffect, useState, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import {
   BookOpen,
   Clock,
   Search,
-  ChevronRight,
   ChevronDown,
   Play,
-  X,
   ExternalLink,
   Sparkles,
-  Calendar,
   Radio,
   User,
   Award,
   CheckCircle2,
   ArrowLeft,
   ArrowUpRight,
-  Plus,
-  Trash2,
-  Edit,
   ShieldCheck,
   Check,
   Video,
-  ListOrdered,
-  Layers,
   Users,
   Hand,
   MessageSquare,
   Send,
   FileText,
   Volume2,
-  GraduationCap
+  GraduationCap,
+  RefreshCw,
 } from 'lucide-react';
 import api from '../api/client';
-import { CourseSummary, LiveClassItem } from '../types';
+import { CourseDetail, CourseSummary, LiveClassItem } from '../types';
 import { getEmbedVideoUrl } from '../utils/videoUtils';
 import { useAuth } from '../context/AuthContext';
 import { SkillexCertificateModal } from '../components/course/SkillexCertificateModal';
+import { LoadingSpinner } from '../components/common/LoadingSpinner';
 
 export interface LessonItem {
   id: number;
   title: string;
   duration: string;
+  durationMinutes: number;
   videoUrl: string;
   instructor?: string;
   tag?: string;
@@ -54,37 +49,67 @@ export interface ModuleSection {
   lessons: LessonItem[];
 }
 
-export interface CourseCardItem {
-  id: number;
+export interface StudentCourseCard {
+  id: number; // subjectId
+  domainId: number;
+  domainTitle: string;
   title: string;
+  description: string;
   modules: number;
+  videosCount: number;
   duration: string;
   thumbnail: string;
-  category: string;
-  progress: number;
+  sections: ModuleSection[];
+}
+
+const DEFAULT_THUMBNAILS = [
+  'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800&auto=format&fit=crop&q=80',
+  'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&auto=format&fit=crop&q=80',
+  'https://images.unsplash.com/photo-1544383835-bda2bc66a55d?w=800&auto=format&fit=crop&q=80',
+  'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=800&auto=format&fit=crop&q=80',
+];
+
+function pickThumbnail(title: string, fallbackIndex: number): string {
+  const lower = title.toLowerCase();
+  if (lower.includes('python') || lower.includes('data') || lower.includes('django')) {
+    return 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=800&auto=format&fit=crop&q=80';
+  }
+  if (lower.includes('sql') || lower.includes('database') || lower.includes('mongo')) {
+    return 'https://images.unsplash.com/photo-1544383835-bda2bc66a55d?w=800&auto=format&fit=crop&q=80';
+  }
+  if (lower.includes('react') || lower.includes('js') || lower.includes('javascript') || lower.includes('html')) {
+    return 'https://images.unsplash.com/photo-1579468118864-1b9ea3c0db4a?w=800&auto=format&fit=crop&q=80';
+  }
+  return DEFAULT_THUMBNAILS[fallbackIndex % DEFAULT_THUMBNAILS.length];
+}
+
+function formatTotalDuration(totalMinutes: number): string {
+  if (totalMinutes <= 0) return 'Self-paced';
+  const hrs = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  if (hrs > 0 && mins > 0) return `${hrs} Hr ${mins} mins`;
+  if (hrs > 0) return `${hrs} Hr${hrs > 1 ? 's' : ''}`;
+  return `${mins} mins`;
 }
 
 export const CoursesPage: React.FC = () => {
-  const navigate = useNavigate();
   const { user } = useAuth();
-  const studentName = user?.fullName || 'Prajwal Diggavi';
-  const isAdmin = user?.role === 'ROLE_ADMIN' || true; // Allow admin controls
+  const studentName = user?.fullName || 'Student';
+  const isAdmin = user?.role === 'ROLE_ADMIN';
 
-  // Active view: either catalog ('catalog') or player ('player')
-  const [selectedCourse, setSelectedCourse] = useState<CourseCardItem | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [domains, setDomains] = useState<CourseSummary[]>([]);
+  const [coursesList, setCoursesList] = useState<StudentCourseCard[]>([]);
+  const [selectedDomainFilter, setSelectedDomainFilter] = useState<string>('ALL');
 
-  // Active lesson playing in player view
+  const [selectedCourse, setSelectedCourse] = useState<StudentCourseCard | null>(null);
   const [activeLesson, setActiveLesson] = useState<LessonItem | null>(null);
-  const [expandedModules, setExpandedModules] = useState<Record<number, boolean>>({ 1: true, 2: true });
+  const [expandedModules, setExpandedModules] = useState<Record<number, boolean>>({});
   const [lessonSearch, setLessonSearch] = useState('');
-
-  // Search in catalog
   const [searchQuery, setSearchQuery] = useState('');
-
-  // Certificate Modal State
   const [certificateCourse, setCertificateCourse] = useState<string | null>(null);
 
-  // Live Class State & Polling (Only populated when admin starts a live session)
+  // Live Class State
   const [activeLiveClass, setActiveLiveClass] = useState<LiveClassItem | null>(null);
   const [isWatchingLive, setIsWatchingLive] = useState(false);
   const [handRaised, setHandRaised] = useState(false);
@@ -100,501 +125,219 @@ export const CoursesPage: React.FC = () => {
   }>>([
     {
       id: 1,
-      sender: 'Somanna MG (Faculty)',
-      text: 'Welcome batch! Today we are diving deep into B-Tree index traversal and query execution plans.',
-      time: '10:02 AM',
-      isInstructor: true,
-    },
-    {
-      id: 2,
-      sender: 'Rahul Sharma',
-      text: 'Good morning sir! Screen share and audio are crystal clear.',
-      time: '10:03 AM',
-    },
-    {
-      id: 3,
-      sender: 'Ananya Verma',
-      text: 'Excited for the query optimization walkthrough!',
-      time: '10:05 AM',
-    },
-    {
-      id: 4,
-      sender: 'Kiran Sir (DSA Lead)',
-      text: 'Take special note of how clustered index pages are linked as a doubly-linked list.',
-      time: '10:09 AM',
-      isInstructor: true,
-    },
-    {
-      id: 5,
-      sender: studentName,
-      text: 'Sir, how does clustered index affect write throughput on bulk inserts?',
-      time: '10:14 AM',
-      isUser: true,
-    },
-    {
-      id: 6,
-      sender: 'Somanna MG (Faculty)',
-      text: 'Excellent question Prajwal! In InnoDB sequential keys prevent page splits and maximize insert speed.',
-      time: '10:15 AM',
+      sender: 'Faculty Host',
+      text: 'Welcome to the live session! Feel free to raise your hand or post doubts here.',
+      time: 'Live',
       isInstructor: true,
     },
   ]);
   const [newLiveMsg, setNewLiveMsg] = useState('');
 
-  const handleSendLiveMessage = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newLiveMsg.trim()) return;
-    const msg = {
-      id: Date.now(),
-      sender: studentName,
-      text: newLiveMsg.trim(),
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      isUser: true,
-    };
-    setLiveChatMessages((prev) => [...prev, msg]);
-    setNewLiveMsg('');
-  };
-
-  const fetchLiveClass = async () => {
+  // Watched lessons persisted per user
+  const storageKey = `skillex_watched_lessons_${user?.id || 'guest'}`;
+  const [watchedLessons, setWatchedLessons] = useState<Record<number, boolean>>(() => {
     try {
-      const res = await api.get('/live-classes/active');
-      if (res.data?.data) {
-        setActiveLiveClass(res.data.data);
-      } else {
-        setActiveLiveClass(null);
+      const saved = localStorage.getItem(storageKey);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      setWatchedLessons(saved ? JSON.parse(saved) : {});
+    } catch {
+      setWatchedLessons({});
+    }
+  }, [storageKey]);
+
+  const loadEnrolledCourses = useCallback(async () => {
+    setLoading(true);
+    try {
+      const domainsRes = await api.get('/courses', { skipCache: true } as any);
+      const allowedDomains: CourseSummary[] = domainsRes.data?.data || [];
+      setDomains(allowedDomains);
+
+      if (allowedDomains.length === 0) {
+        setCoursesList([]);
+        return;
       }
-    } catch (e) {
+
+      const detailResponses = await Promise.all(
+        allowedDomains.map((dom) =>
+          api
+            .get(`/courses/${dom.id}`, { skipCache: true } as any)
+            .then((r) => ({ dom, detail: r.data?.data as CourseDetail | undefined }))
+            .catch(() => ({ dom, detail: undefined }))
+        )
+      );
+
+      const mappedCards: StudentCourseCard[] = [];
+      let thumbCounter = 0;
+
+      detailResponses.forEach(({ dom, detail }) => {
+        const subjects = detail?.subjects || [];
+        subjects.forEach((sub) => {
+          const mods = sub.modules || [];
+          let totalVideos = 0;
+          let totalMinutes = 0;
+
+          const sections: ModuleSection[] = mods.map((m) => {
+            const lessons: LessonItem[] = (m.topics || []).map((t) => {
+              const durMin = t.durationMinutes || 30;
+              totalMinutes += durMin;
+              if (t.videoUrl || t.hasVideo) totalVideos++;
+              return {
+                id: t.id,
+                title: t.title,
+                duration: `${durMin} mins`,
+                durationMinutes: durMin,
+                videoUrl: t.videoUrl || '',
+                instructor: 'SkillX Faculty',
+                tag: sub.title,
+              };
+            });
+
+            return {
+              id: m.id,
+              title: m.title,
+              lessons,
+            };
+          });
+
+          mappedCards.push({
+            id: sub.id,
+            domainId: dom.id,
+            domainTitle: dom.title,
+            title: sub.title,
+            description: sub.description || `Complete ${sub.title} modules and recorded lectures.`,
+            modules: sections.length,
+            videosCount: totalVideos,
+            duration: formatTotalDuration(totalMinutes),
+            thumbnail: pickThumbnail(sub.title, thumbCounter++),
+            sections,
+          });
+        });
+      });
+
+      setCoursesList(mappedCards);
+    } catch (err) {
+      console.error('Failed to load enrolled courses', err);
+      setCoursesList([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadEnrolledCourses();
+  }, [loadEnrolledCourses, user?.id]);
+
+  const fetchLiveClass = useCallback(async () => {
+    try {
+      const res = await api.get('/live-classes/active', { skipCache: true } as any);
+      setActiveLiveClass(res.data?.data || null);
+    } catch {
       setActiveLiveClass(null);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchLiveClass();
     const interval = setInterval(fetchLiveClass, 15000);
     return () => clearInterval(interval);
-  }, []);
+  }, [fetchLiveClass]);
 
-  // Watched lessons tracking
-  const [watchedLessons, setWatchedLessons] = useState<Record<number, boolean>>(() => {
-    try {
-      const saved = localStorage.getItem('skillex_watched_lessons');
-      return saved ? JSON.parse(saved) : { 201: true, 202: true, 301: true };
-    } catch {
-      return { 201: true, 202: true, 301: true };
-    }
-  });
-
-  // Admin Manager Modal State
-  const [showAdminManager, setShowAdminManager] = useState(false);
-  const [adminSelectedCourseId, setAdminSelectedCourseId] = useState<number>(8); // default MySQL
-  const [newSectionTitle, setNewSectionTitle] = useState('');
-  const [addingLessonToModuleId, setAddingLessonToModuleId] = useState<number | null>(null);
-  const [newLessonTitle, setNewLessonTitle] = useState('');
-  const [newLessonDuration, setNewLessonDuration] = useState('1 Hr 15 mins');
-  const [newLessonUrl, setNewLessonUrl] = useState('https://www.youtube.com/watch?v=7S_tz1z_5bA');
-  const [newLessonInstructor, setNewLessonInstructor] = useState('Somanna MG');
-
-  // Custom curriculums persisted in localStorage
-  const [courseCurriculums, setCourseCurriculums] = useState<Record<number, ModuleSection[]>>(() => {
-    try {
-      const stored = localStorage.getItem('skillex_admin_curriculums');
-      if (stored) return JSON.parse(stored);
-    } catch {}
-    return {
-      // 8 = MySQL (Matching Image 2)
-      8: [
-        {
-          id: 1,
-          title: 'Introduction',
-          lessons: [
-            {
-              id: 101,
-              title: 'Introduction to Database',
-              duration: '1 Hr 7 mins',
-              videoUrl: 'https://www.youtube.com/watch?v=7S_tz1z_5bA',
-              instructor: 'Somanna MG',
-              tag: 'SQL',
-            },
-          ],
-        },
-        {
-          id: 2,
-          title: 'ER Diagram',
-          lessons: [
-            {
-              id: 201,
-              title: 'ER Diagram',
-              duration: '1 Hr 15 mins',
-              videoUrl: 'https://www.youtube.com/watch?v=QpdhBUYk7Kk',
-              instructor: 'Somanna MG',
-              tag: 'SQL',
-            },
-            {
-              id: 202,
-              title: 'Converting ER Diagram to Relational Schema',
-              duration: '1 Hr 11 mins',
-              videoUrl: 'https://www.youtube.com/watch?v=mD_W_gK4Pco',
-              instructor: 'Somanna MG',
-              tag: 'SQL',
-            },
-          ],
-        },
-        {
-          id: 3,
-          title: 'Data Types & Constraints',
-          lessons: [
-            {
-              id: 301,
-              title: 'Datatypes & Constraints',
-              duration: '1 Hr 23 mins',
-              videoUrl: 'https://www.youtube.com/watch?v=zbMHLJ0Jyd4',
-              instructor: 'Somanna MG',
-              tag: 'SQL',
-            },
-          ],
-        },
-        {
-          id: 4,
-          title: 'Commands',
-          lessons: [
-            {
-              id: 401,
-              title: 'DDL, DML, DQL, and TCL Commands Overview',
-              duration: '1 Hr 18 mins',
-              videoUrl: 'https://www.youtube.com/watch?v=HXV3zeRR3h4',
-              instructor: 'Somanna MG',
-              tag: 'SQL',
-            },
-          ],
-        },
-        {
-          id: 5,
-          title: 'CRUD Operations',
-          lessons: [
-            {
-              id: 501,
-              title: 'CREATE, READ, UPDATE, DELETE Operations',
-              duration: '1 Hr 30 mins',
-              videoUrl: 'https://www.youtube.com/watch?v=7S_tz1z_5bA',
-              instructor: 'Somanna MG',
-              tag: 'SQL',
-            },
-            {
-              id: 502,
-              title: 'Pattern Matching with LIKE & REGEX Queries',
-              duration: '1 Hr 10 mins',
-              videoUrl: 'https://www.youtube.com/watch?v=7S_tz1z_5bA',
-              instructor: 'Somanna MG',
-              tag: 'SQL',
-            },
-          ],
-        },
-        {
-          id: 6,
-          title: 'Operators & Clauses',
-          lessons: [
-            {
-              id: 601,
-              title: 'DISTINCT, ORDER BY, LIMIT, and OFFSET',
-              duration: '1 Hr 15 mins',
-              videoUrl: 'https://www.youtube.com/watch?v=7S_tz1z_5bA',
-              instructor: 'Somanna MG',
-              tag: 'SQL',
-            },
-          ],
-        },
-        {
-          id: 7,
-          title: 'Aggregate Functions & Grouping',
-          lessons: [
-            {
-              id: 701,
-              title: 'COUNT, SUM, AVG, MIN, MAX with GROUP BY',
-              duration: '1 Hr 25 mins',
-              videoUrl: 'https://www.youtube.com/watch?v=7S_tz1z_5bA',
-              instructor: 'Somanna MG',
-              tag: 'SQL',
-            },
-          ],
-        },
-        {
-          id: 8,
-          title: 'Joins & Subqueries',
-          lessons: [
-            {
-              id: 801,
-              title: 'INNER JOIN, LEFT JOIN, and RIGHT JOIN',
-              duration: '1 Hr 40 mins',
-              videoUrl: 'https://www.youtube.com/watch?v=2HVMiPPuPIM',
-              instructor: 'Somanna MG',
-              tag: 'SQL',
-            },
-          ],
-        },
-        {
-          id: 9,
-          title: 'Normalization',
-          lessons: [
-            {
-              id: 901,
-              title: '1NF, 2NF, 3NF & BCNF Normal Forms',
-              duration: '1 Hr 20 mins',
-              videoUrl: 'https://www.youtube.com/watch?v=UrYLYV7WSHM',
-              instructor: 'Somanna MG',
-              tag: 'SQL',
-            },
-          ],
-        },
-        {
-          id: 10,
-          title: 'Stored Procedures & Triggers',
-          lessons: [
-            {
-              id: 1001,
-              title: 'Writing Stored Procedures & Triggers in MySQL',
-              duration: '1 Hr 35 mins',
-              videoUrl: 'https://www.youtube.com/watch?v=7S_tz1z_5bA',
-              instructor: 'Somanna MG',
-              tag: 'SQL',
-            },
-          ],
-        },
-      ],
-      // 7 = DSA Python
-      7: [
-        {
-          id: 1,
-          title: 'Introduction & Python Basics',
-          lessons: [
-            {
-              id: 701,
-              title: 'Python Memory Model & Complexities',
-              duration: '1 Hr 20 mins',
-              videoUrl: 'https://www.youtube.com/watch?v=xk4_1vDrzzo',
-              instructor: 'Kiran Sir',
-              tag: 'DSA',
-            },
-          ],
-        },
-        {
-          id: 2,
-          title: 'Arrays & Strings',
-          lessons: [
-            {
-              id: 702,
-              title: 'Two Pointers & Sliding Window Technique',
-              duration: '1 Hr 45 mins',
-              videoUrl: 'https://www.youtube.com/watch?v=xk4_1vDrzzo',
-              instructor: 'Kiran Sir',
-              tag: 'DSA',
-            },
-          ],
-        },
-      ],
-    };
-  });
-
-  // 6 Primary Courses matching Image 3 (Large, Prominent 3-Column Grid)
-  const [coursesList, setCoursesList] = useState<CourseCardItem[]>([
-    {
-      id: 7,
-      title: 'Data Structures and Algorithm - Python',
-      modules: 14,
-      duration: '50 Hr 3 mins',
-      thumbnail: 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=800&auto=format&fit=crop&q=80',
-      category: 'DSA',
-      progress: 0,
-    },
-    {
-      id: 8,
-      title: 'MySQL',
-      modules: 10,
-      duration: '28 Hr 3 mins',
-      thumbnail: 'https://images.unsplash.com/photo-1544383835-bda2bc66a55d?w=800&auto=format&fit=crop&q=80',
-      category: 'Database',
-      progress: 5,
-    },
-    {
-      id: 9,
-      title: 'Aptitude',
-      modules: 12,
-      duration: '23 Hr 35 mins',
-      thumbnail: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=800&auto=format&fit=crop&q=80',
-      category: 'Aptitude',
-      progress: 4,
-    },
-    {
-      id: 10,
-      title: 'Notes',
-      modules: 9,
-      duration: '0 mins',
-      thumbnail: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=800&auto=format&fit=crop&q=80',
-      category: 'Notes',
-      progress: 0,
-    },
-    {
-      id: 11,
-      title: 'Javascript',
-      modules: 41,
-      duration: '41 Hr 1 mins',
-      thumbnail: 'https://images.unsplash.com/photo-1579468118864-1b9ea3c0db4a?w=800&auto=format&fit=crop&q=80',
-      category: 'Frontend',
-      progress: 0,
-    },
-    {
-      id: 12,
-      title: 'Projects',
-      modules: 3,
-      duration: '17 Hr 46 mins',
-      thumbnail: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&auto=format&fit=crop&q=80',
-      category: 'Projects',
-      progress: 0,
-    },
-  ]);
-
-  // Save admin curriculums to localStorage
-  const saveCurriculums = (updated: Record<number, ModuleSection[]>) => {
-    setCourseCurriculums(updated);
-    try {
-      localStorage.setItem('skillex_admin_curriculums', JSON.stringify(updated));
-    } catch {}
+  const handleSendLiveMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newLiveMsg.trim()) return;
+    setLiveChatMessages((prev) => [
+      ...prev,
+      {
+        id: Date.now(),
+        sender: studentName,
+        text: newLiveMsg.trim(),
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        isUser: true,
+      },
+    ]);
+    setNewLiveMsg('');
   };
 
-  // Toggle watch status
   const toggleWatchLesson = (lessonId: number) => {
     setWatchedLessons((prev) => {
       const updated = { ...prev, [lessonId]: !prev[lessonId] };
       try {
-        localStorage.setItem('skillex_watched_lessons', JSON.stringify(updated));
+        localStorage.setItem(storageKey, JSON.stringify(updated));
       } catch {}
       return updated;
     });
   };
 
-  // Open Course into Image 2 View
-  const handleOpenCourse = (course: CourseCardItem) => {
+  const getCourseProgress = (course: StudentCourseCard): number => {
+    const allLessons = course.sections.flatMap((s) => s.lessons);
+    if (allLessons.length === 0) return 0;
+    const watched = allLessons.filter((l) => watchedLessons[l.id]).length;
+    return Math.round((watched / allLessons.length) * 100);
+  };
+
+  const handleOpenCourse = (course: StudentCourseCard) => {
     setSelectedCourse(course);
-    const sections = courseCurriculums[course.id] || [];
-    if (sections.length > 0 && sections[0].lessons.length > 0) {
-      setActiveLesson(sections[0].lessons[0]);
+    setLessonSearch('');
+    const firstWithVideo =
+      course.sections.flatMap((s) => s.lessons).find((l) => !!l.videoUrl) ||
+      course.sections[0]?.lessons[0] ||
+      null;
+    setActiveLesson(firstWithVideo);
+    if (course.sections[0]) {
+      setExpandedModules({ [course.sections[0].id]: true });
     }
   };
 
-  // Filtered courses in catalog
   const filteredCourses = useMemo(() => {
-    if (!searchQuery.trim()) return coursesList;
-    return coursesList.filter((c) =>
-      c.title.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-  }, [coursesList, searchQuery]);
+    return coursesList.filter((c) => {
+      const matchesDomain =
+        selectedDomainFilter === 'ALL' || String(c.domainId) === selectedDomainFilter;
+      const matchesQuery =
+        !searchQuery.trim() ||
+        c.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        c.domainTitle.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchesDomain && matchesQuery;
+    });
+  }, [coursesList, selectedDomainFilter, searchQuery]);
 
-  // Current active course sections
   const currentSections = useMemo(() => {
     if (!selectedCourse) return [];
-    const base = courseCurriculums[selectedCourse.id] || [];
-    if (!lessonSearch.trim()) return base;
+    if (!lessonSearch.trim()) return selectedCourse.sections;
     const q = lessonSearch.toLowerCase();
-    return base
+    return selectedCourse.sections
       .map((sec) => ({
         ...sec,
         lessons: sec.lessons.filter((l) => l.title.toLowerCase().includes(q)),
       }))
       .filter((sec) => sec.lessons.length > 0);
-  }, [selectedCourse, courseCurriculums, lessonSearch]);
+  }, [selectedCourse, lessonSearch]);
 
-  // Calculate live progress for selected course
-  const currentCourseProgress = useMemo(() => {
-    if (!selectedCourse) return 0;
-    const sections = courseCurriculums[selectedCourse.id] || [];
-    const allLessons = sections.flatMap((s) => s.lessons);
-    if (allLessons.length === 0) return selectedCourse.progress;
-    const watchedCount = allLessons.filter((l) => watchedLessons[l.id]).length;
-    return Math.round((watchedCount / allLessons.length) * 100);
-  }, [selectedCourse, courseCurriculums, watchedLessons]);
+  const currentCourseProgress = selectedCourse ? getCourseProgress(selectedCourse) : 0;
 
-  // Admin Handler: Add New Section/Module
-  const handleAddSection = () => {
-    if (!newSectionTitle.trim()) return;
-    const existing = courseCurriculums[adminSelectedCourseId] || [];
-    const newSection: ModuleSection = {
-      id: Date.now(),
-      title: newSectionTitle.trim(),
-      lessons: [],
-    };
-    const updated = {
-      ...courseCurriculums,
-      [adminSelectedCourseId]: [...existing, newSection],
-    };
-    saveCurriculums(updated);
-    setNewSectionTitle('');
-  };
-
-  // Admin Handler: Add Video/Lesson to Module
-  const handleAddLesson = (moduleId: number) => {
-    if (!newLessonTitle.trim()) return;
-    const existing = courseCurriculums[adminSelectedCourseId] || [];
-    const updatedSections = existing.map((sec) => {
-      if (sec.id === moduleId) {
-        const newLesson: LessonItem = {
-          id: Date.now(),
-          title: newLessonTitle.trim(),
-          duration: newLessonDuration.trim() || '1 Hr 15 mins',
-          videoUrl: newLessonUrl.trim() || 'https://www.youtube.com/watch?v=7S_tz1z_5bA',
-          instructor: newLessonInstructor.trim() || 'Somanna MG',
-          tag: 'SQL',
-        };
-        return { ...sec, lessons: [...sec.lessons, newLesson] };
-      }
-      return sec;
-    });
-
-    const updated = {
-      ...courseCurriculums,
-      [adminSelectedCourseId]: updatedSections,
-    };
-    saveCurriculums(updated);
-    setAddingLessonToModuleId(null);
-    setNewLessonTitle('');
-  };
-
-  // Admin Handler: Delete Section
-  const handleDeleteSection = (moduleId: number) => {
-    const existing = courseCurriculums[adminSelectedCourseId] || [];
-    const updated = {
-      ...courseCurriculums,
-      [adminSelectedCourseId]: existing.filter((s) => s.id !== moduleId),
-    };
-    saveCurriculums(updated);
-  };
-
-  // Admin Handler: Delete Lesson
-  const handleDeleteLesson = (moduleId: number, lessonId: number) => {
-    const existing = courseCurriculums[adminSelectedCourseId] || [];
-    const updated = {
-      ...courseCurriculums,
-      [adminSelectedCourseId]: existing.map((sec) => {
-        if (sec.id === moduleId) {
-          return { ...sec, lessons: sec.lessons.filter((l) => l.id !== lessonId) };
-        }
-        return sec;
-      }),
-    };
-    saveCurriculums(updated);
-  };
+  if (loading) {
+    return <LoadingSpinner fullPage message="Loading your domain courses..." />;
+  }
 
   // ==================== RENDER VIEW: IN-APP LIVE STREAMING THEATER ====================
   if (isWatchingLive && activeLiveClass) {
     return (
-      <div className="space-y-6 max-w-[1700px] mx-auto pb-16 animate-in fade-in duration-200">
-        {/* Top Header: Back Button + Live Status Badge + Stream Specs */}
+      <div className="space-y-5 max-w-[1700px] mx-auto pb-16">
         <div className="bg-[#0c0e12] border border-[#191c24] rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xl">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
             <button
               onClick={() => setIsWatchingLive(false)}
-              className="p-2.5 rounded-xl bg-[#141822] hover:bg-[#1e2434] text-slate-300 hover:text-white border border-[#222938] transition-all cursor-pointer flex items-center gap-2 text-xs font-bold shadow-md"
+              className="p-2.5 rounded-xl bg-[#141822] hover:bg-[#1e2434] text-slate-300 hover:text-white border border-[#222938] transition-all flex items-center gap-2 text-xs font-bold"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Back to Course Catalog</span>
+              <span>Back to Courses</span>
             </button>
             <div className="flex items-center gap-2">
               <span className="relative flex h-3 w-3">
@@ -602,31 +345,26 @@ export const CoursesPage: React.FC = () => {
                 <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-500"></span>
               </span>
               <span className="text-xs font-black tracking-wider uppercase text-rose-400 bg-rose-500/15 border border-rose-500/30 px-2.5 py-1 rounded-full">
-                Live Broadcast In-App
+                Live Broadcast
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap text-xs">
+          <div className="flex items-center gap-2.5 flex-wrap text-xs">
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#141822] border border-slate-800 text-slate-300 font-semibold">
               <Users className="w-3.5 h-3.5 text-sky-400" />
-              <span>184 Students Active</span>
+              <span>Live Classroom</span>
             </div>
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-bold">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span>Ultra-Low Latency (0.8s)</span>
-            </div>
-            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-400 font-semibold">
-              <span>HD 1080p 60FPS</span>
+              <span>Connected</span>
             </div>
           </div>
         </div>
 
-        {/* 2-COLUMN THEATER (Matching Course Video Player layout!) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* LEFT COLUMN: Large Live Video Player (8 Cols) */}
           <div className="lg:col-span-8 space-y-4">
-            <div className="bg-[#000000] border-2 border-rose-500/40 rounded-2xl overflow-hidden shadow-2xl relative aspect-video">
+            <div className="bg-black border-2 border-rose-500/40 rounded-2xl overflow-hidden shadow-2xl relative aspect-video">
               <iframe
                 src={getEmbedVideoUrl(activeLiveClass.meetingLink)}
                 title={activeLiveClass.title}
@@ -634,15 +372,8 @@ export const CoursesPage: React.FC = () => {
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
               />
-              <div className="absolute top-4 left-4 pointer-events-none flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/75 backdrop-blur-md border border-rose-500/50">
-                <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
-                <span className="text-[11px] font-black text-rose-300 uppercase tracking-widest">
-                  LIVE STREAM
-                </span>
-              </div>
             </div>
 
-            {/* Video Title & Interactive Control Bar */}
             <div className="bg-[#0c0e12] border border-[#191c24] rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1.5">
@@ -650,49 +381,40 @@ export const CoursesPage: React.FC = () => {
                     {activeLiveClass.title}
                   </h2>
                   <div className="flex items-center gap-2.5 text-xs text-slate-300 font-semibold flex-wrap">
-                    <span className="flex items-center gap-1.5 text-slate-300">
+                    <span className="flex items-center gap-1.5">
                       <User className="w-3.5 h-3.5 text-sky-400" />
                       <span>{activeLiveClass.instructorName}</span>
                     </span>
-                    <span className="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-400 border border-rose-500/30 text-[10px] font-bold">
-                      {activeLiveClass.batchName || 'Batch 2026'}
-                    </span>
-                    {activeLiveClass.courseTitle && (
-                      <span className="px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-400 border border-blue-500/30 text-[10px] font-bold">
-                        {activeLiveClass.courseTitle}
+                    {activeLiveClass.batchName && (
+                      <span className="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-400 border border-rose-500/30 text-[10px] font-bold">
+                        {activeLiveClass.batchName}
                       </span>
                     )}
-                    <span className="text-slate-500">&bull;</span>
-                    <span className="text-slate-400 flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" />
-                      Started {activeLiveClass.startedAt ? new Date(activeLiveClass.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '10:00 AM'}
-                    </span>
                   </div>
                 </div>
 
-                {/* Interactive Controls */}
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
                     onClick={() => setHandRaised(!handRaised)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
                       handRaised
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50 shadow-md shadow-amber-500/10'
-                        : 'bg-[#141822] text-slate-300 hover:text-white border border-[#222938] hover:bg-[#1a2130]'
+                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50'
+                        : 'bg-[#141822] text-slate-300 border border-[#222938]'
                     }`}
                   >
-                    <Hand className={`w-4 h-4 ${handRaised ? 'text-amber-400 animate-bounce' : 'text-slate-400'}`} />
-                    <span>{handRaised ? 'Hand Raised ✓' : 'Raise Hand ✋'}</span>
+                    <Hand className="w-4 h-4" />
+                    <span>{handRaised ? 'Hand Raised ✓' : 'Raise Hand'}</span>
                   </button>
 
                   <button
                     onClick={() => setLiveAudioBoost(!liveAudioBoost)}
-                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
                       liveAudioBoost
                         ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/50'
-                        : 'bg-[#141822] text-slate-300 hover:text-white border border-[#222938] hover:bg-[#1a2130]'
+                        : 'bg-[#141822] text-slate-300 border border-[#222938]'
                     }`}
                   >
-                    <Volume2 className={`w-4 h-4 ${liveAudioBoost ? 'text-cyan-400' : 'text-slate-400'}`} />
+                    <Volume2 className="w-4 h-4" />
                     <span>{liveAudioBoost ? 'Boost On' : 'Audio Boost'}</span>
                   </button>
 
@@ -700,50 +422,29 @@ export const CoursesPage: React.FC = () => {
                     href={activeLiveClass.meetingLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    title="Pop out in external window"
-                    className="p-2 rounded-xl bg-[#141822] hover:bg-[#1e2434] text-slate-400 hover:text-white border border-[#222938] transition-all flex items-center justify-center text-xs"
+                    className="p-2 rounded-xl bg-[#141822] text-slate-300 hover:text-white border border-[#222938]"
+                    title="Open externally"
                   >
                     <ExternalLink className="w-4 h-4" />
                   </a>
                 </div>
               </div>
-
-              {/* Class Description & Agenda */}
-              <div className="pt-3 border-t border-[#1a1f2c] space-y-2">
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  {activeLiveClass.description || 'Welcome to this live interactive masterclass! Watch the faculty stream live, raise your hand for questions, and interact with fellow batch mates via the real-time chat.'}
+              {activeLiveClass.description && (
+                <p className="text-xs text-slate-300 pt-2 border-t border-[#1a1f2c]">
+                  {activeLiveClass.description}
                 </p>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center">
-                    Topics Covered:
-                  </span>
-                  <span className="px-2 py-0.5 rounded-md bg-[#161b26] text-slate-300 text-[10px] font-medium border border-slate-800">
-                    1. Architecture Deep Dive
-                  </span>
-                  <span className="px-2 py-0.5 rounded-md bg-[#161b26] text-slate-300 text-[10px] font-medium border border-slate-800">
-                    2. Live Code & Schema Tuning
-                  </span>
-                  <span className="px-2 py-0.5 rounded-md bg-[#161b26] text-slate-300 text-[10px] font-medium border border-slate-800">
-                    3. B-Tree & Indexing Verification
-                  </span>
-                  <span className="px-2 py-0.5 rounded-md bg-[#161b26] text-slate-300 text-[10px] font-medium border border-slate-800">
-                    4. Student Q&A
-                  </span>
-                </div>
-              </div>
+              )}
             </div>
           </div>
 
-          {/* RIGHT COLUMN: Interactive Live Classroom Sidebar (4 Cols) */}
-          <div className="lg:col-span-4 bg-[#0c0e12] border border-[#191c24] rounded-2xl flex flex-col shadow-2xl h-[650px] overflow-hidden">
-            {/* Tabs Header */}
+          <div className="lg:col-span-4 bg-[#0c0e12] border border-[#191c24] rounded-2xl flex flex-col shadow-2xl h-[480px] lg:h-[600px] overflow-hidden">
             <div className="p-3 border-b border-[#191c24] flex items-center gap-2 bg-[#0a0c10]">
               <button
                 onClick={() => setLiveTab('chat')}
-                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 ${
                   liveTab === 'chat'
-                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 shadow-sm'
-                    : 'text-slate-400 hover:text-white hover:bg-[#141822]'
+                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                    : 'text-slate-400 hover:text-white'
                 }`}
               >
                 <MessageSquare className="w-3.5 h-3.5" />
@@ -751,26 +452,24 @@ export const CoursesPage: React.FC = () => {
               </button>
               <button
                 onClick={() => setLiveTab('notes')}
-                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 ${
                   liveTab === 'notes'
-                    ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40 shadow-sm'
-                    : 'text-slate-400 hover:text-white hover:bg-[#141822]'
+                    ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
+                    : 'text-slate-400 hover:text-white'
                 }`}
               >
                 <FileText className="w-3.5 h-3.5" />
-                <span>Class Notes</span>
+                <span>Notes</span>
               </button>
             </div>
 
-            {/* TAB CONTENT: LIVE CHAT */}
-            {liveTab === 'chat' && (
+            {liveTab === 'chat' ? (
               <div className="flex-1 flex flex-col min-h-0">
-                {/* Chat Stream */}
                 <div className="flex-1 p-3.5 space-y-3 overflow-y-auto no-scrollbar">
                   {liveChatMessages.map((msg) => (
                     <div
                       key={msg.id}
-                      className={`p-2.5 rounded-xl border transition-all text-xs ${
+                      className={`p-2.5 rounded-xl border text-xs ${
                         msg.isInstructor
                           ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
                           : msg.isUser
@@ -779,98 +478,40 @@ export const CoursesPage: React.FC = () => {
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="font-bold flex items-center gap-1.5">
-                          {msg.isInstructor ? (
-                            <>
-                              <span className="text-amber-400">{msg.sender}</span>
-                              <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-amber-500/30 text-amber-300 border border-amber-500/50">
-                                FACULTY
-                              </span>
-                            </>
-                          ) : msg.isUser ? (
-                            <>
-                              <span className="text-cyan-300">{msg.sender}</span>
-                              <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-cyan-500/30 text-cyan-300">
-                                YOU
-                              </span>
-                            </>
-                          ) : (
-                            <span className="text-slate-200">{msg.sender}</span>
-                          )}
-                        </span>
+                        <span className="font-bold">{msg.sender}</span>
                         <span className="text-[10px] text-slate-500">{msg.time}</span>
                       </div>
-                      <p className="leading-relaxed">{msg.text}</p>
+                      <p>{msg.text}</p>
                     </div>
                   ))}
                 </div>
 
-                {/* Chat Input */}
-                <form
-                  onSubmit={handleSendLiveMessage}
-                  className="p-3 border-t border-[#191c24] bg-[#0a0c10] flex items-center gap-2"
-                >
+                <form onSubmit={handleSendLiveMessage} className="p-3 border-t border-[#191c24] bg-[#0a0c10] flex items-center gap-2">
                   <input
                     type="text"
                     value={newLiveMsg}
                     onChange={(e) => setNewLiveMsg(e.target.value)}
-                    placeholder="Type a doubt or message to class..."
-                    className="flex-1 px-3 py-2 text-xs rounded-xl bg-[#121622] border border-[#1f2638] text-slate-100 placeholder-slate-500 focus:border-rose-500/60 outline-none transition-all"
+                    placeholder="Type a question..."
+                    className="flex-1 px-3 py-2 text-xs rounded-xl bg-[#121622] border border-[#1f2638] text-slate-100 outline-none"
                   />
                   <button
                     type="submit"
                     disabled={!newLiveMsg.trim()}
-                    className="p-2 rounded-xl bg-gradient-to-r from-rose-600 to-red-500 hover:from-rose-500 hover:to-red-400 text-white font-bold transition-all disabled:opacity-40 cursor-pointer shadow-md shadow-rose-900/40"
+                    className="p-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white disabled:opacity-40"
                   >
                     <Send className="w-4 h-4" />
                   </button>
                 </form>
               </div>
-            )}
-
-            {/* TAB CONTENT: CLASS NOTES */}
-            {liveTab === 'notes' && (
-              <div className="flex-1 p-4 space-y-4 overflow-y-auto no-scrollbar text-xs">
-                <div className="p-3.5 rounded-xl bg-[#121622] border border-[#1d2332] space-y-2">
-                  <h4 className="font-bold text-white flex items-center gap-1.5">
-                    <FileText className="w-4 h-4 text-sky-400" />
-                    Lecture Handout & Slides
+            ) : (
+              <div className="flex-1 p-4 space-y-3 overflow-y-auto text-xs text-slate-300">
+                <div className="p-3.5 rounded-xl bg-[#121622] border border-[#1d2332]">
+                  <h4 className="font-bold text-white mb-1 flex items-center gap-1.5">
+                    <Sparkles className="w-4 h-4 text-amber-400" /> Session Summary
                   </h4>
                   <p className="text-[11px] text-slate-400">
-                    Download the official faculty slides for today's session on Relational Schema Normalization.
+                    {activeLiveClass.description || 'Follow along with the live faculty session and practice the covered exercises.'}
                   </p>
-                  <a
-                    href="https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30 text-[11px] font-bold hover:bg-sky-500/30 transition-colors"
-                  >
-                    <span>Download Lecture-09.pdf</span>
-                    <ArrowUpRight className="w-3 h-3" />
-                  </a>
-                </div>
-
-                <div className="p-3.5 rounded-xl bg-[#121622] border border-[#1d2332] space-y-2">
-                  <h4 className="font-bold text-white flex items-center gap-1.5">
-                    <Sparkles className="w-4 h-4 text-amber-400" />
-                    Live Code Snippet (SQL Indexing)
-                  </h4>
-                  <pre className="p-2.5 rounded-lg bg-[#090b0e] border border-slate-800 text-[11px] text-emerald-300 font-mono overflow-x-auto">
-{`-- Clustered Index Demonstration
-EXPLAIN ANALYZE 
-SELECT * FROM orders 
-WHERE user_id = 4920 
-ORDER BY created_at DESC;`}
-                  </pre>
-                  <button
-                    onClick={() => {
-                      navigator.clipboard.writeText(`EXPLAIN ANALYZE SELECT * FROM orders WHERE user_id = 4920 ORDER BY created_at DESC;`);
-                      alert('Code snippet copied to clipboard!');
-                    }}
-                    className="px-3 py-1.5 rounded-lg bg-[#191f2e] text-slate-300 hover:text-white border border-slate-700 text-[11px] font-semibold transition-colors cursor-pointer"
-                  >
-                    Copy Snippet
-                  </button>
                 </div>
               </div>
             )}
@@ -880,32 +521,33 @@ ORDER BY created_at DESC;`}
     );
   }
 
-  // ==================== RENDER VIEW: COURSE CONTENT & VIDEO PLAYER (IMAGE 2) ====================
+  // ==================== RENDER VIEW: COURSE CONTENT & VIDEO PLAYER ====================
   if (selectedCourse) {
-    const isCompleted = currentCourseProgress >= 100;
+    const isCompleted = currentCourseProgress >= 100 && selectedCourse.sections.some((s) => s.lessons.length > 0);
     return (
-      <div className="space-y-5 max-w-[1700px] mx-auto pb-16 animate-in fade-in duration-200">
-        {/* Top Header: Back Button + Title + Progress + Search */}
+      <div className="space-y-4 sm:space-y-5 max-w-[1700px] mx-auto pb-16">
         <div className="bg-[#0c0e12] border border-[#191c24] rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xl">
-          {/* Back button + Course Title */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
             <button
               onClick={() => setSelectedCourse(null)}
-              className="p-2 rounded-xl bg-[#141822] hover:bg-[#1e2434] text-slate-300 hover:text-white border border-[#222938] transition-all cursor-pointer flex items-center gap-1.5 text-xs font-bold"
+              className="p-2 px-3 rounded-xl bg-[#141822] hover:bg-[#1e2434] text-slate-300 hover:text-white border border-[#222938] flex items-center gap-1.5 text-xs font-bold"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Courses</span>
             </button>
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-              {selectedCourse.title}
-            </h1>
+            <div>
+              <span className="text-[10px] font-black uppercase tracking-wider text-[#00c2ff]">
+                {selectedCourse.domainTitle}
+              </span>
+              <h1 className="text-lg sm:text-2xl font-black text-white tracking-tight">
+                {selectedCourse.title}
+              </h1>
+            </div>
           </div>
 
-          {/* Right Header Info: Circular Progress + Modules count + Search */}
-          <div className="flex items-center gap-4 flex-wrap">
-            {/* Progress Badge */}
-            <div className="flex items-center gap-3">
-              <div className="relative w-11 h-11 flex items-center justify-center">
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-2.5">
+              <div className="relative w-10 h-10 flex items-center justify-center">
                 <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
                   <circle cx="18" cy="18" r="15" fill="none" stroke="#1f2533" strokeWidth="3" />
                   <circle
@@ -920,54 +562,34 @@ ORDER BY created_at DESC;`}
                     strokeLinecap="round"
                   />
                 </svg>
-                <span className="absolute text-[11px] font-black text-white">
+                <span className="absolute text-[10px] font-black text-white">
                   {currentCourseProgress}%
                 </span>
               </div>
-
-              <div className="space-y-0.5">
-                <span className="text-xs font-black text-white block">Course content</span>
-                <span className="text-[11px] text-slate-400 block font-medium">
-                  {selectedCourse.modules} modules &bull; {selectedCourse.duration}
-                </span>
+              <div className="text-xs">
+                <span className="font-bold text-white block">{selectedCourse.modules} modules</span>
+                <span className="text-[11px] text-slate-400">{selectedCourse.duration}</span>
               </div>
             </div>
 
-            {/* Search Lessons input */}
             <div className="relative w-full sm:w-56">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Search lessons"
+                placeholder="Search lessons..."
                 value={lessonSearch}
                 onChange={(e) => setLessonSearch(e.target.value)}
                 className="w-full bg-[#141822] border border-[#222838] focus:border-[#00c2ff] text-slate-200 text-xs pl-8 pr-3 py-2 rounded-xl outline-none"
               />
             </div>
-
-            {/* Admin Edit Shortcut */}
-            {isAdmin && (
-              <button
-                onClick={() => {
-                  setAdminSelectedCourseId(selectedCourse.id);
-                  setShowAdminManager(true);
-                }}
-                className="p-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-300 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
-                title="Admin: Edit Curriculum & Add Videos"
-              >
-                <ShieldCheck className="w-4 h-4" />
-                <span>Admin Edit</span>
-              </button>
-            )}
           </div>
         </div>
 
-        {/* ==================== 2-COLUMN VIEW (IMAGE 2) ==================== */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* LEFT COLUMN: Large Video Player (7 or 8 Cols) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* LEFT: Video Player */}
           <div className="lg:col-span-8 space-y-4">
-            <div className="bg-[#000000] border border-[#191c24] rounded-2xl overflow-hidden shadow-2xl relative aspect-video">
-              {activeLesson ? (
+            <div className="bg-black border border-[#191c24] rounded-2xl overflow-hidden shadow-2xl relative aspect-video">
+              {activeLesson && activeLesson.videoUrl ? (
                 <iframe
                   src={getEmbedVideoUrl(activeLesson.videoUrl)}
                   title={activeLesson.title}
@@ -976,41 +598,39 @@ ORDER BY created_at DESC;`}
                   allowFullScreen
                 />
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center text-slate-500 space-y-2">
-                  <Play className="w-12 h-12 text-[#00c2ff]" />
-                  <p className="text-xs">Select a lesson from the course content to start watching</p>
+                <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 p-6 text-center space-y-2">
+                  <Play className="w-10 h-10 text-[#00c2ff]" />
+                  <p className="text-xs font-semibold">
+                    {activeLesson
+                      ? `No video link attached to "${activeLesson.title}" yet.`
+                      : 'Select a video lesson from the curriculum list to start watching.'}
+                  </p>
                 </div>
               )}
             </div>
 
-            {/* Video Title & Instructor Bar */}
             {activeLesson && (
               <div className="bg-[#0c0e12] border border-[#191c24] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="space-y-1.5">
-                  <h2 className="text-lg sm:text-xl font-black text-white tracking-tight">
+                <div className="space-y-1">
+                  <h2 className="text-base sm:text-xl font-black text-white tracking-tight">
                     {activeLesson.title}
                   </h2>
-                  <div className="flex items-center gap-2 text-xs text-slate-300 font-semibold">
-                    <span className="flex items-center gap-1.5 text-slate-400">
-                      <User className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{activeLesson.instructor || 'Somanna MG'}</span>
-                    </span>
+                  <div className="flex items-center gap-2 text-xs text-slate-400 font-semibold flex-wrap">
                     <span className="px-2 py-0.5 rounded-md bg-blue-500/15 text-blue-400 border border-blue-500/30 text-[10px] font-bold">
-                      {activeLesson.tag || 'SQL'}
+                      {selectedCourse.title}
                     </span>
-                    <span className="text-slate-500">&bull;</span>
-                    <span className="text-slate-400">{activeLesson.duration}</span>
+                    <span>•</span>
+                    <span>{activeLesson.duration}</span>
                   </div>
                 </div>
 
-                {/* Mark as Completed Button */}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <button
                     onClick={() => toggleWatchLesson(activeLesson.id)}
-                    className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
                       watchedLessons[activeLesson.id]
-                        ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/25'
-                        : 'bg-blue-600 hover:bg-blue-500 text-white shadow-md'
+                        ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/40'
+                        : 'bg-blue-600 hover:bg-blue-500 text-white'
                     }`}
                   >
                     <CheckCircle2 className="w-4 h-4" />
@@ -1020,9 +640,9 @@ ORDER BY created_at DESC;`}
                   {isCompleted && (
                     <button
                       onClick={() => setCertificateCourse(selectedCourse.title)}
-                      className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black text-xs transition-all flex items-center gap-1.5 shadow-md shadow-amber-950/40 cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black text-xs flex items-center gap-1.5"
                     >
-                      <Award className="w-4 h-4 fill-slate-950" />
+                      <Award className="w-4 h-4" />
                       <span>Claim Certificate</span>
                     </button>
                   )}
@@ -1031,35 +651,25 @@ ORDER BY created_at DESC;`}
             )}
           </div>
 
-          {/* RIGHT COLUMN: Accordion Course Content (4 Cols) */}
-          <div className="lg:col-span-4 bg-[#0c0e12] border border-[#191c24] rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xl max-h-[calc(100vh-140px)] overflow-y-auto no-scrollbar">
+          {/* RIGHT: Modules & Videos Accordion */}
+          <div className="lg:col-span-4 bg-[#0c0e12] border border-[#191c24] rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xl lg:max-h-[calc(100vh-140px)] overflow-y-auto no-scrollbar">
             <div className="flex items-center justify-between pb-2 border-b border-[#191c24]">
               <span className="text-xs font-black text-white uppercase tracking-wider">
-                Curriculum Modules ({currentSections.length})
+                Course Content ({currentSections.length} Modules)
               </span>
-              <span className="text-[11px] text-slate-400">
-                {currentCourseProgress}% Completed
-              </span>
+              <span className="text-[11px] text-slate-400">{currentCourseProgress}% Done</span>
             </div>
 
             {currentSections.length === 0 ? (
-              <p className="text-xs text-slate-500 text-center py-8">No lessons match your search query.</p>
+              <p className="text-xs text-slate-500 text-center py-8">No video lessons available yet.</p>
             ) : (
               currentSections.map((sec, sIdx) => {
-                const isExpanded = expandedModules[sec.id] ?? (sIdx === 0);
-                const totalSecDuration = sec.lessons.map((l) => l.duration).join(', ');
-
+                const isExpanded = expandedModules[sec.id] ?? sIdx === 0;
                 return (
-                  <div
-                    key={sec.id}
-                    className="border border-[#1e2434] rounded-xl overflow-hidden bg-[#10131b] transition-all"
-                  >
-                    {/* Module Accordion Header */}
+                  <div key={sec.id} className="border border-[#1e2434] rounded-xl overflow-hidden bg-[#10131b]">
                     <div
-                      onClick={() =>
-                        setExpandedModules((prev) => ({ ...prev, [sec.id]: !isExpanded }))
-                      }
-                      className="p-3.5 flex items-center justify-between cursor-pointer hover:bg-[#151924] transition-colors"
+                      onClick={() => setExpandedModules((prev) => ({ ...prev, [sec.id]: !isExpanded }))}
+                      className="p-3 flex items-center justify-between cursor-pointer hover:bg-[#151924]"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div className="w-6 h-6 rounded-lg bg-blue-600/20 text-blue-400 border border-blue-500/30 flex items-center justify-center text-xs font-black shrink-0">
@@ -1067,73 +677,56 @@ ORDER BY created_at DESC;`}
                         </div>
                         <div className="min-w-0">
                           <h4 className="text-xs font-bold text-white truncate">{sec.title}</h4>
-                          <span className="text-[10px] text-slate-400">
-                            {sec.lessons.length} lessons &bull; {sec.lessons[0]?.duration || '1 Hr'}
-                          </span>
+                          <span className="text-[10px] text-slate-400">{sec.lessons.length} videos</span>
                         </div>
                       </div>
-
-                      <ChevronDown
-                        className={`w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${
-                          isExpanded ? 'rotate-180' : ''
-                        }`}
-                      />
+                      <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform shrink-0 ${isExpanded ? 'rotate-180' : ''}`} />
                     </div>
 
-                    {/* Lessons inside Module */}
                     {isExpanded && (
                       <div className="p-2 space-y-1.5 border-t border-[#191d29] bg-[#0e1118]">
-                        {sec.lessons.map((lesson) => {
-                          const isCurrent = activeLesson?.id === lesson.id;
-                          const isWatched = watchedLessons[lesson.id];
-
-                          return (
-                            <div
-                              key={lesson.id}
-                              onClick={() => setActiveLesson(lesson)}
-                              className={`p-2.5 rounded-xl transition-all cursor-pointer flex items-center justify-between gap-3 ${
-                                isCurrent
-                                  ? 'bg-blue-600/20 border border-blue-500/50 text-white shadow-sm'
-                                  : 'hover:bg-[#141824] text-slate-300 border border-transparent'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <Video
-                                  className={`w-4 h-4 shrink-0 ${
-                                    isCurrent ? 'text-[#00c2ff]' : 'text-slate-500'
-                                  }`}
-                                />
-                                <div className="min-w-0">
-                                  <span
-                                    className={`text-xs block truncate ${
-                                      isCurrent ? 'font-bold text-white' : 'font-medium text-slate-300'
-                                    }`}
-                                  >
-                                    {lesson.title}
-                                  </span>
-                                  <span className="text-[10px] text-slate-500 block">
-                                    {lesson.duration}
-                                  </span>
+                        {sec.lessons.length === 0 ? (
+                          <p className="text-[11px] text-slate-500 px-2 py-2">No videos in this module yet.</p>
+                        ) : (
+                          sec.lessons.map((lesson) => {
+                            const isCurrent = activeLesson?.id === lesson.id;
+                            const isWatched = watchedLessons[lesson.id];
+                            return (
+                              <div
+                                key={lesson.id}
+                                onClick={() => setActiveLesson(lesson)}
+                                className={`p-2.5 rounded-xl cursor-pointer flex items-center justify-between gap-3 ${
+                                  isCurrent
+                                    ? 'bg-blue-600/20 border border-blue-500/50 text-white'
+                                    : 'hover:bg-[#141824] text-slate-300 border border-transparent'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <Video className={`w-4 h-4 shrink-0 ${isCurrent ? 'text-[#00c2ff]' : 'text-slate-500'}`} />
+                                  <div className="min-w-0">
+                                    <span className={`text-xs block truncate ${isCurrent ? 'font-bold text-white' : 'font-medium'}`}>
+                                      {lesson.title}
+                                    </span>
+                                    <span className="text-[10px] text-slate-500 block">{lesson.duration}</span>
+                                  </div>
+                                </div>
+                                <div className="shrink-0">
+                                  {isWatched ? (
+                                    <div className="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-500/50 flex items-center justify-center text-emerald-400">
+                                      <Check className="w-3 h-3" />
+                                    </div>
+                                  ) : isCurrent ? (
+                                    <div className="w-5 h-5 rounded-full bg-blue-500/20 border border-blue-500 flex items-center justify-center">
+                                      <div className="w-2 h-2 rounded-full bg-[#00c2ff]" />
+                                    </div>
+                                  ) : (
+                                    <div className="w-4 h-4 rounded-full border border-slate-700" />
+                                  )}
                                 </div>
                               </div>
-
-                              {/* Watch tick or Radio dot */}
-                              <div className="shrink-0">
-                                {isWatched ? (
-                                  <div className="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-500/50 flex items-center justify-center text-emerald-400">
-                                    <Check className="w-3 h-3" />
-                                  </div>
-                                ) : isCurrent ? (
-                                  <div className="w-5 h-5 rounded-full bg-blue-500/20 border border-blue-500 flex items-center justify-center">
-                                    <div className="w-2 h-2 rounded-full bg-[#00c2ff]" />
-                                  </div>
-                                ) : (
-                                  <div className="w-4 h-4 rounded-full border border-slate-700" />
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
+                            );
+                          })
+                        )}
                       </div>
                     )}
                   </div>
@@ -1143,7 +736,6 @@ ORDER BY created_at DESC;`}
           </div>
         </div>
 
-        {/* Certificate Modal */}
         <SkillexCertificateModal
           isOpen={!!certificateCourse}
           onClose={() => setCertificateCourse(null)}
@@ -1154,420 +746,218 @@ ORDER BY created_at DESC;`}
     );
   }
 
-  // ==================== RENDER VIEW: 3-COLUMN COURSE CARDS (IMAGE 3) ====================
+  // ==================== RENDER VIEW: DOMAIN-FILTERED COURSE LIBRARY ====================
   return (
-    <div className="space-y-6 max-w-[1600px] mx-auto pb-20">
-      {/* Live Class Section: Dynamic based on active live session */}
-      {activeLiveClass ? (
-        <div className="rounded-2xl bg-gradient-to-r from-rose-950/40 via-[#131620] to-[#131620] border-2 border-rose-500/50 p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden shadow-2xl shadow-rose-950/30">
-          <div className="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-rose-600/10 rounded-full blur-3xl pointer-events-none animate-pulse" />
-
-          <div className="space-y-3 z-10 max-w-3xl">
+    <div className="space-y-5 max-w-[1600px] mx-auto pb-16">
+      {/* Live Class Banner */}
+      {activeLiveClass && (
+        <div className="rounded-2xl bg-gradient-to-r from-rose-950/40 via-[#131620] to-[#131620] border-2 border-rose-500/50 p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 relative overflow-hidden shadow-xl">
+          <div className="space-y-2 z-10">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="relative flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-500"></span>
-              </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-rose-500/25 border border-rose-500/50 text-rose-300 text-xs font-black tracking-wider uppercase">
+              <span className="px-2.5 py-0.5 rounded-full bg-rose-500/25 border border-rose-500/50 text-rose-300 text-xs font-black uppercase">
                 Live Now
               </span>
               {activeLiveClass.batchName && (
                 <span className="px-2.5 py-0.5 rounded-full bg-sky-500/20 border border-sky-500/40 text-sky-300 text-xs font-bold">
-                  Batch: {activeLiveClass.batchName}
-                </span>
-              )}
-              {activeLiveClass.courseTitle && (
-                <span className="hidden sm:inline px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 text-xs font-medium border border-slate-700">
-                  {activeLiveClass.courseTitle}
+                  {activeLiveClass.batchName}
                 </span>
               )}
             </div>
-
-            <div>
-              <h2 className="text-lg sm:text-2xl font-black text-white tracking-tight">
-                {activeLiveClass.title}
-              </h2>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-300 mt-1">
-                <span className="flex items-center gap-1.5 font-semibold text-slate-200">
-                  <User className="w-3.5 h-3.5 text-sky-400" />
-                  Instructor: {activeLiveClass.instructorName}
-                </span>
-                {activeLiveClass.startedAt && (
-                  <span className="flex items-center gap-1.5 text-slate-400">
-                    <Clock className="w-3.5 h-3.5 text-slate-400" />
-                    Started:{' '}
-                    {new Date(activeLiveClass.startedAt).toLocaleTimeString([], {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {activeLiveClass.description && (
-              <p className="text-xs text-slate-400 leading-relaxed">
-                {activeLiveClass.description}
-              </p>
-            )}
+            <h2 className="text-base sm:text-xl font-black text-white">{activeLiveClass.title}</h2>
+            <p className="text-xs text-slate-300">Instructor: {activeLiveClass.instructorName}</p>
           </div>
-
-          {/* Join Live CTA Button */}
-          <div className="z-10 shrink-0 flex items-center gap-3">
+          <div className="z-10 flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => setIsWatchingLive(true)}
-              className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-gradient-to-r from-rose-600 via-rose-500 to-red-500 hover:from-rose-500 hover:to-red-400 text-white font-black text-sm tracking-wide transition-all shadow-xl shadow-rose-900/50 hover:scale-[1.03] active:scale-95 group cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-500 text-white font-black text-xs flex items-center gap-2 shadow-lg"
             >
-              <Radio className="w-4 h-4 animate-pulse text-white" />
-              <span>Watch Live in Portal</span>
+              <Radio className="w-4 h-4 animate-pulse" />
+              <span>Join Live Class</span>
             </button>
             <a
               href={activeLiveClass.meetingLink}
               target="_blank"
               rel="noopener noreferrer"
-              title="Pop out in external window"
-              className="p-3.5 rounded-xl bg-[#141822] hover:bg-[#1e2434] text-slate-300 hover:text-white border border-[#222938] transition-all text-xs font-semibold flex items-center gap-1.5 shadow-md"
+              className="p-2.5 rounded-xl bg-[#141822] text-slate-300 border border-[#222938]"
+              title="Open in new tab"
             >
               <ExternalLink className="w-4 h-4" />
             </a>
           </div>
         </div>
-      ) : null}
+      )}
 
-      {/* Top Banner / Header */}
-      <div className="bg-[#0c0e12] border border-[#191c24] rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-2xl relative overflow-hidden">
-        <div className="space-y-2 relative z-10">
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-[#00c2ff]/15 border border-[#00c2ff]/30 text-[#00c2ff] text-xs font-bold flex items-center gap-1.5">
+      {/* Top Header */}
+      <div className="bg-[#0c0e12] border border-[#191c24] rounded-2xl p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xl">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#00c2ff]/15 border border-[#00c2ff]/30 text-[#00c2ff] text-[11px] font-bold flex items-center gap-1.5">
               <GraduationCap className="w-3.5 h-3.5" />
-              <span>SKILL<span className="text-white">X</span> ACADEMY &bull; Premier Curriculum</span>
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 text-xs font-bold">
-              2026 Batch Ready
+              <span>
+                {isAdmin
+                  ? 'All Domains (Admin View)'
+                  : domains.length > 0
+                  ? `Domain: ${domains.map((d) => d.title).join(', ')}`
+                  : 'My Enrolled Courses'}
+              </span>
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-            Comprehensive Course Library
+          <h1 className="text-xl sm:text-3xl font-black text-white tracking-tight">
+            My Learning Courses
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 max-w-2xl leading-relaxed">
-            Master full-stack programming, databases, and problem solving. Click any course to watch recorded masterclasses and track your lesson progress.
+          <p className="text-xs sm:text-sm text-slate-400 max-w-2xl">
+            {isAdmin
+              ? 'Previewing all published domains and courses.'
+              : 'Showing only courses and video classes assigned to your enrolled domain.'}
           </p>
         </div>
 
-        {/* Search & Admin Control */}
-        <div className="flex items-center gap-3 shrink-0 relative z-10 flex-wrap">
-          <div className="relative w-full sm:w-64">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="relative w-full sm:w-60">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search courses..."
-              className="w-full bg-[#141822] border border-[#222838] focus:border-[#00c2ff] text-slate-100 text-xs pl-10 pr-4 py-2.5 rounded-xl outline-none"
+              placeholder="Search your courses..."
+              className="w-full bg-[#141822] border border-[#222838] focus:border-[#00c2ff] text-slate-100 text-xs pl-9 pr-3 py-2.5 rounded-xl outline-none"
             />
           </div>
 
+          <button
+            onClick={loadEnrolledCourses}
+            className="p-2.5 rounded-xl bg-[#141822] border border-[#222838] text-slate-300 hover:text-white"
+            title="Refresh Courses"
+          >
+            <RefreshCw className="w-4 h-4" />
+          </button>
+
           {isAdmin && (
-            <button
-              onClick={() => setShowAdminManager(true)}
-              className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition-all flex items-center gap-2 shadow-lg shadow-purple-950/40 cursor-pointer"
+            <Link
+              to="/admin?tab=courses"
+              className="px-4 py-2.5 rounded-xl bg-[#00c2ff] hover:bg-[#38bdf8] text-slate-950 text-xs font-black flex items-center gap-1.5"
             >
               <ShieldCheck className="w-4 h-4" />
-              <span>Admin Course Manager</span>
-            </button>
+              <span>Manage Courses</span>
+            </Link>
           )}
         </div>
       </div>
 
-      {/* ==================== 3-COLUMN LARGE CARDS GRID (MATCHING IMAGE 3) ==================== */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredCourses.map((course) => {
-          const hasProgress = course.progress > 0;
-          return (
-            <div
-              key={course.id}
-              onClick={() => handleOpenCourse(course)}
-              className="group bg-[#0c0e12] border border-[#191c24] hover:border-blue-500/50 rounded-2xl overflow-hidden transition-all duration-300 flex flex-col justify-between cursor-pointer hover:-translate-y-1.5 shadow-xl hover:shadow-2xl hover:shadow-black/80 relative"
-            >
-              {/* 16:9 Banner Image */}
-              <div className="relative aspect-video w-full bg-[#141822] overflow-hidden">
-                <img
-                  src={course.thumbnail}
-                  alt={course.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0c0e12] via-transparent to-black/30" />
-
-                {/* SkillX Academy Top Tag */}
-                <div className="absolute top-3 left-3 px-2 py-0.5 rounded-md bg-black/65 backdrop-blur-sm border border-white/10 text-[10px] font-bold text-white flex items-center gap-1">
-                  <GraduationCap className="w-3 h-3 text-[#00c2ff]" />
-                  <span>SKILL<span className="text-[#00c2ff]">X</span> ACADEMY</span>
-                </div>
-              </div>
-
-              {/* Course Content Details */}
-              <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                <div className="space-y-2">
-                  <h3 className="text-base font-black text-white group-hover:text-[#00c2ff] transition-colors leading-snug">
-                    {course.title}
-                  </h3>
-
-                  {/* Metadata Row: 10 modules • 28 Hr 3 mins */}
-                  <div className="flex items-center gap-3 text-xs text-slate-400 font-medium">
-                    <span className="flex items-center gap-1.5">
-                      <BookOpen className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{course.modules} modules</span>
-                    </span>
-                    <span>&bull;</span>
-                    <span className="flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{course.duration}</span>
-                    </span>
-                  </div>
-                </div>
-
-                {/* Bottom Row: Progress / Ready to start + Arrow Button */}
-                <div className="pt-3 border-t border-[#181c26] flex items-center justify-between gap-3">
-                  <div className="flex-1 space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-slate-400">
-                        {hasProgress ? `${course.progress}% complete` : 'Ready to start'}
-                      </span>
-                    </div>
-
-                    {hasProgress && (
-                      <div className="w-full h-1.5 bg-[#1b202c] rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-blue-500 rounded-full"
-                          style={{ width: `${course.progress}%` }}
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Circular Arrow Button (↗) */}
-                  <div className="w-8 h-8 rounded-full bg-[#161a24] group-hover:bg-blue-600 text-slate-300 group-hover:text-white border border-[#232938] group-hover:border-blue-500 flex items-center justify-center transition-all shrink-0 shadow-sm">
-                    <ArrowUpRight className="w-4 h-4" />
-                  </div>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* ==================== ADMIN COURSE & MODULE CONTENT MANAGER MODAL ==================== */}
-      {showAdminManager && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm"
-          onClick={() => setShowAdminManager(false)}
-        >
-          <div
-            className="bg-[#0c0e12] border border-[#1f2430] w-full max-w-3xl rounded-2xl p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto shadow-2xl relative"
-            onClick={(e) => e.stopPropagation()}
+      {/* Domain Filter Pills when user has multiple domains (e.g. Admin) */}
+      {domains.length > 1 && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          <button
+            onClick={() => setSelectedDomainFilter('ALL')}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${
+              selectedDomainFilter === 'ALL'
+                ? 'bg-[#00c2ff] text-slate-950'
+                : 'bg-[#12151c] text-slate-400 border border-[#1f2430]'
+            }`}
           >
-            {/* Close Button */}
+            All Domains ({coursesList.length})
+          </button>
+          {domains.map((dom) => (
             <button
-              onClick={() => setShowAdminManager(false)}
-              className="absolute top-5 right-5 text-slate-400 hover:text-white p-1 rounded-lg bg-[#141822]"
+              key={dom.id}
+              onClick={() => setSelectedDomainFilter(String(dom.id))}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${
+                selectedDomainFilter === String(dom.id)
+                  ? 'bg-[#00c2ff] text-slate-950'
+                  : 'bg-[#12151c] text-slate-400 border border-[#1f2430]'
+              }`}
             >
-              <X className="w-4 h-4" />
+              {dom.title}
             </button>
+          ))}
+        </div>
+      )}
 
-            {/* Header */}
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-black text-white">Admin Course & Video Manager</h3>
-                <p className="text-xs text-slate-400">Easily add sections, modules, and video lessons to any course</p>
-              </div>
-            </div>
-
-            {/* Select Course Dropdown */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-300 block">Select Course to Edit</label>
-              <select
-                value={adminSelectedCourseId}
-                onChange={(e) => setAdminSelectedCourseId(Number(e.target.value))}
-                className="w-full bg-[#141822] border border-[#222838] focus:border-[#00c2ff] text-white rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none"
+      {/* Course Cards Grid */}
+      {filteredCourses.length === 0 ? (
+        <div className="p-8 sm:p-12 rounded-2xl bg-[#0c0e12] border border-[#191c24] text-center space-y-2">
+          <BookOpen className="w-8 h-8 text-[#00c2ff] mx-auto" />
+          <h3 className="text-sm sm:text-base font-bold text-white">
+            {domains.length === 0
+              ? 'No Domain Assigned Yet'
+              : 'No Courses Found in Your Domain'}
+          </h3>
+          <p className="text-xs text-slate-400 max-w-md mx-auto">
+            {domains.length === 0
+              ? 'Your student account is not assigned to a training domain/batch yet. Please contact your administrator.'
+              : `No courses match your search or have been added under ${domains.map((d) => d.title).join(', ')} yet.`}
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredCourses.map((course) => {
+            const progress = getCourseProgress(course);
+            const hasProgress = progress > 0;
+            return (
+              <div
+                key={course.id}
+                onClick={() => handleOpenCourse(course)}
+                className="group bg-[#0c0e12] border border-[#191c24] hover:border-[#00c2ff]/50 rounded-2xl overflow-hidden transition-all duration-300 flex flex-col justify-between cursor-pointer hover:-translate-y-1 shadow-xl relative"
               >
-                {coursesList.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.title}
-                  </option>
-                ))}
-              </select>
-            </div>
+                <div className="relative aspect-video w-full bg-[#141822] overflow-hidden">
+                  <img
+                    src={course.thumbnail}
+                    alt={course.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0c0e12] via-transparent to-black/40" />
 
-            {/* Section 1: Add New Section / Module */}
-            <div className="bg-[#12151f] p-4 rounded-xl border border-[#1f2536] space-y-3">
-              <h4 className="text-xs font-bold text-white flex items-center gap-1.5">
-                <Plus className="w-3.5 h-3.5 text-[#00c2ff]" />
-                <span>Add New Section / Module (e.g. Introduction, ER Diagram, CRUD)</span>
-              </h4>
+                  <div className="absolute top-3 left-3 px-2.5 py-0.5 rounded-md bg-black/70 backdrop-blur-sm border border-cyan-500/30 text-[10px] font-bold text-[#00c2ff] flex items-center gap-1">
+                    <GraduationCap className="w-3 h-3" />
+                    <span>{course.domainTitle}</span>
+                  </div>
+                </div>
 
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  placeholder="Section Title (e.g. CRUD Operations)"
-                  value={newSectionTitle}
-                  onChange={(e) => setNewSectionTitle(e.target.value)}
-                  className="flex-1 bg-[#161a26] border border-[#242c3f] text-white text-xs px-3 py-2 rounded-xl outline-none focus:border-[#00c2ff]"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddSection}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer shadow-md"
-                >
-                  Add Section
-                </button>
-              </div>
-            </div>
-
-            {/* Existing Sections & Lessons List */}
-            <div className="space-y-3">
-              <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">
-                Current Sections & Lessons in Course
-              </h4>
-
-              {(courseCurriculums[adminSelectedCourseId] || []).length === 0 ? (
-                <p className="text-xs text-slate-500 p-4 bg-[#12151f] rounded-xl text-center">
-                  No sections created yet for this course. Add one above!
-                </p>
-              ) : (
-                (courseCurriculums[adminSelectedCourseId] || []).map((sec, sIdx) => (
-                  <div
-                    key={sec.id}
-                    className="p-4 rounded-xl bg-[#12151f] border border-[#1f2536] space-y-3"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-black text-white flex items-center gap-2">
-                        <span className="px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 text-[10px]">
-                          {sIdx + 1}
-                        </span>
-                        <span>{sec.title}</span>
+                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-4">
+                  <div className="space-y-1.5">
+                    <h3 className="text-base font-black text-white group-hover:text-[#00c2ff] transition-colors leading-snug">
+                      {course.title}
+                    </h3>
+                    <p className="text-xs text-slate-400 line-clamp-2">{course.description}</p>
+                    <div className="flex items-center gap-3 text-xs text-slate-400 font-medium pt-1">
+                      <span className="flex items-center gap-1">
+                        <BookOpen className="w-3.5 h-3.5" />
+                        <span>{course.modules} modules</span>
                       </span>
-
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setAddingLessonToModuleId(sec.id)}
-                          className="px-2.5 py-1 rounded-lg bg-[#1a2030] hover:bg-[#232c42] text-[#00c2ff] text-[11px] font-bold border border-[#26324a] transition-all flex items-center gap-1 cursor-pointer"
-                        >
-                          <Plus className="w-3 h-3" />
-                          <span>Add Video</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteSection(sec.id)}
-                          className="p-1 text-slate-500 hover:text-rose-400 rounded transition-colors"
-                          title="Delete Section"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                      <span>•</span>
+                      <span className="flex items-center gap-1">
+                        <Video className="w-3.5 h-3.5" />
+                        <span>{course.videosCount} videos</span>
+                      </span>
+                      <span>•</span>
+                      <span className="flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5" />
+                        <span>{course.duration}</span>
+                      </span>
                     </div>
+                  </div>
 
-                    {/* Add Lesson Form if Active */}
-                    {addingLessonToModuleId === sec.id && (
-                      <div className="p-3 bg-[#161a26] border border-[#242c3f] rounded-xl space-y-2.5 animate-in fade-in">
-                        <span className="text-[11px] font-bold text-slate-300 block">
-                          Add Video Lesson to &quot;{sec.title}&quot;
-                        </span>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          <input
-                            type="text"
-                            placeholder="Lesson Title (e.g. Introduction to Database)"
-                            value={newLessonTitle}
-                            onChange={(e) => setNewLessonTitle(e.target.value)}
-                            className="bg-[#12151f] border border-[#242c3f] text-white text-xs px-3 py-1.5 rounded-lg outline-none"
-                          />
-                          <input
-                            type="text"
-                            placeholder="Duration (e.g. 1 Hr 7 mins)"
-                            value={newLessonDuration}
-                            onChange={(e) => setNewLessonDuration(e.target.value)}
-                            className="bg-[#12151f] border border-[#242c3f] text-white text-xs px-3 py-1.5 rounded-lg outline-none"
-                          />
+                  <div className="pt-3 border-t border-[#181c26] flex items-center justify-between gap-3">
+                    <div className="flex-1 space-y-1.5">
+                      <span className="font-semibold text-xs text-slate-400 block">
+                        {hasProgress ? `${progress}% complete` : 'Ready to watch'}
+                      </span>
+                      {hasProgress && (
+                        <div className="w-full h-1.5 bg-[#1b202c] rounded-full overflow-hidden">
+                          <div className="h-full bg-[#00c2ff] rounded-full" style={{ width: `${progress}%` }} />
                         </div>
-                        <input
-                          type="text"
-                          placeholder="Video URL (YouTube embed or direct link)"
-                          value={newLessonUrl}
-                          onChange={(e) => setNewLessonUrl(e.target.value)}
-                          className="w-full bg-[#12151f] border border-[#242c3f] text-white text-xs px-3 py-1.5 rounded-lg outline-none font-mono"
-                        />
-                        <div className="flex items-center justify-end gap-2 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => setAddingLessonToModuleId(null)}
-                            className="px-3 py-1 text-xs text-slate-400 hover:text-white"
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleAddLesson(sec.id)}
-                            className="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold cursor-pointer"
-                          >
-                            Save Lesson
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Lessons List in Section */}
-                    <div className="space-y-1.5 pl-2 border-l-2 border-[#1f2536]">
-                      {sec.lessons.length === 0 ? (
-                        <p className="text-[11px] text-slate-500 py-1">No video lessons in this section yet.</p>
-                      ) : (
-                        sec.lessons.map((lesson) => (
-                          <div
-                            key={lesson.id}
-                            className="p-2 rounded-lg bg-[#161a26] flex items-center justify-between gap-2 text-xs"
-                          >
-                            <div className="flex items-center gap-2 truncate">
-                              <Video className="w-3.5 h-3.5 text-[#00c2ff] shrink-0" />
-                              <span className="font-semibold text-slate-200 truncate">
-                                {lesson.title}
-                              </span>
-                              <span className="text-[10px] text-slate-500 shrink-0">
-                                ({lesson.duration})
-                              </span>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteLesson(sec.id, lesson.id)}
-                              className="p-1 text-slate-500 hover:text-rose-400 rounded transition-colors shrink-0"
-                              title="Delete Lesson"
-                            >
-                              <Trash2 className="w-3 h-3" />
-                            </button>
-                          </div>
-                        ))
                       )}
                     </div>
-                  </div>
-                ))
-              )}
-            </div>
 
-            {/* Modal Footer */}
-            <div className="pt-2 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setShowAdminManager(false)}
-                className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md cursor-pointer"
-              >
-                Done Editing
-              </button>
-            </div>
-          </div>
+                    <div className="w-8 h-8 rounded-full bg-[#161a24] group-hover:bg-[#00c2ff] text-slate-300 group-hover:text-slate-950 border border-[#232938] flex items-center justify-center transition-all shrink-0">
+                      <ArrowUpRight className="w-4 h-4" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
