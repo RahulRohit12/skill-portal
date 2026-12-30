@@ -202,11 +202,22 @@ public class DashboardRepository {
     public DashboardDto.LeaderboardSummary getLeaderboard(Long currentUserId) {
         DashboardDto.LeaderboardSummary summary = new DashboardDto.LeaderboardSummary();
 
-        String sql = "SELECT st.id, st.user_id, u.full_name, st.avatar_url, st.total_points, b.name AS batch_name " +
+        // Live real-user ranking sorted by total_points DESC, solved problems DESC, student id ASC
+        String sql = "SELECT st.id, st.user_id, u.full_name, st.avatar_url, COALESCE(st.total_points, 0) AS pts, b.name AS batch_name, " +
+                     "(SELECT COUNT(DISTINCT qa.question_id) FROM question_attempts qa WHERE qa.user_id = st.user_id AND qa.status = 'SOLVED') AS solved_count " +
                      "FROM students st " +
                      "JOIN users u ON st.user_id = u.id " +
-                     "LEFT JOIN batches b ON st.batch_id = b.id " +
-                     "ORDER BY st.total_points DESC LIMIT 10";
+                     "WHERE u.role = 'ROLE_STUDENT' AND u.status = 'ACTIVE' " +
+                     "LEFT JOIN batches b ON st.batch_id = b.id ";
+
+        // Note: SQL JOIN order requires LEFT JOIN before WHERE
+        sql = "SELECT st.id, st.user_id, u.full_name, st.avatar_url, COALESCE(st.total_points, 0) AS pts, b.name AS batch_name, " +
+              "(SELECT COUNT(DISTINCT qa.question_id) FROM question_attempts qa WHERE qa.user_id = st.user_id AND qa.status = 'SOLVED') AS solved_count " +
+              "FROM students st " +
+              "JOIN users u ON st.user_id = u.id " +
+              "LEFT JOIN batches b ON st.batch_id = b.id " +
+              "WHERE u.role = 'ROLE_STUDENT' AND u.status = 'ACTIVE' " +
+              "ORDER BY pts DESC, solved_count DESC, st.id ASC LIMIT 10";
 
         List<DashboardDto.LeaderboardStudent> students = jdbcTemplate.query(sql, (rs, rowNum) -> {
             DashboardDto.LeaderboardStudent s = new DashboardDto.LeaderboardStudent();
@@ -214,25 +225,60 @@ public class DashboardRepository {
             s.setUserId(rs.getLong("user_id"));
             s.setName(rs.getString("full_name"));
             s.setAvatarUrl(rs.getString("avatar_url"));
-            s.setPoints(rs.getInt("total_points"));
+            s.setPoints(rs.getInt("pts"));
+            s.setSolvedCount(rs.getInt("solved_count"));
             s.setBatchName(rs.getString("batch_name"));
             return s;
         });
 
         summary.setTopStudents(students);
 
-        // Find current user rank
-        int userRank = 1;
+        Integer totalStudents = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM students st JOIN users u ON st.user_id = u.id WHERE u.role = 'ROLE_STUDENT' AND u.status = 'ACTIVE'",
+                Integer.class
+        );
+        summary.setTotalStudents(totalStudents != null ? totalStudents : students.size());
+
+        // Compute exact live rank & points for currentUserId (even outside Top 10)
+        int userRank = 0;
         int userPoints = 0;
+        int userSolved = 0;
         for (DashboardDto.LeaderboardStudent s : students) {
             if (s.getUserId().equals(currentUserId)) {
                 userRank = s.getRank();
                 userPoints = s.getPoints();
+                userSolved = s.getSolvedCount();
                 break;
             }
         }
+
+        if (userRank == 0 && currentUserId != null) {
+            try {
+                String selfSql = "SELECT st.id, COALESCE(st.total_points, 0) AS pts, " +
+                                 "(SELECT COUNT(DISTINCT qa.question_id) FROM question_attempts qa WHERE qa.user_id = st.user_id AND qa.status = 'SOLVED') AS solved_count " +
+                                 "FROM students st WHERE st.user_id = ?";
+                Map<String, Object> selfMap = jdbcTemplate.queryForMap(selfSql, currentUserId);
+                long selfId = ((Number) selfMap.get("id")).longValue();
+                userPoints = ((Number) selfMap.get("pts")).intValue();
+                userSolved = ((Number) selfMap.get("solved_count")).intValue();
+
+                String rankSql = "SELECT COUNT(*) + 1 FROM students st JOIN users u ON st.user_id = u.id " +
+                                 "WHERE u.role = 'ROLE_STUDENT' AND u.status = 'ACTIVE' AND (" +
+                                 "COALESCE(st.total_points, 0) > ? OR " +
+                                 "(COALESCE(st.total_points, 0) = ? AND (" +
+                                 "  (SELECT COUNT(DISTINCT qa.question_id) FROM question_attempts qa WHERE qa.user_id = st.user_id AND qa.status = 'SOLVED') > ? OR " +
+                                 "  ((SELECT COUNT(DISTINCT qa.question_id) FROM question_attempts qa WHERE qa.user_id = st.user_id AND qa.status = 'SOLVED') = ? AND st.id < ?)" +
+                                 ")))";
+                Integer computedRank = jdbcTemplate.queryForObject(rankSql, Integer.class, userPoints, userPoints, userSolved, userSolved, selfId);
+                userRank = computedRank != null ? computedRank : 1;
+            } catch (EmptyResultDataAccessException ignored) {
+                userRank = 0;
+            }
+        }
+
         summary.setCurrentUserRank(userRank);
         summary.setCurrentUserPoints(userPoints);
+        summary.setCurrentUserSolvedCount(userSolved);
 
         return summary;
     }

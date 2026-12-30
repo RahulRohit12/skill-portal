@@ -460,9 +460,17 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
           {isExpanded ? (
             <div className="pt-1 flex items-center justify-between gap-2.5 animate-in fade-in duration-200">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-full bg-[#0284c7] text-white flex items-center justify-center text-sm font-black shrink-0 border border-sky-400/40">
-                  {initials}
-                </div>
+                {user?.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.fullName || 'Student'}
+                    className="w-10 h-10 rounded-full object-cover shrink-0 border border-sky-400/40"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-bold shrink-0 border border-blue-400/30">
+                    {initials}
+                  </div>
+                )}
                 <div className="flex flex-col min-w-0">
                   <div className="flex items-center gap-1.5">
                     <span className="text-sm font-black text-slate-100 uppercase truncate whitespace-nowrap">
@@ -491,10 +499,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
             <div className="flex justify-center">
               <button
                 onClick={() => navigate('/profile')}
-                className="w-12 h-12 rounded-full bg-[#0284c7] hover:ring-2 hover:ring-[#38bdf8] text-white flex items-center justify-center text-sm font-black shrink-0 transition-all hover:scale-105 border border-sky-400/40"
-                title={user?.fullName || 'Prajwal'}
+                className="w-12 h-12 rounded-full bg-blue-600 hover:ring-2 hover:ring-blue-400 text-white flex items-center justify-center text-sm font-bold shrink-0 transition-all hover:scale-105 border border-blue-400/30 overflow-hidden"
+                title={user?.fullName || 'Profile'}
               >
-                {initials}
+                {user?.avatarUrl ? (
+                  <img src={user.avatarUrl} alt={user.fullName || 'Student'} className="w-full h-full object-cover" />
+                ) : (
+                  initials
+                )}
               </button>
             </div>
           )}

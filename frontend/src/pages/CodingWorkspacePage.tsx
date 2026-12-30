@@ -657,6 +657,9 @@ class Solution {
               language: 'HTML_CSS',
               runtimeMs,
             })
+            .then(() => {
+              window.dispatchEvent(new Event('refresh-leaderboard'));
+            })
             .catch(() => {});
         }
 
@@ -727,6 +730,8 @@ class Solution {
           code,
           language: activeExecLang === 'python' ? 'PYTHON' : 'JAVA',
           runtimeMs: evalRes.runtimeMs,
+        }).then(() => {
+          window.dispatchEvent(new Event('refresh-leaderboard'));
         }).catch((err) => {
           console.warn('Real-time leaderboard update notice:', err);
         });
@@ -841,6 +846,9 @@ class Solution {
           code: `MCQ:${chosenSorted.join(',')}`,
           language: 'MCQ',
           runtimeMs: 4,
+        })
+        .then(() => {
+          window.dispatchEvent(new Event('refresh-leaderboard'));
         })
         .catch(() => {});
     }

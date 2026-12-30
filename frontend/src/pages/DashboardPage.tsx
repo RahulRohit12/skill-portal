@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Flame,
@@ -10,7 +10,7 @@ import {
   GraduationCap,
   ScrollText,
   CheckCircle2,
-  Share2,
+  RefreshCw,
   Star,
   ArrowRight
 } from 'lucide-react';
@@ -23,15 +23,19 @@ import { PracticeStreak } from '../components/dashboard/PracticeStreak';
 
 interface LeaderboardItem {
   rank: number;
+  userId?: number;
   name: string;
+  avatarUrl?: string;
   points: number;
+  solvedCount?: number;
   initial: string;
 }
 
-const LaurelBadge: React.FC<{
-  initial: string;
+const PodiumAvatar: React.FC<{
+  item?: LeaderboardItem;
   rank: 1 | 2 | 3;
-}> = ({ initial, rank }) => {
+}> = ({ item, rank }) => {
+  const [imgErr, setImgErr] = useState(false);
   const isGold = rank === 1;
   const isSilver = rank === 2;
 
@@ -52,11 +56,7 @@ const LaurelBadge: React.FC<{
   return (
     <div className="relative flex flex-col items-center">
       {isGold && (
-        <svg
-          className="w-5 h-5 text-amber-400 mb-1"
-          viewBox="0 0 24 24"
-          fill="currentColor"
-        >
+        <svg className="w-5 h-5 text-amber-400 mb-1" viewBox="0 0 24 24" fill="currentColor">
           <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm0 2h14v2H5v-2z" />
         </svg>
       )}
@@ -65,9 +65,18 @@ const LaurelBadge: React.FC<{
           <div className="absolute inset-0 rounded-full bg-amber-500/20 blur-md pointer-events-none" />
         )}
         <div
-          className={`${sizeCls} rounded-full border-2 flex items-center justify-center font-bold relative z-10 ${ringColor}`}
+          className={`${sizeCls} rounded-full border-2 flex items-center justify-center font-bold relative z-10 overflow-hidden ${ringColor}`}
         >
-          {initial}
+          {item?.avatarUrl && !imgErr ? (
+            <img
+              src={item.avatarUrl}
+              alt={item.name}
+              onError={() => setImgErr(true)}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            item?.initial || '—'
+          )}
         </div>
         <span
           className={`absolute -bottom-1.5 z-20 px-1.5 py-[1px] rounded-full text-[9px] font-bold leading-tight ${pillBg}`}
@@ -84,113 +93,146 @@ export const DashboardPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
 
   const [studentStats, setStudentStats] = useState({
-    practiceDays: 14,
-    currentStreak: 3,
-    longestStreak: 8,
-    correctSubmissions: 568,
-    courseProgress: 1,
-    assignmentProgress: 25,
-    testProgress: 8,
+    practiceDays: 0,
+    currentStreak: 0,
+    longestStreak: 0,
+    correctSubmissions: 0,
+    courseProgress: 0,
+    assignmentProgress: 0,
+    testProgress: 0,
     resumeCourseTitle: 'Core Java Placement',
     resumeCourseProgress: 0,
     resumeTitle: 'Programming',
-    resumeProgress: 90,
-    eligibleDrives: 115,
-    appliedDrives: 12,
-    appliedPercent: 10,
+    resumeProgress: 0,
+    eligibleDrives: 63,
+    appliedDrives: 0,
+    appliedPercent: 0,
     skills: 'Core Java',
   });
 
   const [, setHeatmapData] = useState<Record<string, number>>({});
   const [showQrModal, setShowQrModal] = useState(false);
-  const [copiedLeaderboard, setCopiedLeaderboard] = useState(false);
 
-  const [topStudents, setTopStudents] = useState<LeaderboardItem[]>([
-    { rank: 1, name: 'Pasupathi M', points: 10003, initial: 'P' },
-    { rank: 2, name: 'Raushan', points: 9809, initial: 'R' },
-    { rank: 3, name: 'Fakkirappa S', points: 9807, initial: 'F' },
-    { rank: 4, name: 'Darshan Patil', points: 9803, initial: 'D' },
-    { rank: 5, name: 'Gunavathi', points: 9756, initial: 'G' },
-    { rank: 6, name: 'Krishnaveni', points: 9665, initial: 'K' },
-    { rank: 7, name: 'R Gopika Sri', points: 9658, initial: 'R' },
-    { rank: 8, name: 'Ankita', points: 9643, initial: 'A' },
-    { rank: 9, name: 'Ashwini K', points: 9608, initial: 'A' },
-  ]);
-
-  const [myRank, setMyRank] = useState<{ rank: number; points: number }>({
-    rank: 42,
-    points: 2926,
+  // Real-time Leaderboard state (ONLY real DB students — zero dummy fallback names)
+  const [topStudents, setTopStudents] = useState<LeaderboardItem[]>([]);
+  const [leaderboardLoading, setLeaderboardLoading] = useState(true);
+  const [refreshingBoard, setRefreshingBoard] = useState(false);
+  const [myRank, setMyRank] = useState<{ rank: number; points: number; solvedCount: number; totalStudents: number }>({
+    rank: 0,
+    points: 0,
+    solvedCount: 0,
+    totalStudents: 0,
   });
 
-  useEffect(() => {
-    api
-      .get('/dashboard')
-      .then((dRes) => {
-        const top = dRes.data?.data?.leaderboard?.topStudents;
-        const userRankData = dRes.data?.data?.leaderboard?.currentUser;
-        if (userRankData) {
-          setMyRank({
-            rank: userRankData.rank || 42,
-            points: userRankData.points != null ? userRankData.points : 2926,
-          });
-        }
-        if (Array.isArray(top) && top.length > 0) {
-          const live: LeaderboardItem[] = top.slice(0, 9).map((item: any, idx: number) => ({
+  const fetchLiveLeaderboard = useCallback(async (manual = false) => {
+    if (manual) setRefreshingBoard(true);
+    try {
+      const res = await api.get('/dashboard/leaderboard', { skipCache: true } as any);
+      const lb = res.data?.data;
+      if (lb) {
+        const list = Array.isArray(lb.topStudents) ? lb.topStudents : [];
+        setTopStudents(
+          list.map((item: any, idx: number) => ({
             rank: item.rank || idx + 1,
+            userId: item.userId,
             name: item.name || 'Student',
+            avatarUrl: item.avatarUrl || '',
             points: item.points != null ? item.points : 0,
+            solvedCount: item.solvedCount != null ? item.solvedCount : 0,
             initial: (item.name || 'S').trim().charAt(0).toUpperCase(),
-          }));
-          if (live.length >= 3) {
-            setTopStudents(live);
-          } else {
-            setTopStudents((prev) => {
-              const merged = [...live];
-              for (let i = live.length; i < prev.length; i++) {
-                merged.push({ ...prev[i], rank: i + 1 });
-              }
-              return merged;
-            });
-          }
-        }
-      })
-      .catch((err) => console.warn('Real-time leaderboard fetch notice:', err));
-
-    api
-      .get('/student/dashboard')
-      .then((res) => {
-        const map: Record<string, number> = {};
-        if (res.data?.data) {
-          const sData = res.data.data;
-          const stats = sData.statistics || {};
-          setStudentStats((prev) => ({
-            ...prev,
-            practiceDays: stats.practiceDays || prev.practiceDays,
-            currentStreak: stats.currentStreak || prev.currentStreak,
-            longestStreak: stats.longestStreak || prev.longestStreak,
-            correctSubmissions: stats.problemsSolved || prev.correctSubmissions,
-            courseProgress: Math.round(stats.courseProgressPercentage || stats.courseProgress || prev.courseProgress),
-            assignmentProgress: Math.round(stats.overallPercentage || prev.assignmentProgress),
-            testProgress: Math.round(stats.testAveragePercentage || prev.testProgress),
-            resumeTitle: sData.resumeLearning?.topicTitle || prev.resumeTitle,
-            resumeProgress: Math.round(sData.resumeLearning?.watchedPercentage || prev.resumeProgress),
-          }));
-          if (stats.totalPoints != null) {
-            setMyRank((prev) => ({ ...prev, points: stats.totalPoints }));
-          }
-          if (Array.isArray(sData.activityHeatmap)) {
-            sData.activityHeatmap.forEach((item: { date: string; count: number }) => {
-              if (item && item.date) map[item.date] = item.count;
-            });
-          }
-        }
-        setHeatmapData(map);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
+          }))
+        );
+        setMyRank({
+          rank: lb.currentUserRank || 0,
+          points: lb.currentUserPoints != null ? lb.currentUserPoints : 0,
+          solvedCount: lb.currentUserSolvedCount != null ? lb.currentUserSolvedCount : 0,
+          totalStudents: lb.totalStudents || list.length,
+        });
+      }
+    } catch (err) {
+      console.warn('Real-time leaderboard fetch notice:', err);
+    } finally {
+      setLeaderboardLoading(false);
+      if (manual) setRefreshingBoard(false);
+    }
   }, []);
 
-  // Crisp segmented dash bar (matching reference clean look)
+  const fetchPersonalDashboard = useCallback(async () => {
+    try {
+      const [overviewRes, personalRes] = await Promise.allSettled([
+        api.get('/dashboard', { skipCache: true } as any),
+        api.get('/student/dashboard', { skipCache: true } as any),
+      ]);
+
+      if (overviewRes.status === 'fulfilled' && overviewRes.value.data?.data) {
+        const ov = overviewRes.value.data.data;
+        const m = ov.metrics || {};
+        const st = ov.streak || {};
+        const rl = ov.resumeLearning || {};
+        setStudentStats((prev) => ({
+          ...prev,
+          currentStreak: st.currentStreak ?? prev.currentStreak,
+          longestStreak: st.longestStreak ?? prev.longestStreak,
+          correctSubmissions: st.correctSubmissions ?? m.solvedQuestions ?? prev.correctSubmissions,
+          courseProgress: Math.round(m.courseProgressPercentage ?? prev.courseProgress),
+          assignmentProgress: Math.round(m.assignmentProgressPercentage ?? prev.assignmentProgress),
+          testProgress: Math.round(m.testAveragePercentage ?? prev.testProgress),
+          resumeCourseTitle: rl.courseTitle || prev.resumeCourseTitle,
+          resumeCourseProgress: Math.round(rl.watchedPercentage ?? prev.resumeCourseProgress),
+        }));
+      }
+
+      if (personalRes.status === 'fulfilled' && personalRes.value.data?.data) {
+        const sData = personalRes.value.data.data;
+        const stats = sData.statistics || {};
+        setStudentStats((prev) => ({
+          ...prev,
+          practiceDays: stats.practiceDays ?? prev.practiceDays,
+          currentStreak: stats.currentStreak ?? prev.currentStreak,
+          longestStreak: stats.longestStreak ?? prev.longestStreak,
+          correctSubmissions: stats.problemsSolved ?? prev.correctSubmissions,
+          courseProgress: Math.round(stats.courseProgressPercentage ?? stats.courseProgress ?? prev.courseProgress),
+          assignmentProgress: Math.round(stats.overallPercentage ?? prev.assignmentProgress),
+          testProgress: Math.round(stats.testAveragePercentage ?? prev.testProgress),
+          resumeTitle: sData.resumeLearning?.topicTitle || prev.resumeTitle,
+          resumeProgress: Math.round(sData.resumeLearning?.watchedPercentage ?? prev.resumeProgress),
+        }));
+        const map: Record<string, number> = {};
+        if (Array.isArray(sData.activityHeatmap)) {
+          sData.activityHeatmap.forEach((item: { date: string; count: number }) => {
+            if (item && item.date) map[item.date] = item.count;
+          });
+        }
+        setHeatmapData(map);
+      }
+    } catch {
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchLiveLeaderboard(false);
+    fetchPersonalDashboard();
+
+    const interval = setInterval(() => {
+      fetchLiveLeaderboard(false);
+    }, 15000);
+
+    const onRefresh = () => {
+      fetchLiveLeaderboard(false);
+      fetchPersonalDashboard();
+    };
+    window.addEventListener('refresh-leaderboard', onRefresh);
+    window.addEventListener('focus', onRefresh);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('refresh-leaderboard', onRefresh);
+      window.removeEventListener('focus', onRefresh);
+    };
+  }, [fetchLiveLeaderboard, fetchPersonalDashboard]);
+
   const renderDashBar = (percentage: number, fillClass = 'bg-sky-400') => {
     const totalSegments = 12;
     const filledSegments = percentage > 0 ? Math.max(1, Math.round((percentage / 100) * totalSegments)) : 0;
@@ -218,13 +260,12 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-5 max-w-[1460px] mx-auto pb-12">
-      {/* 1. CLEAN ARCHITECTURAL HERO SECTION (Strong identity, zero neon bloat) */}
+      {/* 1. CLEAN ARCHITECTURAL HERO SECTION */}
       <section className="relative rounded-2xl bg-[#111113] border border-[#1f1f24] p-5 sm:p-6 overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(#26262c_1px,transparent_1px)] [background-size:20px_20px] opacity-30 pointer-events-none" />
         <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-sky-500/40 to-transparent pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          {/* Left: Brand Showcase + Personalized Welcome */}
           <div className="space-y-3 min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#18181c] border border-[#27272e]">
@@ -245,7 +286,7 @@ export const DashboardPage: React.FC = () => {
                 Welcome back, {displayName}
               </h1>
               <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-2xl">
-                Stay consistent with daily coding practice, track your course progress, and build your ATS-ready resume.
+                Stay consistent with daily coding practice, track your course progress, and climb the live student leaderboard.
               </p>
             </div>
 
@@ -282,7 +323,6 @@ export const DashboardPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Right: Compact Clean Stat Badges */}
           <div className="grid grid-cols-3 sm:flex sm:items-center gap-2.5 shrink-0">
             <div className="px-3.5 py-2.5 rounded-xl bg-[#16161a] border border-[#24242b] flex flex-col sm:flex-row items-center gap-2 text-center sm:text-left">
               <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
@@ -326,18 +366,17 @@ export const DashboardPage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. MAIN 2-COLUMN DASHBOARD GRID (Matching Clean Reference Balance) */}
+      {/* 2. MAIN 2-COLUMN DASHBOARD GRID */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* LEFT COLUMN (7 Cols): My Learning -> Practice Streak -> Placement Drives & Skills */}
+        {/* LEFT COLUMN (7 Cols) */}
         <div className="lg:col-span-7 space-y-5 min-w-0">
-          {/* Card 1: My Learning (Segmented Bars + Side-by-Side Course & Assignment Resume Cards) */}
+          {/* Card 1: My Learning */}
           <div className="bg-[#111113] border border-[#1f1f24] rounded-2xl p-5 space-y-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm sm:text-base font-semibold text-white">My Learning</h2>
               <span className="text-xs text-slate-500">Pick up where you left off</span>
             </div>
 
-            {/* 3 Segmented Progress Rows */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pb-4 border-b border-[#1d1d22]">
               <div className="flex items-center justify-between sm:justify-start gap-3">
                 <span className="text-xs text-slate-400">Courses</span>
@@ -370,9 +409,7 @@ export const DashboardPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Side-by-Side Course & Assignment Action Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {/* Course Resume Box */}
               <div className="rounded-xl bg-[#16161a] border border-[#23232a] p-4 flex flex-col justify-between gap-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -386,7 +423,6 @@ export const DashboardPage: React.FC = () => {
                     <p className="text-[11px] text-slate-500 mt-0.5">by SkillX Faculty</p>
                   </div>
 
-                  {/* Circular Meter */}
                   <div className="relative w-10 h-10 flex items-center justify-center shrink-0">
                     <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
                       <circle cx="18" cy="18" r="14" fill="none" stroke="#25252c" strokeWidth="3" />
@@ -419,7 +455,6 @@ export const DashboardPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Assignment Resume Box */}
               <div className="rounded-xl bg-[#16161a] border border-[#23232a] p-4 flex flex-col justify-between gap-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -433,7 +468,6 @@ export const DashboardPage: React.FC = () => {
                     <p className="text-[11px] text-slate-500 mt-0.5">Coding track</p>
                   </div>
 
-                  {/* Circular Meter */}
                   <div className="relative w-10 h-10 flex items-center justify-center shrink-0">
                     <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
                       <circle cx="18" cy="18" r="14" fill="none" stroke="#25252c" strokeWidth="3" />
@@ -470,12 +504,12 @@ export const DashboardPage: React.FC = () => {
 
           {/* Card 2: Practice Streak Heatmap */}
           <PracticeStreak
-            initialCurrentStreak={studentStats.currentStreak || 8}
-            initialLongestStreak={studentStats.longestStreak || 8}
-            initialTotalSubmissions={studentStats.correctSubmissions || 568}
+            initialCurrentStreak={studentStats.currentStreak}
+            initialLongestStreak={studentStats.longestStreak}
+            initialTotalSubmissions={studentStats.correctSubmissions}
           />
 
-          {/* Card Row 3: Placement Drives + Skills Acquired (Side-by-Side) */}
+          {/* Card Row 3: Placement Drives + Skills Acquired */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Link
               to="/jobs"
@@ -536,111 +570,176 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* RIGHT COLUMN (5 Cols): Crisp Reference-Standard Leaderboard Podium + Ranks + "You" Pinned Row */}
+        {/* RIGHT COLUMN (5 Cols): REAL-TIME LIVE COHORT LEADERBOARD */}
         <div className="lg:col-span-5 bg-[#111113] border border-[#1f1f24] rounded-2xl p-5 sm:p-6 min-w-0">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center justify-between mb-4 gap-2">
             <div>
-              <h2 className="text-base font-semibold text-white">Leaderboard</h2>
-              <p className="text-xs text-slate-400 mt-0.5">Overall top performers</p>
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-semibold text-white">Leaderboard</h2>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-[10px] font-medium">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  Live
+                </span>
+              </div>
+              <p className="text-xs text-slate-400 mt-0.5 tabular-nums">
+                {myRank.totalStudents > 0
+                  ? `${myRank.totalStudents} active students ranked by solved points`
+                  : 'Real-time student rankings'}
+              </p>
             </div>
             <button
               type="button"
-              onClick={() => {
-                navigator.clipboard?.writeText(`Ranked #${myRank.rank} with ${myRank.points} pts on SkillX Academy!`);
-                setCopiedLeaderboard(true);
-                setTimeout(() => setCopiedLeaderboard(false), 2000);
-              }}
-              className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-[#1a1a1f] transition-colors text-xs flex items-center gap-1"
-              title="Share Leaderboard"
+              onClick={() => fetchLiveLeaderboard(true)}
+              className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-[#1a1a1f] transition-colors"
+              title="Refresh Live Leaderboard"
             >
-              {copiedLeaderboard ? <span className="text-[10px] text-emerald-400">Copied</span> : <Share2 className="w-4 h-4" />}
+              <RefreshCw className={`w-4 h-4 ${refreshingBoard ? 'animate-spin text-sky-400' : ''}`} />
             </button>
           </div>
 
-          {/* 3-Pillar Steel Pedestal Podium (Matching Screenshot #1 Cleanly) */}
-          <div className="pt-4 pb-3 flex items-end justify-center gap-2 sm:gap-3">
-            {/* 2nd Place */}
-            <div className="flex-1 max-w-[125px] flex flex-col items-center">
-              <LaurelBadge initial={topStudents[1]?.initial || 'R'} rank={2} />
-              <div className="mt-2.5 text-center w-full px-1">
-                <div className="text-xs font-medium text-slate-200 truncate">{topStudents[1]?.name}</div>
-                <div className="text-[11px] text-slate-400 tabular-nums mt-0.5">
-                  {topStudents[1]?.points} <span className="text-[10px] text-slate-500">pts</span>
-                </div>
-              </div>
-              <div className="w-full h-24 mt-2.5 rounded-t-lg bg-gradient-to-b from-[#2f3137] via-[#1c1d21] to-[#111113] border-t border-[#4b4e57] flex items-center justify-center">
-                <span className="text-2xl font-bold text-slate-300">2</span>
-              </div>
+          {leaderboardLoading ? (
+            <div className="py-16 text-center text-xs text-slate-400">Loading real-time student rankings...</div>
+          ) : topStudents.length === 0 ? (
+            <div className="py-14 text-center space-y-2">
+              <p className="text-sm font-medium text-slate-200">No active students ranked yet</p>
+              <p className="text-xs text-slate-500">Solve coding problems or assignments to appear on the live podium.</p>
             </div>
-
-            {/* 1st Place */}
-            <div className="flex-1 max-w-[135px] flex flex-col items-center">
-              <LaurelBadge initial={topStudents[0]?.initial || 'P'} rank={1} />
-              <div className="mt-2.5 text-center w-full px-1">
-                <div className="text-xs sm:text-sm font-semibold text-white truncate">{topStudents[0]?.name}</div>
-                <div className="text-[11px] text-slate-300 tabular-nums mt-0.5">
-                  {topStudents[0]?.points} <span className="text-[10px] text-slate-500">pts</span>
-                </div>
-              </div>
-              <div className="w-full h-32 mt-2.5 rounded-t-lg bg-gradient-to-b from-[#34363c] via-[#1f2024] to-[#111113] border-t border-[#555863] flex items-center justify-center">
-                <span className="text-3xl font-bold text-slate-200">1</span>
-              </div>
-            </div>
-
-            {/* 3rd Place */}
-            <div className="flex-1 max-w-[125px] flex flex-col items-center">
-              <LaurelBadge initial={topStudents[2]?.initial || 'F'} rank={3} />
-              <div className="mt-2.5 text-center w-full px-1">
-                <div className="text-xs font-medium text-slate-200 truncate">{topStudents[2]?.name}</div>
-                <div className="text-[11px] text-slate-400 tabular-nums mt-0.5">
-                  {topStudents[2]?.points} <span className="text-[10px] text-slate-500">pts</span>
-                </div>
-              </div>
-              <div className="w-full h-20 mt-2.5 rounded-t-lg bg-gradient-to-b from-[#2b2d32] via-[#191a1e] to-[#111113] border-t border-[#42454d] flex items-center justify-center">
-                <span className="text-2xl font-bold text-slate-300">3</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Ranks 4 to 9 Clean Rows */}
-          <div className="divide-y divide-[#1b1b20] text-xs mt-1">
-            {topStudents.slice(3, 9).map((item) => (
-              <div
-                key={item.rank}
-                className="py-2.5 px-2 flex items-center justify-between gap-2 hover:bg-[#17171b] rounded-lg transition-colors"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <span className="w-5 text-center font-medium text-slate-500 tabular-nums shrink-0">
-                    {item.rank}
-                  </span>
-                  <div className="w-6 h-6 rounded-full bg-[#1e1e24] text-slate-200 text-[10px] font-semibold flex items-center justify-center shrink-0">
-                    {item.initial}
+          ) : (
+            <>
+              {/* 3-Pillar Stepped Podium (Supports 1, 2, or 3+ Real Students cleanly) */}
+              <div className="pt-4 pb-3 flex items-end justify-center gap-2 sm:gap-3">
+                {/* 2nd Place */}
+                {topStudents[1] && (
+                  <div className="flex-1 max-w-[125px] flex flex-col items-center">
+                    <PodiumAvatar item={topStudents[1]} rank={2} />
+                    <div className="mt-2.5 text-center w-full px-1">
+                      <div className="text-xs font-medium text-slate-200 truncate">{topStudents[1].name}</div>
+                      <div className="text-[11px] text-slate-400 tabular-nums mt-0.5">
+                        {topStudents[1].points} <span className="text-[10px] text-slate-500">pts</span>
+                      </div>
+                    </div>
+                    <div className="w-full h-24 mt-2.5 rounded-t-lg bg-gradient-to-b from-[#2f3137] via-[#1c1d21] to-[#111113] border-t border-[#4b4e57] flex items-center justify-center">
+                      <span className="text-2xl font-bold text-slate-300">2</span>
+                    </div>
                   </div>
-                  <span className="font-medium text-slate-200 truncate">{item.name}</span>
-                </div>
-                <span className="font-medium text-slate-200 tabular-nums shrink-0">
-                  {item.points} <span className="text-[10px] text-slate-500 font-normal">pts</span>
-                </span>
-              </div>
-            ))}
-          </div>
+                )}
 
-          {/* Current Logged-in Student ("You") Highlighted Rank Card (Matching Screenshot #2) */}
-          <div className="mt-3 p-2.5 px-3 rounded-xl bg-[#0e1928] border border-sky-500/40 flex items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="font-semibold text-slate-300 tabular-nums shrink-0">{myRank.rank}</span>
-              <div className="w-6 h-6 rounded-full bg-sky-500 text-slate-950 text-[10px] font-bold flex items-center justify-center shrink-0">
-                {userInitial}
+                {/* 1st Place */}
+                {topStudents[0] && (
+                  <div className="flex-1 max-w-[135px] flex flex-col items-center">
+                    <PodiumAvatar item={topStudents[0]} rank={1} />
+                    <div className="mt-2.5 text-center w-full px-1">
+                      <div className="text-xs sm:text-sm font-semibold text-white truncate">{topStudents[0].name}</div>
+                      <div className="text-[11px] text-slate-300 tabular-nums mt-0.5">
+                        {topStudents[0].points} <span className="text-[10px] text-slate-500">pts</span>
+                      </div>
+                    </div>
+                    <div className="w-full h-32 mt-2.5 rounded-t-lg bg-gradient-to-b from-[#34363c] via-[#1f2024] to-[#111113] border-t border-[#555863] flex items-center justify-center">
+                      <span className="text-3xl font-bold text-slate-200">1</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* 3rd Place */}
+                {topStudents[2] && (
+                  <div className="flex-1 max-w-[125px] flex flex-col items-center">
+                    <PodiumAvatar item={topStudents[2]} rank={3} />
+                    <div className="mt-2.5 text-center w-full px-1">
+                      <div className="text-xs font-medium text-slate-200 truncate">{topStudents[2].name}</div>
+                      <div className="text-[11px] text-slate-400 tabular-nums mt-0.5">
+                        {topStudents[2].points} <span className="text-[10px] text-slate-500">pts</span>
+                      </div>
+                    </div>
+                    <div className="w-full h-20 mt-2.5 rounded-t-lg bg-gradient-to-b from-[#2b2d32] via-[#191a1e] to-[#111113] border-t border-[#42454d] flex items-center justify-center">
+                      <span className="text-2xl font-bold text-slate-300">3</span>
+                    </div>
+                  </div>
+                )}
               </div>
-              <span className="font-semibold text-white truncate">{displayName.split(' ')[0]}</span>
-              <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-400 text-[10px] font-semibold border border-sky-500/30 shrink-0">
-                You
-              </span>
-            </div>
-            <span className="font-semibold text-sky-400 tabular-nums shrink-0">
-              {myRank.points} <span className="text-[10px] text-sky-300/70 font-normal">pts</span>
-            </span>
-          </div>
+
+              {/* Ranks 4 to 10 (Real Users Only) */}
+              {topStudents.length > 3 && (
+                <div className="divide-y divide-[#1b1b20] text-xs mt-1">
+                  {topStudents.slice(3, 10).map((item) => {
+                    const isSelf = item.userId != null && item.userId === user?.id;
+                    return (
+                      <div
+                        key={item.userId || item.rank}
+                        className={`py-2.5 px-2 flex items-center justify-between gap-2 rounded-lg transition-colors ${
+                          isSelf ? 'bg-[#0e1928]/70' : 'hover:bg-[#17171b]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="w-5 text-center font-medium text-slate-500 tabular-nums shrink-0">
+                            {item.rank}
+                          </span>
+                          {item.avatarUrl ? (
+                            <img
+                              src={item.avatarUrl}
+                              alt={item.name}
+                              className="w-6 h-6 rounded-full object-cover shrink-0 border border-[#2a2a33]"
+                            />
+                          ) : (
+                            <div className="w-6 h-6 rounded-full bg-[#1e1e24] text-slate-200 text-[10px] font-semibold flex items-center justify-center shrink-0">
+                              {item.initial}
+                            </div>
+                          )}
+                          <span className="font-medium text-slate-200 truncate">{item.name}</span>
+                          {isSelf && (
+                            <span className="px-1.5 py-0.2 rounded-full bg-sky-500/20 text-sky-400 text-[9px] font-semibold">
+                              You
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                          {item.solvedCount != null && item.solvedCount > 0 && (
+                            <span className="text-[10px] text-slate-500 hidden sm:inline">
+                              {item.solvedCount} solved
+                            </span>
+                          )}
+                          <span className="font-medium text-slate-200">
+                            {item.points} <span className="text-[10px] text-slate-500 font-normal">pts</span>
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Current Student ("You") Highlighted Rank Card */}
+              {user?.role === 'ROLE_STUDENT' && myRank.rank > 0 && (
+                <div className="mt-3 p-2.5 px-3 rounded-xl bg-[#0e1928] border border-sky-500/40 flex items-center justify-between gap-2 text-xs">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="font-semibold text-slate-300 tabular-nums shrink-0">#{myRank.rank}</span>
+                    {user?.avatarUrl ? (
+                      <img
+                        src={user.avatarUrl}
+                        alt={displayName}
+                        className="w-6 h-6 rounded-full object-cover shrink-0 border border-sky-400/50"
+                      />
+                    ) : (
+                      <div className="w-6 h-6 rounded-full bg-sky-500 text-slate-950 text-[10px] font-bold flex items-center justify-center shrink-0">
+                        {userInitial}
+                      </div>
+                    )}
+                    <span className="font-semibold text-white truncate">{displayName}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-400 text-[10px] font-semibold border border-sky-500/30 shrink-0">
+                      You
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0 tabular-nums">
+                    <span className="text-[10px] text-sky-300/75 hidden sm:inline">
+                      {myRank.solvedCount} solved
+                    </span>
+                    <span className="font-semibold text-sky-400">
+                      {myRank.points} <span className="text-[10px] text-sky-300/70 font-normal">pts</span>
+                    </span>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </div>
       </div>
 

@@ -57,6 +57,10 @@ public class DashboardService {
         return dashboard;
     }
 
+    public DashboardDto.LeaderboardSummary getLiveLeaderboard(Long userId) {
+        return dashboardRepository.getLeaderboard(userId);
+    }
+
     public void clearCache(Long userId) {
         if (userId != null) {
             studentDashboardCache.remove(userId);

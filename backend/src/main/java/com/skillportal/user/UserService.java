@@ -1,5 +1,6 @@
 package com.skillportal.user;
 
+import com.skillportal.dashboard.DashboardService;
 import com.skillportal.exception.ResourceNotFoundException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -13,11 +14,13 @@ public class UserService {
     private final UserRepository userRepository;
     private final StudentProfileRepository studentProfileRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final DashboardService dashboardService;
 
-    public UserService(UserRepository userRepository, StudentProfileRepository studentProfileRepository, JdbcTemplate jdbcTemplate) {
+    public UserService(UserRepository userRepository, StudentProfileRepository studentProfileRepository, JdbcTemplate jdbcTemplate, DashboardService dashboardService) {
         this.userRepository = userRepository;
         this.studentProfileRepository = studentProfileRepository;
         this.jdbcTemplate = jdbcTemplate;
+        this.dashboardService = dashboardService;
     }
 
     public StudentProfileDto.ProfileView getProfile(Long userId) {
@@ -71,5 +74,6 @@ public class UserService {
                 request.getBio(),
                 request.getAvatarUrl()
         );
+        dashboardService.clearCache(null);
     }
 }

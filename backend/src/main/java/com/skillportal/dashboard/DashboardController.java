@@ -34,4 +34,11 @@ public class DashboardController {
         DashboardDto.PersonalizedStudentDashboard dashboard = dashboardService.getPersonalizedStudentDashboard(principal.getId());
         return ResponseEntity.ok(ApiResponse.success(dashboard));
     }
+
+    @GetMapping("/api/v1/dashboard/leaderboard")
+    @Operation(summary = "Get real-time live cohort leaderboard and authenticated user rank")
+    public ResponseEntity<ApiResponse<DashboardDto.LeaderboardSummary>> getLiveLeaderboard(
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(ApiResponse.success(dashboardService.getLiveLeaderboard(principal.getId())));
+    }
 }

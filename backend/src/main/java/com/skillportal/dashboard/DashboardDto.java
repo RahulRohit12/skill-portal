@@ -147,6 +147,8 @@ public class DashboardDto {
         private List<LeaderboardStudent> topStudents;
         private int currentUserRank;
         private int currentUserPoints;
+        private int currentUserSolvedCount;
+        private int totalStudents;
 
         public List<LeaderboardStudent> getTopStudents() { return topStudents; }
         public void setTopStudents(List<LeaderboardStudent> topStudents) { this.topStudents = topStudents; }
@@ -156,6 +158,12 @@ public class DashboardDto {
 
         public int getCurrentUserPoints() { return currentUserPoints; }
         public void setCurrentUserPoints(int currentUserPoints) { this.currentUserPoints = currentUserPoints; }
+
+        public int getCurrentUserSolvedCount() { return currentUserSolvedCount; }
+        public void setCurrentUserSolvedCount(int currentUserSolvedCount) { this.currentUserSolvedCount = currentUserSolvedCount; }
+
+        public int getTotalStudents() { return totalStudents; }
+        public void setTotalStudents(int totalStudents) { this.totalStudents = totalStudents; }
     }
 
     public static class LeaderboardStudent {
@@ -164,6 +172,7 @@ public class DashboardDto {
         private String name;
         private String avatarUrl;
         private int points;
+        private int solvedCount;
         private String batchName;
 
         public int getRank() { return rank; }
@@ -180,6 +189,9 @@ public class DashboardDto {
 
         public int getPoints() { return points; }
         public void setPoints(int points) { this.points = points; }
+
+        public int getSolvedCount() { return solvedCount; }
+        public void setSolvedCount(int solvedCount) { this.solvedCount = solvedCount; }
 
         public String getBatchName() { return batchName; }
         public void setBatchName(String batchName) { this.batchName = batchName; }
