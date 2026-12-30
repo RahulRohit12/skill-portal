@@ -17,10 +17,14 @@ import {
   Award,
   User,
   Wrench,
-  RotateCcw
+  RotateCcw,
+  FileText,
+  LayoutTemplate
 } from 'lucide-react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
+
+export type ResumeTemplateId = 'latex-serif' | 'tech-sans' | 'executive-compact';
 
 export interface SkillGroup {
   id: string;
@@ -71,11 +75,52 @@ export interface ResumeData {
 
 type SectionTab = 'header' | 'skills' | 'experience' | 'projects' | 'education' | 'extras';
 
+const TEMPLATE_OPTIONS: {
+  id: ResumeTemplateId;
+  name: string;
+  subtitle: string;
+  badge: string;
+}[] = [
+  {
+    id: 'latex-serif',
+    name: 'Classic LaTeX Serif',
+    subtitle: 'Liberation Serif · Exact A4 0.4×0.6in',
+    badge: '100% ATS · Default',
+  },
+  {
+    id: 'tech-sans',
+    name: 'Modern Tech Sans',
+    subtitle: 'Clean SWE · Company-First Layout',
+    badge: '100% ATS · Product',
+  },
+  {
+    id: 'executive-compact',
+    name: 'Compact Engineering',
+    subtitle: 'High-Density 1-Page Grid',
+    badge: '100% ATS · MNC',
+  },
+];
+
 const cleanHandle = (url: string): string =>
   (url || '')
     .trim()
     .replace(/^https?:\/\/(www\.)?/i, '')
     .replace(/\/+$/, '');
+
+const toHref = (val: string): string => {
+  const s = (val || '').trim();
+  if (!s) return '#';
+  if (/^https?:\/\//i.test(s)) return s;
+  return `https://${s}`;
+};
+
+const escTex = (s: string): string =>
+  (s || '')
+    .replace(/\\/g, '\\textbackslash{}')
+    .replace(/([&%$#_{}])/g, '\\$1')
+    .replace(/~/g, '\\textasciitilde{}')
+    .replace(/\^/g, '\\textasciicircum{}')
+    .replace(/–|—/g, '--');
 
 const uid = () => Math.random().toString(36).slice(2, 9);
 
@@ -86,7 +131,7 @@ const buildProfileStarterResume = (profile: any, authUser: any): ResumeData => {
   const github = cleanHandle(profile?.githubUrl) || 'github.com/username';
   const linkedin = cleanHandle(profile?.linkedinUrl) || 'linkedin.com/in/username';
   const college = profile?.college || 'Engineering College';
-  const rawSkills = (profile?.skills || 'Java, Spring Boot, MySQL, React, HTML5, CSS3, JavaScript')
+  const rawSkills = (profile?.skills || 'Java, JDBC, Python, SQL, MySQL, HTML5, CSS3, JavaScript')
     .split(',')
     .map((s: string) => s.trim())
     .filter(Boolean);
@@ -94,13 +139,13 @@ const buildProfileStarterResume = (profile: any, authUser: any): ResumeData => {
   const summary =
     profile?.bio && profile.bio.trim().length > 35
       ? profile.bio.trim()
-      : `Computer Science & Engineering student with hands-on experience in ${rawSkills
+      : `Entry-level Software Developer with a B.E. in Computer Science & Engineering (2026). Experienced in building full stack, database-driven applications using ${rawSkills
           .slice(0, 4)
-          .join(', ')}. Experienced in building and testing full-stack web applications, designing relational schemas, and solving algorithmic coding challenges. Seeking a Software Engineer / Full Stack Developer role to build scalable, reliable systems.`;
+          .join(', ')}, with hands-on internship and project experience delivering reliable, scalable systems.`;
 
   return {
     fullName,
-    location: 'Bengaluru, Karnataka',
+    location: 'Bengaluru, Karnataka, India',
     phone,
     email,
     linkedin,
@@ -108,69 +153,73 @@ const buildProfileStarterResume = (profile: any, authUser: any): ResumeData => {
     portfolio: cleanHandle(profile?.portfolioUrl || ''),
     summary,
     skills: [
-      { id: uid(), category: 'Languages', items: rawSkills.filter((s: string) => /java|python|sql|c\+\+|c#|js|javascript|typescript/i.test(s)).join(', ') || 'Java, Python, SQL' },
-      { id: uid(), category: 'Backend', items: 'Spring Boot, Hibernate (JPA), REST APIs, Microservices' },
-      { id: uid(), category: 'Databases', items: 'MySQL, MongoDB' },
+      {
+        id: uid(),
+        category: 'Programming Languages',
+        items: rawSkills.filter((s: string) => /java|python|sql|c\+\+|c#|js|javascript|typescript|\bc\b/i.test(s)).join(', ') || 'Java, Python, SQL, C',
+      },
       { id: uid(), category: 'Frontend', items: 'HTML5, CSS3, JavaScript, React' },
-      { id: uid(), category: 'Tools & Practices', items: 'Git, GitHub, CI/CD fundamentals, Unit Testing, VS Code' },
+      { id: uid(), category: 'Backend', items: 'Java, JDBC, Spring Boot, REST APIs' },
+      { id: uid(), category: 'Databases', items: 'MySQL, MongoDB' },
+      { id: uid(), category: 'Tools', items: 'Git, GitHub, VS Code, Vercel' },
       { id: uid(), category: 'Core Concepts', items: 'Data Structures & Algorithms, OOP, DBMS, Operating Systems, Computer Networks' },
     ],
     experiences: [
       {
         id: uid(),
-        company: 'Tech Solutions Pvt. Ltd.',
-        dateRange: 'Jan 2026 – Jun 2026',
-        role: 'Full Stack Software Intern',
+        company: 'TAP Academy',
+        dateRange: 'Jun 2026 – Present',
+        role: 'Full Stack Development Intern (Java)',
         bullets: [
-          'Developed responsive web applications backed by MySQL and Spring Boot REST APIs.',
-          'Implemented role-based authentication and optimized database queries for faster API response times.',
-          'Collaborated with engineering teams to debug, unit test, and deliver production-ready modules.',
+          'Developed full stack applications using Java, JDBC, SQL, HTML, CSS, and JavaScript.',
+          'Applied OOP principles (inheritance, polymorphism, abstraction, encapsulation) to design modular, reusable Java code.',
+          'Implemented end-to-end workflows spanning the front end, Java business logic, and SQL database layers.',
         ],
       },
     ],
     projects: [
       {
         id: uid(),
-        title: 'Enterprise Learning & Assessment Portal',
+        title: 'Skillex Portal – AI-Powered Learning Management System',
         date: '2026',
-        techStack: 'Java, Spring Boot, MySQL, React, TypeScript',
+        techStack: 'Java, JDBC, Spring Boot, MySQL, HTML, CSS, JavaScript',
         bullets: [
-          'Designed and built a full-stack portal supporting course tracking, timed MCQ assessments, and QR attendance.',
-          'Implemented automated code execution workflows and JWT-secured student/admin role access.',
-          'Structured normalized MySQL schemas with Flyway migrations for reliable multi-user persistence.',
+          'Developed an AI-powered learning management system with separate Student and Admin portals and normalized MySQL storage.',
+          'Built course hierarchies, recorded video lectures, timed mock tests, and an in-browser coding workspace with automated test cases.',
+          'Added QR-based classroom attendance with an admin scanner, student progress streaks, jobs board, and email notifications.',
         ],
       },
       {
         id: uid(),
-        title: 'Core Banking Transaction System',
-        date: '2025',
-        techStack: 'Java, Spring Boot, Hibernate, MySQL',
+        title: 'FinCore – Core Banking System',
+        date: '2026',
+        techStack: 'Java, JDBC, MySQL',
         bullets: [
-          'Built account management workflows for Savings, Current, and Fixed Deposit accounts using OOP principles.',
-          'Implemented transactional transfers with custom exception handling and automatic rollback safety.',
+          'Developed a banking application modeling Savings, Current, and Fixed Deposit accounts using OOP principles.',
+          'Implemented secure transactions with custom exception handling, rollback support, and mini-statement generation.',
         ],
       },
     ],
     educations: [
       {
         id: uid(),
-        degree: 'B.E. in Computer Science & Engineering',
+        degree: 'B.E., Computer Science & Engineering',
         years: '2022 – 2026',
         institution: college,
-        score: 'CGPA: 8.2 / 10',
+        score: 'CGPA: 8.2/10',
       },
       {
         id: uid(),
-        degree: 'Pre-University Course (PUC)',
+        degree: 'Pre-University Course',
         years: '2020 – 2022',
         institution: 'Pre-University Science College',
         score: '88%',
       },
     ],
     certifications: [
-      'Java Programming – SkillX Academy',
+      'Java Programming – Udemy',
+      'Python for Beginners – GUVI',
       'SQL Fundamentals – IBM',
-      'Git & REST APIs Workshop',
     ],
     languages: 'English, Hindi, Kannada',
   };
@@ -178,22 +227,21 @@ const buildProfileStarterResume = (profile: any, authUser: any): ResumeData => {
 
 const REFERENCE_TEMPLATE_RESUME: ResumeData = {
   fullName: 'PRAJWAL DIGGAVI',
-  location: 'Vijayapura, Karnataka',
+  location: 'Vijayapura, Karnataka, India',
   phone: '+91 96063 97090',
   email: 'diggaviprajwal49@gmail.com',
   linkedin: 'linkedin.com/in/prajwald49',
   github: 'github.com/prajwaldiggavi',
   portfolio: '',
   summary:
-    'Java developer and Information Science & Engineering graduate with hands-on experience in Core Java, Spring Boot, Hibernate, REST APIs and SQL, gained through two internships. Experienced in building and unit testing backend services, integrating AI/LLM-based features into production, and collaborating with cross-functional teams. Seeking a Java Engineer role to build scalable, secure and reliable systems.',
+    'Entry-level Software Developer with a B.E. in Information Science & Engineering (2026). Experienced in building full stack, database-driven applications and AI-powered features using Java, JDBC, and SQL, with internship experience delivering production-ready features alongside cross-functional teams. Eager to contribute to a software team building reliable, scalable products.',
   skills: [
-    { id: 's1', category: 'Languages', items: 'Java, Python, SQL, C' },
-    { id: 's2', category: 'Backend', items: 'Spring Boot, Hibernate (JPA), REST APIs, Microservices' },
-    { id: 's3', category: 'Databases', items: 'MySQL, MongoDB' },
-    { id: 's4', category: 'Frontend', items: 'HTML5, CSS3, JavaScript' },
-    { id: 's5', category: 'Tools & Practices', items: 'Git, GitHub, CI/CD fundamentals, Unit Testing, VS Code, Vercel' },
-    { id: 's6', category: 'AI / LLM', items: 'Prompt Engineering, AI-assisted feature development' },
-    { id: 's7', category: 'Core Concepts', items: 'Data Structures & Algorithms, OOP, DBMS, Operating Systems, Computer Networks' },
+    { id: 's1', category: 'Programming Languages', items: 'Java, Python, SQL, C' },
+    { id: 's2', category: 'Frontend', items: 'HTML5, CSS3, JavaScript' },
+    { id: 's3', category: 'Backend', items: 'Java, JDBC' },
+    { id: 's4', category: 'Databases', items: 'MySQL, MongoDB' },
+    { id: 's5', category: 'Tools', items: 'Git, GitHub, VS Code, Vercel' },
+    { id: 's6', category: 'Core Concepts', items: 'OOP, DBMS, Operating Systems, Computer Networks' },
   ],
   experiences: [
     {
@@ -202,57 +250,58 @@ const REFERENCE_TEMPLATE_RESUME: ResumeData = {
       dateRange: 'Jan 2026 – Jun 2026',
       role: 'AI & Full Stack Intern',
       bullets: [
-        'Built Lost & Found Reunion, a smart item-matching platform using advanced search and filtering techniques.',
-        'Developed Lumina Assessment Engine, an automated quiz generation, evaluation and performance reporting system.',
-        'Designed and integrated RESTful APIs for seamless frontend–backend communication.',
-        'Delivered production-ready features while collaborating with cross-functional networking and software teams.',
+        'Built Lost & Found Reunion, an item-matching platform with advanced search and filtering to connect lost and found listings.',
+        'Developed Lumina Assessment Engine, an automated system for quiz generation, evaluation, and performance reporting.',
+        'Delivered production-ready features in collaboration with cross-functional networking and software teams.',
       ],
     },
     {
       id: 'e2',
-      company: 'Cognify Technology',
-      dateRange: 'Summer 2024',
-      role: 'Full Stack Developer Intern',
+      company: 'TAP Academy',
+      dateRange: 'Jun 2026 – Present',
+      role: 'Full Stack Development Intern (Java)',
       bullets: [
-        'Developed responsive web applications backed by MySQL and REST APIs.',
-        'Improved application stability and performance through systematic debugging, testing and code optimization.',
-        'Designed, documented and maintained REST APIs across multiple application modules.',
+        'Developed full stack applications using Java, JDBC, SQL, HTML, CSS, and JavaScript.',
+        'Applied OOP principles (inheritance, polymorphism, abstraction, encapsulation) to design modular, reusable Java code.',
+        'Implemented end-to-end workflows spanning the front end, Java business logic, and SQL database layers.',
+        'Built FinCore, a Java banking system using OOP, JDBC, and MySQL.',
       ],
     },
   ],
   projects: [
     {
       id: 'p1',
-      title: 'FinCore – Core Banking System',
+      title: 'Skillex Portal – AI-Powered Learning Management System',
       date: '2026',
-      techStack: 'Java, Spring Boot, Hibernate, MySQL',
+      techStack: 'Java, JDBC, MySQL, HTML, CSS, JavaScript',
       bullets: [
-        'Developed a Java banking system using Spring Boot and OOP concepts for Savings, Current and Fixed Deposit accounts.',
-        'Implemented secure transactions with custom exception handling and rollback support.',
-        'Designed a normalized MySQL database and used Hibernate (JPA) for reliable data persistence.',
-        'Built interest calculation and mini-statement modules to improve banking operations.',
+        'Developed an AI-powered learning management system with separate Student and Admin portals, using Java and JDBC for backend logic and MySQL for data storage.',
+        'Designed a normalized MySQL schema (users, courses, modules, assignments, tests, attendance, notifications, jobs) and wrote SQL queries and JDBC data-access classes for reliable data handling.',
+        'Built learning features including courses with topic hierarchy, recorded video lectures, bookmarks, cheatsheets, assignments with lab submissions, and live classes.',
+        'Created assessment features including an MCQ question bank, timed mock tests, and an in-browser coding workspace with interactive problems and test cases.',
+        'Added QR-based attendance with an admin scanner, a student dashboard with progress stats and streaks, email notifications, a jobs board, and an AI learning assistant for student doubts.',
       ],
     },
     {
       id: 'p2',
-      title: 'CodNest – AI-Powered Learning Management Platform',
+      title: 'FinCore – Core Banking System',
       date: '2026',
-      techStack: 'Full-stack web application',
+      techStack: 'Java, JDBC, MySQL',
       bullets: [
-        'Designed a learning platform with Student, Instructor and Admin portals for course and user management.',
-        'Built course enrollment, video lectures, quizzes, assignments, progress tracking and certificate generation.',
-        'Implemented secure role-based authentication and an optimized database design for scalability and multi-user access.',
-        'Developed dashboards, analytics and AI-powered learning assistance to improve student engagement.',
+        'Developed a banking application modeling Savings, Current, and Fixed Deposit accounts using OOP principles.',
+        'Implemented secure transactions with custom exception handling and rollback support.',
+        'Designed a normalized MySQL schema and integrated it through JDBC.',
+        'Built interest calculation and mini-statement modules.',
       ],
     },
   ],
   educations: [
     {
       id: 'ed1',
-      degree: 'B.E. in Information Science & Engineering',
+      degree: 'B.E., Information Science & Engineering',
       years: '2022 – 2026',
       institution: 'BLDE Engineering College, Vijayapura',
-      score: 'CGPA: 8.1 / 10',
+      score: 'CGPA: 8.1/10',
     },
     {
       id: 'ed2',
@@ -270,16 +319,26 @@ const REFERENCE_TEMPLATE_RESUME: ResumeData = {
   languages: 'English, Hindi, Kannada',
 };
 
-const ACTION_VERBS_REGEX = /\b(built|developed|designed|implemented|engineered|architected|integrated|optimized|improved|created|delivered|automated|managed|tested|led|launched|deployed|configured)\b/i;
+const ACTION_VERBS_REGEX =
+  /\b(built|developed|designed|implemented|engineered|architected|integrated|optimized|improved|created|delivered|automated|managed|tested|led|launched|deployed|configured|applied|added)\b/i;
 
 export const ResumeBuilderPage: React.FC = () => {
   const { user } = useAuth();
   const storageKey = useMemo(
-    () => `skillx_ats_resume_v1_${(user?.email || 'student').toLowerCase()}`,
+    () => `skillx_ats_resume_v2_${(user?.email || 'student').toLowerCase()}`,
+    [user?.email]
+  );
+  const tplStorageKey = useMemo(
+    () => `skillx_ats_template_${(user?.email || 'student').toLowerCase()}`,
     [user?.email]
   );
 
   const [resume, setResume] = useState<ResumeData>(() => buildProfileStarterResume(null, user));
+  const [templateId, setTemplateId] = useState<ResumeTemplateId>(() => {
+    const saved = localStorage.getItem(`skillx_ats_template_${(user?.email || 'student').toLowerCase()}`);
+    if (saved === 'latex-serif' || saved === 'tech-sans' || saved === 'executive-compact') return saved;
+    return 'latex-serif';
+  });
   const [profileData, setProfileData] = useState<any | null>(null);
   const [activeTab, setActiveTab] = useState<SectionTab>('header');
   const [copiedPlain, setCopiedPlain] = useState(false);
@@ -313,6 +372,10 @@ export const ResumeBuilderPage: React.FC = () => {
     localStorage.setItem(storageKey, JSON.stringify(resume));
   }, [resume, storageKey]);
 
+  useEffect(() => {
+    localStorage.setItem(tplStorageKey, templateId);
+  }, [templateId, tplStorageKey]);
+
   const showToast = (msg: string) => {
     setSyncNotice(msg);
     setTimeout(() => setSyncNotice(null), 2800);
@@ -343,10 +406,10 @@ export const ResumeBuilderPage: React.FC = () => {
 
   const handleLoadReferenceExample = () => {
     setResume(REFERENCE_TEMPLATE_RESUME);
-    showToast('Loaded the single-column ATS reference template.');
+    showToast('Loaded the LaTeX Reference A4 resume content.');
   };
 
-  // ATS Completeness Analyzer
+  // Live ATS Completeness Analyzer
   const atsAnalysis = useMemo(() => {
     const allBullets = [
       ...resume.experiences.flatMap((e) => e.bullets),
@@ -397,35 +460,40 @@ export const ResumeBuilderPage: React.FC = () => {
     window.print();
   };
 
+  // Export clean Word-compatible (.doc) matching current structure
   const handleDownloadWord = () => {
     const contactLine1 = [resume.location, resume.phone, resume.email].filter((v) => v.trim()).join(' | ');
     const contactLine2 = [resume.linkedin, resume.github, resume.portfolio].filter((v) => v.trim()).join(' | ');
+    const fontFamily =
+      templateId === 'latex-serif'
+        ? '"Liberation Serif", Georgia, "Times New Roman", serif'
+        : 'Calibri, Arial, sans-serif';
 
     const html = `
       <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">
       <head><meta charset="utf-8"><title>${resume.fullName} - Resume</title>
       <style>
-        body { font-family: Calibri, Arial, sans-serif; color: #111; font-size: 10.5pt; line-height: 1.32; margin: 0.45in 0.55in; }
-        h1 { text-align: center; font-size: 17pt; text-transform: uppercase; margin: 0 0 3pt 0; letter-spacing: 0.5pt; }
-        .contact { text-align: center; font-size: 9.5pt; color: #222; margin: 0 0 2pt 0; }
-        h2 { font-size: 10.5pt; text-transform: uppercase; border-bottom: 1pt solid #222; padding-bottom: 2pt; margin: 10pt 0 4pt 0; }
+        body { font-family: ${fontFamily}; color: #111; font-size: 10.5pt; line-height: 1.28; margin: 0.4in 0.6in; }
+        h1 { text-align: center; font-size: 17pt; text-transform: uppercase; margin: 0 0 3pt 0; letter-spacing: 0.4pt; }
+        .contact { text-align: center; font-size: 10pt; color: #111; margin: 0 0 2pt 0; }
+        h2 { font-size: 10.5pt; text-transform: uppercase; border-bottom: 0.5pt solid #111; padding-bottom: 1.5pt; margin: 8pt 0 4pt 0; }
         table.row { width: 100%; border-collapse: collapse; margin-top: 4pt; }
         table.row td.left { font-weight: bold; }
         table.row td.right { text-align: right; white-space: nowrap; }
         .sub { font-style: italic; margin-bottom: 2pt; }
         ul { margin: 2pt 0 4pt 16pt; padding: 0; }
-        li { margin-bottom: 1.5pt; }
+        li { margin-bottom: 1pt; }
       </style></head><body>
       <h1>${resume.fullName}</h1>
       ${contactLine1 ? `<p class="contact">${contactLine1}</p>` : ''}
       ${contactLine2 ? `<p class="contact">${contactLine2}</p>` : ''}
-      ${resume.summary.trim() ? `<h2>SUMMARY</h2><p style="margin:0;">${resume.summary}</p>` : ''}
+      ${resume.summary.trim() ? `<h2>PROFESSIONAL SUMMARY</h2><p style="margin:0;">${resume.summary}</p>` : ''}
       ${
         resume.skills.length
-          ? `<h2>TECHNICAL SKILLS</h2><ul>${resume.skills
+          ? `<h2>TECHNICAL SKILLS</h2><div style="margin:2pt 0;">${resume.skills
               .filter((s) => s.category || s.items)
-              .map((s) => `<li><strong>${s.category}:</strong> ${s.items}</li>`)
-              .join('')}</ul>`
+              .map((s) => `<div><strong>${s.category}:</strong> ${s.items}</div>`)
+              .join('')}</div>`
           : ''
       }
       ${
@@ -433,8 +501,8 @@ export const ResumeBuilderPage: React.FC = () => {
           ? `<h2>EXPERIENCE</h2>${resume.experiences
               .map(
                 (ex) =>
-                  `<table class="row"><tr><td class="left">${ex.company}</td><td class="right">${ex.dateRange}</td></tr></table>` +
-                  `<div class="sub">${ex.role}</div>` +
+                  `<table class="row"><tr><td class="left">${ex.role}</td><td class="right">${ex.dateRange}</td></tr></table>` +
+                  `<div class="sub">${ex.company}</div>` +
                   `<ul>${ex.bullets.filter(Boolean).map((b) => `<li>${b}</li>`).join('')}</ul>`
               )
               .join('')}`
@@ -457,7 +525,7 @@ export const ResumeBuilderPage: React.FC = () => {
           ? `<h2>EDUCATION</h2>${resume.educations
               .map(
                 (ed) =>
-                  `<table class="row"><tr><td class="left">${ed.degree}</td><td class="right">${ed.years}</td></tr><tr><td>${ed.institution}</td><td class="right">${ed.score}</td></tr></table>`
+                  `<table class="row"><tr><td class="left">${ed.degree}${ed.score ? ` | ${ed.score}` : ''}</td><td class="right">${ed.years}</td></tr></table><div class="sub">${ed.institution}</div>`
               )
               .join('')}`
           : ''
@@ -480,37 +548,153 @@ export const ResumeBuilderPage: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
+  // Export clean Overleaf/XeLaTeX .tex source matching the exact user LaTeX template
+  const handleDownloadLatex = () => {
+    const line1Parts = [escTex(resume.location), escTex(resume.phone)].filter(Boolean);
+    if (resume.email.trim()) {
+      line1Parts.push(`\\href{mailto:${resume.email.trim()}}{${escTex(resume.email.trim())}}`);
+    }
+    const line2Parts = [resume.linkedin, resume.github, resume.portfolio]
+      .filter((u) => u.trim())
+      .map((u) => `\\href{${toHref(u)}}{${escTex(cleanHandle(u))}}`);
+
+    const tex = `\\documentclass[10.5pt,a4paper]{article}
+\\usepackage{fontspec}
+\\setmainfont{Liberation Serif}
+\\usepackage[left=0.6in,right=0.6in,top=0.4in,bottom=0.4in]{geometry}
+\\usepackage{enumitem}
+\\usepackage[hidelinks,pdftitle={${escTex(resume.fullName)} - Resume},pdfauthor={${escTex(resume.fullName)}}]{hyperref}
+\\usepackage{titlesec}
+
+\\pagestyle{empty}
+\\setlength{\\parindent}{0pt}
+\\raggedbottom
+\\hyphenpenalty=10000
+\\exhyphenpenalty=10000
+
+\\titleformat{\\section}{\\bfseries\\normalsize\\MakeUppercase}{}{0em}{}[\\vspace{-6pt}\\rule{\\linewidth}{0.5pt}]
+\\titlespacing*{\\section}{0pt}{5pt}{3pt}
+
+\\setlist[itemize]{leftmargin=0.2in,itemsep=0pt,topsep=1pt,parsep=0pt}
+
+\\newcommand{\\entry}[3]{\\textbf{#1} \\hfill #3\\\\ \\textit{#2}\\vspace{1pt}}
+
+\\begin{document}
+
+\\begin{center}
+  {\\LARGE\\bfseries ${escTex((resume.fullName || 'YOUR NAME').toUpperCase())}}\\\\[3pt]
+  ${line1Parts.join(' $|$ ')}${line2Parts.length ? '\\\\\n  ' + line2Parts.join(' $|$ ') : ''}
+\\end{center}
+
+${
+  resume.summary.trim()
+    ? `\\section{Professional Summary}\n${escTex(resume.summary)}\n`
+    : ''
+}
+${
+  resume.skills.some((s) => s.category.trim() || s.items.trim())
+    ? `\\section{Technical Skills}
+\\begin{itemize}[leftmargin=0pt,label={}]
+${resume.skills
+  .filter((s) => s.category.trim() || s.items.trim())
+  .map((s) => `  \\item \\textbf{${escTex(s.category)}:} ${escTex(s.items)}`)
+  .join('\n')}
+\\end{itemize}\n`
+    : ''
+}
+${
+  resume.experiences.length
+    ? `\\section{Experience}
+${resume.experiences
+  .map(
+    (ex) => `\\entry{${escTex(ex.role)}}{${escTex(ex.company)}}{${escTex(ex.dateRange)}}
+\\begin{itemize}
+${ex.bullets
+  .filter((b) => b.trim())
+  .map((b) => `  \\item ${escTex(b)}`)
+  .join('\n')}
+\\end{itemize}`
+  )
+  .join('\n\n\\vspace{3pt}\n')}\n`
+    : ''
+}
+${
+  resume.projects.length
+    ? `\\section{Projects}
+${resume.projects
+  .map(
+    (pr) => `\\entry{${escTex(pr.title)}}{${escTex(pr.techStack)}}{${escTex(pr.date)}}
+\\begin{itemize}
+${pr.bullets
+  .filter((b) => b.trim())
+  .map((b) => `  \\item ${escTex(b)}`)
+  .join('\n')}
+\\end{itemize}`
+  )
+  .join('\n\n\\vspace{3pt}\n')}\n`
+    : ''
+}
+${
+  resume.educations.length
+    ? `\\section{Education}
+${resume.educations
+  .map(
+    (ed) =>
+      `\\entry{${escTex(ed.degree)}${ed.score.trim() ? ` $|$ ${escTex(ed.score)}` : ''}}{${escTex(
+        ed.institution
+      )}}{${escTex(ed.years)}}`
+  )
+  .join('\n\\vspace{2pt}\n\n')}\n`
+    : ''
+}
+${
+  resume.certifications.some((c) => c.trim())
+    ? `\\section{Certifications}\n${resume.certifications
+        .filter((c) => c.trim())
+        .map((c) => escTex(c))
+        .join(' $|$ ')}\n`
+    : ''
+}
+${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n` : ''}
+\\end{document}
+`;
+
+    const blob = new Blob([tex], { type: 'application/x-tex' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(resume.fullName || 'Resume').replace(/\s+/g, '_')}_ATS_Resume.tex`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Downloaded Overleaf/XeLaTeX (.tex) source file.');
+  };
+
   const handleCopyPlainText = () => {
     const text = [
       resume.fullName.toUpperCase(),
       [resume.location, resume.phone, resume.email].filter(Boolean).join(' | '),
       [resume.linkedin, resume.github, resume.portfolio].filter(Boolean).join(' | '),
       '',
-      'SUMMARY',
+      'PROFESSIONAL SUMMARY',
       resume.summary,
       '',
       'TECHNICAL SKILLS',
-      ...resume.skills.map((s) => `• ${s.category}: ${s.items}`),
+      ...resume.skills.map((s) => `${s.category}: ${s.items}`),
       '',
       'EXPERIENCE',
       ...resume.experiences.flatMap((ex) => [
-        `${ex.company} (${ex.dateRange})`,
-        ex.role,
+        `${ex.role} | ${ex.company} (${ex.dateRange})`,
         ...ex.bullets.map((b) => `• ${b}`),
       ]),
       '',
       'PROJECTS',
       ...resume.projects.flatMap((pr) => [
-        `${pr.title} (${pr.date})`,
-        pr.techStack,
+        `${pr.title} | ${pr.techStack} (${pr.date})`,
         ...pr.bullets.map((b) => `• ${b}`),
       ]),
       '',
       'EDUCATION',
-      ...resume.educations.flatMap((ed) => [
-        `${ed.degree} (${ed.years})`,
-        `${ed.institution} — ${ed.score}`,
-      ]),
+      ...resume.educations.map((ed) => `${ed.degree}${ed.score ? ` | ${ed.score}` : ''} — ${ed.institution} (${ed.years})`),
       '',
       'CERTIFICATIONS',
       resume.certifications.filter(Boolean).join(' | '),
@@ -533,15 +717,521 @@ export const ResumeBuilderPage: React.FC = () => {
     { id: 'extras', label: 'Certs & Languages', icon: Award },
   ];
 
-  const contactRow1 = [resume.location, resume.phone, resume.email].filter((v) => v.trim());
+  const contactRow1 = [resume.location, resume.phone].filter((v) => v.trim());
   const contactRow2 = [resume.linkedin, resume.github, resume.portfolio].filter((v) => v.trim());
+
+  // Render A4 Resume Sheet for all 3 100%-ATS templates
+  const renderAtsSheet = () => {
+    // 1. EXACT CLASSIC LATEX SERIF (matching shared .tex verbatim)
+    if (templateId === 'latex-serif') {
+      return (
+        <div
+          id="ats-resume-sheet"
+          style={{ fontFamily: '"Liberation Serif", Georgia, "Times New Roman", Times, serif' }}
+          className="mx-auto w-full max-w-[794px] min-h-[1123px] bg-white text-[#000000] px-11 py-8 rounded-lg shadow-2xl border border-slate-200"
+        >
+          {/* Centered LaTeX Title + Links */}
+          <div className="text-center mb-2">
+            <h1 className="text-[21px] font-bold uppercase tracking-[0.02em] text-black leading-tight mb-[3px]">
+              {resume.fullName || 'YOUR NAME'}
+            </h1>
+            <p className="text-[12.5px] text-black leading-snug">
+              {contactRow1.join(' | ')}
+              {contactRow1.length > 0 && resume.email.trim() ? ' | ' : ''}
+              {resume.email.trim() && (
+                <a href={`mailto:${resume.email.trim()}`} className="text-black no-underline hover:underline">
+                  {resume.email.trim()}
+                </a>
+              )}
+            </p>
+            {contactRow2.length > 0 && (
+              <p className="text-[12.5px] text-black leading-snug">
+                {contactRow2.map((link, i) => (
+                  <React.Fragment key={link + i}>
+                    {i > 0 && ' | '}
+                    <a
+                      href={toHref(link)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-black no-underline hover:underline"
+                    >
+                      {cleanHandle(link)}
+                    </a>
+                  </React.Fragment>
+                ))}
+              </p>
+            )}
+          </div>
+
+          {/* PROFESSIONAL SUMMARY */}
+          {resume.summary.trim() && (
+            <section className="mt-2.5 mb-2">
+              <h2 className="text-[13px] font-bold uppercase text-black border-b-[0.75px] border-black pb-[1.5px] mb-1">
+                PROFESSIONAL SUMMARY
+              </h2>
+              <p className="text-[12.5px] leading-[1.28] text-black">{resume.summary}</p>
+            </section>
+          )}
+
+          {/* TECHNICAL SKILLS (leftmargin=0pt, label={}) */}
+          {resume.skills.some((s) => s.category.trim() || s.items.trim()) && (
+            <section className="mt-2 mb-2">
+              <h2 className="text-[13px] font-bold uppercase text-black border-b-[0.75px] border-black pb-[1.5px] mb-1">
+                TECHNICAL SKILLS
+              </h2>
+              <div className="space-y-[1.5px] text-[12.5px] leading-[1.28] text-black">
+                {resume.skills
+                  .filter((s) => s.category.trim() || s.items.trim())
+                  .map((s) => (
+                    <div key={s.id}>
+                      <span className="font-bold">{s.category}:</span> {s.items}
+                    </div>
+                  ))}
+              </div>
+            </section>
+          )}
+
+          {/* EXPERIENCE (\entry{Role}{Company}{Date}) */}
+          {resume.experiences.length > 0 && (
+            <section className="mt-2 mb-2">
+              <h2 className="text-[13px] font-bold uppercase text-black border-b-[0.75px] border-black pb-[1.5px] mb-1">
+                EXPERIENCE
+              </h2>
+              <div className="space-y-2">
+                {resume.experiences.map((ex) => (
+                  <div key={ex.id}>
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span className="text-[12.8px] font-bold text-black">{ex.role}</span>
+                      <span className="text-[12.5px] text-black tabular-nums shrink-0">{ex.dateRange}</span>
+                    </div>
+                    {ex.company.trim() && (
+                      <div className="text-[12.5px] italic text-black mb-[2px]">{ex.company}</div>
+                    )}
+                    {ex.bullets.some((b) => b.trim()) && (
+                      <ul className="list-disc pl-5 space-y-[1px] text-[12.3px] leading-[1.28] text-black">
+                        {ex.bullets
+                          .filter((b) => b.trim())
+                          .map((b, i) => (
+                            <li key={i}>{b}</li>
+                          ))}
+                      </ul>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* PROJECTS (\entry{Project}{Tech Stack}{Date}) */}
+          {resume.projects.length > 0 && (
+            <section className="mt-2 mb-2">
+              <h2 className="text-[13px] font-bold uppercase text-black border-b-[0.75px] border-black pb-[1.5px] mb-1">
+                PROJECTS
+              </h2>
+              <div className="space-y-2">
+                {resume.projects.map((pr) => (
+                  <div key={pr.id}>
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span className="text-[12.8px] font-bold text-black">{pr.title}</span>
+                      <span className="text-[12.5px] text-black tabular-nums shrink-0">{pr.date}</span>
+                    </div>
+                    {pr.techStack.trim() && (
+                      <div className="text-[12.5px] italic text-black mb-[2px]">{pr.techStack}</div>
+                    )}
+                    {pr.bullets.some((b) => b.trim()) && (
+                      <ul className="list-disc pl-5 space-y-[1px] text-[12.3px] leading-[1.28] text-black">
+                        {pr.bullets
+                          .filter((b) => b.trim())
+                          .map((b, i) => (
+                            <li key={i}>{b}</li>
+                          ))}
+                      </ul>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* EDUCATION (\entry{Degree | Score}{College}{Years}) */}
+          {resume.educations.length > 0 && (
+            <section className="mt-2 mb-2">
+              <h2 className="text-[13px] font-bold uppercase text-black border-b-[0.75px] border-black pb-[1.5px] mb-1">
+                EDUCATION
+              </h2>
+              <div className="space-y-1.5">
+                {resume.educations.map((ed) => (
+                  <div key={ed.id}>
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span className="text-[12.8px] font-bold text-black">
+                        {ed.degree}
+                        {ed.score.trim() ? ` | ${ed.score}` : ''}
+                      </span>
+                      <span className="text-[12.5px] text-black tabular-nums shrink-0">{ed.years}</span>
+                    </div>
+                    <div className="text-[12.5px] italic text-black">{ed.institution}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* CERTIFICATIONS */}
+          {resume.certifications.some((c) => c.trim()) && (
+            <section className="mt-2 mb-2">
+              <h2 className="text-[13px] font-bold uppercase text-black border-b-[0.75px] border-black pb-[1.5px] mb-1">
+                CERTIFICATIONS
+              </h2>
+              <p className="text-[12.5px] leading-[1.28] text-black">
+                {resume.certifications.filter((c) => c.trim()).join(' | ')}
+              </p>
+            </section>
+          )}
+
+          {/* LANGUAGES */}
+          {resume.languages.trim() && (
+            <section className="mt-2">
+              <h2 className="text-[13px] font-bold uppercase text-black border-b-[0.75px] border-black pb-[1.5px] mb-1">
+                LANGUAGES
+              </h2>
+              <p className="text-[12.5px] leading-[1.28] text-black">{resume.languages}</p>
+            </section>
+          )}
+        </div>
+      );
+    }
+
+    // 2. MODERN TECH SANS (Clean Silicon Valley / Product Engineering Standard)
+    if (templateId === 'tech-sans') {
+      return (
+        <div
+          id="ats-resume-sheet"
+          style={{ fontFamily: 'Calibri, "Segoe UI", Arial, Helvetica, sans-serif' }}
+          className="mx-auto w-full max-w-[794px] min-h-[1123px] bg-white text-[#111827] px-10 py-8 rounded-lg shadow-2xl border border-slate-200"
+        >
+          <div className="text-center mb-3">
+            <h1 className="text-[21px] font-bold uppercase tracking-[0.04em] text-[#0f172a] leading-tight">
+              {resume.fullName || 'YOUR NAME'}
+            </h1>
+            <p className="text-[11px] text-[#334155] mt-1">
+              {contactRow1.join(' | ')}
+              {contactRow1.length > 0 && resume.email.trim() ? ' | ' : ''}
+              {resume.email.trim() && (
+                <a href={`mailto:${resume.email.trim()}`} className="text-[#334155] no-underline hover:underline">
+                  {resume.email.trim()}
+                </a>
+              )}
+            </p>
+            {contactRow2.length > 0 && (
+              <p className="text-[11px] text-[#334155]">
+                {contactRow2.map((link, i) => (
+                  <React.Fragment key={link + i}>
+                    {i > 0 && ' | '}
+                    <a href={toHref(link)} target="_blank" rel="noreferrer" className="text-[#334155] no-underline hover:underline">
+                      {cleanHandle(link)}
+                    </a>
+                  </React.Fragment>
+                ))}
+              </p>
+            )}
+          </div>
+
+          {resume.summary.trim() && (
+            <section className="mb-2.5">
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#0f172a] border-b border-[#334155] pb-[2px] mb-1.5">
+                SUMMARY
+              </h2>
+              <p className="text-[11px] leading-[1.38] text-[#1f2937]">{resume.summary}</p>
+            </section>
+          )}
+
+          {resume.skills.some((s) => s.category.trim() || s.items.trim()) && (
+            <section className="mb-2.5">
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#0f172a] border-b border-[#334155] pb-[2px] mb-1.5">
+                TECHNICAL SKILLS
+              </h2>
+              <ul className="list-disc pl-4 space-y-[2px] text-[11px] leading-[1.34] text-[#1f2937]">
+                {resume.skills
+                  .filter((s) => s.category.trim() || s.items.trim())
+                  .map((s) => (
+                    <li key={s.id}>
+                      <span className="font-bold text-[#0f172a]">{s.category}:</span> {s.items}
+                    </li>
+                  ))}
+              </ul>
+            </section>
+          )}
+
+          {resume.experiences.length > 0 && (
+            <section className="mb-2.5">
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#0f172a] border-b border-[#334155] pb-[2px] mb-1.5">
+                EXPERIENCE
+              </h2>
+              <div className="space-y-2">
+                {resume.experiences.map((ex) => (
+                  <div key={ex.id}>
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span className="text-[11.3px] font-bold text-[#0f172a]">{ex.company}</span>
+                      <span className="text-[11px] text-[#334155] tabular-nums shrink-0">{ex.dateRange}</span>
+                    </div>
+                    {ex.role.trim() && <div className="text-[11px] italic text-[#334155] mb-0.5">{ex.role}</div>}
+                    {ex.bullets.some((b) => b.trim()) && (
+                      <ul className="list-disc pl-4 space-y-[1.5px] text-[11px] leading-[1.34] text-[#1f2937]">
+                        {ex.bullets
+                          .filter((b) => b.trim())
+                          .map((b, i) => (
+                            <li key={i}>{b}</li>
+                          ))}
+                      </ul>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {resume.projects.length > 0 && (
+            <section className="mb-2.5">
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#0f172a] border-b border-[#334155] pb-[2px] mb-1.5">
+                PROJECTS
+              </h2>
+              <div className="space-y-2">
+                {resume.projects.map((pr) => (
+                  <div key={pr.id}>
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span className="text-[11.3px] font-bold text-[#0f172a]">{pr.title}</span>
+                      <span className="text-[11px] text-[#334155] tabular-nums shrink-0">{pr.date}</span>
+                    </div>
+                    {pr.techStack.trim() && <div className="text-[11px] italic text-[#334155] mb-0.5">{pr.techStack}</div>}
+                    {pr.bullets.some((b) => b.trim()) && (
+                      <ul className="list-disc pl-4 space-y-[1.5px] text-[11px] leading-[1.34] text-[#1f2937]">
+                        {pr.bullets
+                          .filter((b) => b.trim())
+                          .map((b, i) => (
+                            <li key={i}>{b}</li>
+                          ))}
+                      </ul>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {resume.educations.length > 0 && (
+            <section className="mb-2.5">
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#0f172a] border-b border-[#334155] pb-[2px] mb-1.5">
+                EDUCATION
+              </h2>
+              <div className="space-y-1.5">
+                {resume.educations.map((ed) => (
+                  <div key={ed.id}>
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span className="text-[11.3px] font-bold text-[#0f172a]">{ed.degree}</span>
+                      <span className="text-[11px] text-[#334155] tabular-nums shrink-0">{ed.years}</span>
+                    </div>
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span className="text-[11px] text-[#334155]">{ed.institution}</span>
+                      <span className="text-[11px] font-medium text-[#0f172a] tabular-nums shrink-0">{ed.score}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {resume.certifications.some((c) => c.trim()) && (
+            <section className="mb-2.5">
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#0f172a] border-b border-[#334155] pb-[2px] mb-1.5">
+                CERTIFICATIONS
+              </h2>
+              <p className="text-[11px] leading-[1.36] text-[#1f2937]">
+                {resume.certifications.filter((c) => c.trim()).join(' | ')}
+              </p>
+            </section>
+          )}
+
+          {resume.languages.trim() && (
+            <section>
+              <h2 className="text-[11px] font-bold uppercase tracking-[0.07em] text-[#0f172a] border-b border-[#334155] pb-[2px] mb-1.5">
+                LANGUAGES
+              </h2>
+              <p className="text-[11px] leading-[1.36] text-[#1f2937]">{resume.languages}</p>
+            </section>
+          )}
+        </div>
+      );
+    }
+
+    // 3. COMPACT ENGINEERING (High-Density Left-Aligned MNC Standard — 100% Single-Column ATS)
+    return (
+      <div
+        id="ats-resume-sheet"
+        style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
+        className="mx-auto w-full max-w-[794px] min-h-[1123px] bg-white text-[#111111] px-9 py-7 rounded-lg shadow-2xl border border-slate-200"
+      >
+        <div className="border-b-2 border-[#111111] pb-2 mb-2.5">
+          <h1 className="text-[20px] font-bold uppercase tracking-[0.02em] text-[#111111] leading-tight">
+            {resume.fullName || 'YOUR NAME'}
+          </h1>
+          <div className="text-[10.5px] text-[#222222] mt-1 flex flex-wrap gap-x-2">
+            <span>{contactRow1.join(' · ')}</span>
+            {resume.email.trim() && (
+              <>
+                <span>·</span>
+                <a href={`mailto:${resume.email.trim()}`} className="text-[#111111] no-underline hover:underline">
+                  {resume.email.trim()}
+                </a>
+              </>
+            )}
+            {contactRow2.map((link, i) => (
+              <React.Fragment key={link + i}>
+                <span>·</span>
+                <a href={toHref(link)} target="_blank" rel="noreferrer" className="text-[#111111] no-underline hover:underline">
+                  {cleanHandle(link)}
+                </a>
+              </React.Fragment>
+            ))}
+          </div>
+        </div>
+
+        {resume.summary.trim() && (
+          <section className="mb-2">
+            <h2 className="text-[10.5px] font-bold uppercase tracking-[0.06em] bg-[#f3f4f6] text-[#111111] px-1.5 py-[2px] mb-1">
+              PROFESSIONAL SUMMARY
+            </h2>
+            <p className="text-[10.5px] leading-[1.34] text-[#1a1a1a]">{resume.summary}</p>
+          </section>
+        )}
+
+        {resume.skills.some((s) => s.category.trim() || s.items.trim()) && (
+          <section className="mb-2">
+            <h2 className="text-[10.5px] font-bold uppercase tracking-[0.06em] bg-[#f3f4f6] text-[#111111] px-1.5 py-[2px] mb-1">
+              TECHNICAL SKILLS
+            </h2>
+            <div className="grid grid-cols-1 gap-[2px] text-[10.5px] leading-[1.32]">
+              {resume.skills
+                .filter((s) => s.category.trim() || s.items.trim())
+                .map((s) => (
+                  <div key={s.id}>
+                    <span className="font-bold text-[#111111]">{s.category}:</span> {s.items}
+                  </div>
+                ))}
+            </div>
+          </section>
+        )}
+
+        {resume.experiences.length > 0 && (
+          <section className="mb-2">
+            <h2 className="text-[10.5px] font-bold uppercase tracking-[0.06em] bg-[#f3f4f6] text-[#111111] px-1.5 py-[2px] mb-1">
+              EXPERIENCE
+            </h2>
+            <div className="space-y-1.5">
+              {resume.experiences.map((ex) => (
+                <div key={ex.id}>
+                  <div className="flex items-baseline justify-between gap-4">
+                    <span className="text-[10.8px] font-bold text-[#111111]">
+                      {ex.role} — <span className="font-semibold italic">{ex.company}</span>
+                    </span>
+                    <span className="text-[10.5px] text-[#222222] tabular-nums shrink-0">{ex.dateRange}</span>
+                  </div>
+                  {ex.bullets.some((b) => b.trim()) && (
+                    <ul className="list-disc pl-4 space-y-[1px] text-[10.5px] leading-[1.32] text-[#1a1a1a] mt-0.5">
+                      {ex.bullets
+                        .filter((b) => b.trim())
+                        .map((b, i) => (
+                          <li key={i}>{b}</li>
+                        ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {resume.projects.length > 0 && (
+          <section className="mb-2">
+            <h2 className="text-[10.5px] font-bold uppercase tracking-[0.06em] bg-[#f3f4f6] text-[#111111] px-1.5 py-[2px] mb-1">
+              PROJECTS
+            </h2>
+            <div className="space-y-1.5">
+              {resume.projects.map((pr) => (
+                <div key={pr.id}>
+                  <div className="flex items-baseline justify-between gap-4">
+                    <span className="text-[10.8px] font-bold text-[#111111]">
+                      {pr.title}
+                      {pr.techStack.trim() && (
+                        <span className="font-normal italic text-[#333333]"> ({pr.techStack})</span>
+                      )}
+                    </span>
+                    <span className="text-[10.5px] text-[#222222] tabular-nums shrink-0">{pr.date}</span>
+                  </div>
+                  {pr.bullets.some((b) => b.trim()) && (
+                    <ul className="list-disc pl-4 space-y-[1px] text-[10.5px] leading-[1.32] text-[#1a1a1a] mt-0.5">
+                      {pr.bullets
+                        .filter((b) => b.trim())
+                        .map((b, i) => (
+                          <li key={i}>{b}</li>
+                        ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {resume.educations.length > 0 && (
+          <section className="mb-2">
+            <h2 className="text-[10.5px] font-bold uppercase tracking-[0.06em] bg-[#f3f4f6] text-[#111111] px-1.5 py-[2px] mb-1">
+              EDUCATION
+            </h2>
+            <div className="space-y-1">
+              {resume.educations.map((ed) => (
+                <div key={ed.id} className="flex items-baseline justify-between gap-4 text-[10.5px]">
+                  <div>
+                    <span className="font-bold text-[#111111]">{ed.degree}</span>
+                    {ed.score.trim() && <span className="font-semibold"> · {ed.score}</span>}
+                    <span className="text-[#333333]"> — {ed.institution}</span>
+                  </div>
+                  <span className="text-[#222222] tabular-nums shrink-0">{ed.years}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {(resume.certifications.some((c) => c.trim()) || resume.languages.trim()) && (
+          <section>
+            <h2 className="text-[10.5px] font-bold uppercase tracking-[0.06em] bg-[#f3f4f6] text-[#111111] px-1.5 py-[2px] mb-1">
+              CERTIFICATIONS &amp; LANGUAGES
+            </h2>
+            <div className="space-y-[2px] text-[10.5px] leading-[1.32] text-[#1a1a1a]">
+              {resume.certifications.some((c) => c.trim()) && (
+                <div>
+                  <span className="font-bold">Certifications:</span>{' '}
+                  {resume.certifications.filter((c) => c.trim()).join(' | ')}
+                </div>
+              )}
+              {resume.languages.trim() && (
+                <div>
+                  <span className="font-bold">Languages:</span> {resume.languages}
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-5 max-w-[1520px] mx-auto pb-12 print-reset-layout">
       {/* Top Action Header (hidden when printing) */}
       <div className="no-print bg-[#111318] border border-[#1e222d] rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="w-8 h-8 rounded-lg bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
               <ScrollText className="w-4 h-4" />
             </div>
@@ -549,11 +1239,11 @@ export const ResumeBuilderPage: React.FC = () => {
               ATS Resume Generator
             </h1>
             <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[11px] font-medium">
-              Single-Column Standard
+              A4 · 3 Verified ATS Templates
             </span>
           </div>
           <p className="text-xs sm:text-sm text-slate-400">
-            Customize your profile, projects, and technical skills to generate a clean, recruiter-verified ATS PDF resume.
+            Generate a crisp single-column A4 resume auto-filled with your SkillX details, custom projects &amp; skills, and export as PDF, Word, or LaTeX (.tex).
           </p>
         </div>
 
@@ -572,13 +1262,12 @@ export const ResumeBuilderPage: React.FC = () => {
             className="px-3 py-2 rounded-lg bg-[#161922] hover:bg-[#1c202c] border border-[#232836] text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-colors"
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>Reference Sample</span>
+            <span>LaTeX Sample</span>
           </button>
           <button
             type="button"
             onClick={handleLoadStarter}
             className="px-3 py-2 rounded-lg bg-[#161922] hover:bg-[#1c202c] border border-[#232836] text-xs font-medium text-slate-300 flex items-center gap-1.5 transition-colors"
-            title="Reset back to your profile starter template"
           >
             <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
             <span>Reset Starter</span>
@@ -590,6 +1279,14 @@ export const ResumeBuilderPage: React.FC = () => {
           >
             {copiedPlain ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-slate-400" />}
             <span>{copiedPlain ? 'Copied' : 'Copy Text'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleDownloadLatex}
+            className="px-3 py-2 rounded-lg bg-[#161922] hover:bg-[#1c202c] border border-[#232836] text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-colors"
+          >
+            <FileText className="w-3.5 h-3.5 text-amber-400" />
+            <span>LaTeX (.tex)</span>
           </button>
           <button
             type="button"
@@ -605,9 +1302,51 @@ export const ResumeBuilderPage: React.FC = () => {
             className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
           >
             <Printer className="w-3.5 h-3.5" />
-            <span>Download ATS PDF</span>
+            <span>Download A4 PDF</span>
           </button>
         </div>
+      </div>
+
+      {/* 3-Template Selector Bar */}
+      <div className="no-print grid grid-cols-1 md:grid-cols-3 gap-3">
+        {TEMPLATE_OPTIONS.map((tpl) => {
+          const active = templateId === tpl.id;
+          return (
+            <button
+              key={tpl.id}
+              type="button"
+              onClick={() => setTemplateId(tpl.id)}
+              className={`text-left p-3.5 rounded-xl border transition-all flex items-start justify-between gap-3 ${
+                active
+                  ? 'bg-[#151c2e] border-blue-500/70 text-white'
+                  : 'bg-[#111318] border-[#1e222d] hover:border-[#2c3347] text-slate-300'
+              }`}
+            >
+              <div className="flex items-start gap-2.5 min-w-0">
+                <div
+                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                    active ? 'bg-blue-600 text-white' : 'bg-[#161922] text-slate-400 border border-[#232836]'
+                  }`}
+                >
+                  <LayoutTemplate className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs sm:text-sm font-semibold truncate">{tpl.name}</div>
+                  <div className="text-[11px] text-slate-400 truncate">{tpl.subtitle}</div>
+                </div>
+              </div>
+              <span
+                className={`px-2 py-0.5 rounded-md text-[10px] font-medium shrink-0 ${
+                  active
+                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                    : 'bg-[#161922] text-slate-400 border border-[#232836]'
+                }`}
+              >
+                {tpl.badge}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {syncNotice && (
@@ -620,7 +1359,6 @@ export const ResumeBuilderPage: React.FC = () => {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN: Structured Resume Editor + ATS Readiness Score */}
         <div className="no-print xl:col-span-5 space-y-4">
-          {/* Live ATS Readiness Card */}
           <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div>
@@ -674,7 +1412,6 @@ export const ResumeBuilderPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Section Tabs */}
           <div className="bg-[#111318] border border-[#1e222d] rounded-2xl overflow-hidden">
             <div className="flex overflow-x-auto border-b border-[#1e222d] bg-[#0d1016] no-scrollbar">
               {tabs.map((t) => {
@@ -699,7 +1436,6 @@ export const ResumeBuilderPage: React.FC = () => {
             </div>
 
             <div className="p-4 sm:p-5 space-y-4">
-              {/* TAB 1: HEADER & SUMMARY */}
               {activeTab === 'header' && (
                 <div className="space-y-3">
                   <div>
@@ -713,7 +1449,7 @@ export const ResumeBuilderPage: React.FC = () => {
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] font-medium text-slate-400 mb-1">Location (City, State)</label>
+                      <label className="block text-[11px] font-medium text-slate-400 mb-1">Location (City, State, Country)</label>
                       <input
                         type="text"
                         value={resume.location}
@@ -784,7 +1520,6 @@ export const ResumeBuilderPage: React.FC = () => {
                 </div>
               )}
 
-              {/* TAB 2: TECHNICAL SKILLS */}
               {activeTab === 'skills' && (
                 <div className="space-y-3">
                   {resume.skills.map((skill, idx) => (
@@ -792,7 +1527,7 @@ export const ResumeBuilderPage: React.FC = () => {
                       <div className="flex items-center justify-between gap-2">
                         <input
                           type="text"
-                          placeholder="Category (e.g. Languages)"
+                          placeholder="Category (e.g. Programming Languages)"
                           value={skill.category}
                           onChange={(e) => {
                             const next = [...resume.skills];
@@ -838,7 +1573,6 @@ export const ResumeBuilderPage: React.FC = () => {
                 </div>
               )}
 
-              {/* TAB 3: EXPERIENCE */}
               {activeTab === 'experience' && (
                 <div className="space-y-4">
                   {resume.experiences.map((ex, idx) => (
@@ -856,11 +1590,11 @@ export const ResumeBuilderPage: React.FC = () => {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <input
                           type="text"
-                          placeholder="Company Name"
-                          value={ex.company}
+                          placeholder="Role Title (e.g. Full Stack Intern)"
+                          value={ex.role}
                           onChange={(e) => {
                             const next = [...resume.experiences];
-                            next[idx] = { ...ex, company: e.target.value };
+                            next[idx] = { ...ex, role: e.target.value };
                             setResume({ ...resume, experiences: next });
                           }}
                           className="px-2.5 py-1.5 rounded-lg bg-[#0d1016] border border-[#232836] text-xs font-medium text-white outline-none"
@@ -879,11 +1613,11 @@ export const ResumeBuilderPage: React.FC = () => {
                       </div>
                       <input
                         type="text"
-                        placeholder="Role Title (e.g. AI & Full Stack Intern)"
-                        value={ex.role}
+                        placeholder="Company / Organization Name"
+                        value={ex.company}
                         onChange={(e) => {
                           const next = [...resume.experiences];
-                          next[idx] = { ...ex, role: e.target.value };
+                          next[idx] = { ...ex, company: e.target.value };
                           setResume({ ...resume, experiences: next });
                         }}
                         className="w-full px-2.5 py-1.5 rounded-lg bg-[#0d1016] border border-[#232836] text-xs text-slate-200 outline-none"
@@ -949,7 +1683,6 @@ export const ResumeBuilderPage: React.FC = () => {
                 </div>
               )}
 
-              {/* TAB 4: PROJECTS */}
               {activeTab === 'projects' && (
                 <div className="space-y-4">
                   {resume.projects.map((pr, idx) => (
@@ -990,7 +1723,7 @@ export const ResumeBuilderPage: React.FC = () => {
                       </div>
                       <input
                         type="text"
-                        placeholder="Tech Stack (e.g. Java, Spring Boot, Hibernate, MySQL)"
+                        placeholder="Tech Stack (e.g. Java, JDBC, MySQL, HTML, CSS, JavaScript)"
                         value={pr.techStack}
                         onChange={(e) => {
                           const next = [...resume.projects];
@@ -1049,7 +1782,7 @@ export const ResumeBuilderPage: React.FC = () => {
                         ...resume,
                         projects: [
                           ...resume.projects,
-                          { id: uid(), title: 'New Engineering Project', date: '2026', techStack: 'Java, Spring Boot, MySQL', bullets: [''] },
+                          { id: uid(), title: 'New Engineering Project', date: '2026', techStack: 'Java, JDBC, MySQL', bullets: [''] },
                         ],
                       })
                     }
@@ -1060,7 +1793,6 @@ export const ResumeBuilderPage: React.FC = () => {
                 </div>
               )}
 
-              {/* TAB 5: EDUCATION */}
               {activeTab === 'education' && (
                 <div className="space-y-3">
                   {resume.educations.map((ed, idx) => (
@@ -1078,7 +1810,7 @@ export const ResumeBuilderPage: React.FC = () => {
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <input
                           type="text"
-                          placeholder="Degree (e.g. B.E. in ISE)"
+                          placeholder="Degree (e.g. B.E., Information Science)"
                           value={ed.degree}
                           onChange={(e) => {
                             const next = [...resume.educations];
@@ -1113,7 +1845,7 @@ export const ResumeBuilderPage: React.FC = () => {
                         />
                         <input
                           type="text"
-                          placeholder="CGPA: 8.1 / 10"
+                          placeholder="CGPA: 8.1/10"
                           value={ed.score}
                           onChange={(e) => {
                             const next = [...resume.educations];
@@ -1140,7 +1872,6 @@ export const ResumeBuilderPage: React.FC = () => {
                 </div>
               )}
 
-              {/* TAB 6: CERTIFICATIONS & LANGUAGES */}
               {activeTab === 'extras' && (
                 <div className="space-y-4">
                   <div className="space-y-2">
@@ -1199,179 +1930,19 @@ export const ResumeBuilderPage: React.FC = () => {
           </div>
         </div>
 
-        {/* RIGHT COLUMN: EXACT A4 SINGLE-COLUMN ATS RESUME PREVIEW */}
+        {/* RIGHT COLUMN: LIVE A4 ATS PREVIEW */}
         <div className="xl:col-span-7 print-reset-layout">
-          <div className="no-print flex items-center justify-between mb-2.5 px-1">
+          <div className="no-print flex flex-wrap items-center justify-between gap-2 mb-2.5 px-1">
             <span className="text-xs font-medium text-slate-400">
-              Live A4 Print Preview — 100% ATS-Parseable Vector Text
+              Live A4 Print Preview · {TEMPLATE_OPTIONS.find((t) => t.id === templateId)?.name}
             </span>
             <span className="text-[11px] text-slate-500">
-              Tip: Choose &ldquo;Save as PDF&rdquo; &amp; uncheck &ldquo;Headers and footers&rdquo; in Print Dialog
+              Tip: Select &ldquo;A4&rdquo;, &ldquo;Save as PDF&rdquo;, and uncheck &ldquo;Headers and footers&rdquo; when printing
             </span>
           </div>
 
           <div className="overflow-x-auto pb-4 print-reset-layout">
-            <div
-              id="ats-resume-sheet"
-              style={{ fontFamily: 'Calibri, "Segoe UI", Arial, Helvetica, sans-serif' }}
-              className="mx-auto w-full max-w-[794px] min-h-[1123px] bg-white text-[#111111] px-9 py-8 sm:px-11 sm:py-9 rounded-lg shadow-2xl border border-slate-200"
-            >
-              {/* Centered Candidate Header */}
-              <div className="text-center mb-2.5">
-                <h1 className="text-[20px] font-bold uppercase tracking-[0.03em] text-[#111111] leading-tight">
-                  {resume.fullName || 'YOUR NAME'}
-                </h1>
-                {contactRow1.length > 0 && (
-                  <p className="text-[10.5px] text-[#1f2937] mt-0.5 leading-snug">
-                    {contactRow1.join(' | ')}
-                  </p>
-                )}
-                {contactRow2.length > 0 && (
-                  <p className="text-[10.5px] text-[#1f2937] leading-snug">
-                    {contactRow2.join(' | ')}
-                  </p>
-                )}
-              </div>
-
-              {/* SUMMARY */}
-              {resume.summary.trim() && (
-                <section className="mb-2.5">
-                  <h2 className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#111111] border-b border-[#222222] pb-[2px] mb-1.5">
-                    SUMMARY
-                  </h2>
-                  <p className="text-[10.5px] leading-[1.38] text-[#1a1a1a] text-left">
-                    {resume.summary}
-                  </p>
-                </section>
-              )}
-
-              {/* TECHNICAL SKILLS */}
-              {resume.skills.some((s) => s.category.trim() || s.items.trim()) && (
-                <section className="mb-2.5">
-                  <h2 className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#111111] border-b border-[#222222] pb-[2px] mb-1.5">
-                    TECHNICAL SKILLS
-                  </h2>
-                  <ul className="list-disc pl-4 space-y-[2px] text-[10.5px] leading-[1.34] text-[#1a1a1a]">
-                    {resume.skills
-                      .filter((s) => s.category.trim() || s.items.trim())
-                      .map((s) => (
-                        <li key={s.id}>
-                          <span className="font-bold text-[#111111]">{s.category}:</span> {s.items}
-                        </li>
-                      ))}
-                  </ul>
-                </section>
-              )}
-
-              {/* EXPERIENCE */}
-              {resume.experiences.length > 0 && (
-                <section className="mb-2.5">
-                  <h2 className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#111111] border-b border-[#222222] pb-[2px] mb-1.5">
-                    EXPERIENCE
-                  </h2>
-                  <div className="space-y-2">
-                    {resume.experiences.map((ex) => (
-                      <div key={ex.id}>
-                        <div className="flex items-baseline justify-between gap-4">
-                          <span className="text-[10.8px] font-bold text-[#111111]">{ex.company}</span>
-                          <span className="text-[10.5px] text-[#111111] tabular-nums shrink-0">{ex.dateRange}</span>
-                        </div>
-                        {ex.role.trim() && (
-                          <div className="text-[10.5px] italic text-[#1f2937] mb-0.5">{ex.role}</div>
-                        )}
-                        {ex.bullets.some((b) => b.trim()) && (
-                          <ul className="list-disc pl-4 space-y-[1.5px] text-[10.5px] leading-[1.34] text-[#1a1a1a]">
-                            {ex.bullets
-                              .filter((b) => b.trim())
-                              .map((b, i) => (
-                                <li key={i}>{b}</li>
-                              ))}
-                          </ul>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              {/* PROJECTS */}
-              {resume.projects.length > 0 && (
-                <section className="mb-2.5">
-                  <h2 className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#111111] border-b border-[#222222] pb-[2px] mb-1.5">
-                    PROJECTS
-                  </h2>
-                  <div className="space-y-2">
-                    {resume.projects.map((pr) => (
-                      <div key={pr.id}>
-                        <div className="flex items-baseline justify-between gap-4">
-                          <span className="text-[10.8px] font-bold text-[#111111]">{pr.title}</span>
-                          <span className="text-[10.5px] text-[#111111] tabular-nums shrink-0">{pr.date}</span>
-                        </div>
-                        {pr.techStack.trim() && (
-                          <div className="text-[10.5px] italic text-[#1f2937] mb-0.5">{pr.techStack}</div>
-                        )}
-                        {pr.bullets.some((b) => b.trim()) && (
-                          <ul className="list-disc pl-4 space-y-[1.5px] text-[10.5px] leading-[1.34] text-[#1a1a1a]">
-                            {pr.bullets
-                              .filter((b) => b.trim())
-                              .map((b, i) => (
-                                <li key={i}>{b}</li>
-                              ))}
-                          </ul>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              {/* EDUCATION */}
-              {resume.educations.length > 0 && (
-                <section className="mb-2.5">
-                  <h2 className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#111111] border-b border-[#222222] pb-[2px] mb-1.5">
-                    EDUCATION
-                  </h2>
-                  <div className="space-y-1.5">
-                    {resume.educations.map((ed) => (
-                      <div key={ed.id}>
-                        <div className="flex items-baseline justify-between gap-4">
-                          <span className="text-[10.8px] font-bold text-[#111111]">{ed.degree}</span>
-                          <span className="text-[10.5px] text-[#111111] tabular-nums shrink-0">{ed.years}</span>
-                        </div>
-                        <div className="flex items-baseline justify-between gap-4">
-                          <span className="text-[10.5px] text-[#1f2937]">{ed.institution}</span>
-                          <span className="text-[10.5px] text-[#111111] tabular-nums shrink-0">{ed.score}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
-
-              {/* CERTIFICATIONS */}
-              {resume.certifications.some((c) => c.trim()) && (
-                <section className="mb-2.5">
-                  <h2 className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#111111] border-b border-[#222222] pb-[2px] mb-1.5">
-                    CERTIFICATIONS
-                  </h2>
-                  <p className="text-[10.5px] leading-[1.36] text-[#1a1a1a]">
-                    {resume.certifications.filter((c) => c.trim()).join(' | ')}
-                  </p>
-                </section>
-              )}
-
-              {/* LANGUAGES */}
-              {resume.languages.trim() && (
-                <section>
-                  <h2 className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#111111] border-b border-[#222222] pb-[2px] mb-1.5">
-                    LANGUAGES
-                  </h2>
-                  <p className="text-[10.5px] leading-[1.36] text-[#1a1a1a]">
-                    {resume.languages}
-                  </p>
-                </section>
-              )}
-            </div>
+            {renderAtsSheet()}
           </div>
         </div>
       </div>
