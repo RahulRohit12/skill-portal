@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -45,7 +46,10 @@ public class AdzunaJobSource implements JobSource {
         this.appId = appId != null ? appId.trim() : "";
         this.appKey = appKey != null ? appKey.trim() : "";
         this.baseUrl = baseUrl != null ? baseUrl.trim() : "https://api.adzuna.com/v1/api/jobs/in/search";
-        this.restClient = RestClient.builder().build();
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(5000);
+        requestFactory.setReadTimeout(8000);
+        this.restClient = RestClient.builder().requestFactory(requestFactory).build();
     }
 
     @Override

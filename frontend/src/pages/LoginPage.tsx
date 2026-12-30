@@ -1,15 +1,19 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Eye,
   EyeOff,
   User,
-  ArrowRight,
   ShieldCheck,
   Sparkles,
   Lock,
+  RefreshCw,
+  Wifi,
+  WifiOff,
+  Info,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { checkBackendHealth } from '../api/client';
 
 export const LoginPage: React.FC = () => {
   const { loginStudent, loginAdmin } = useAuth();
@@ -24,28 +28,57 @@ export const LoginPage: React.FC = () => {
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [serverStatus, setServerStatus] = useState<'checking' | 'online' | 'offline'>('checking');
+
+  const verifyServer = async (timeoutMs = 15000) => {
+    setServerStatus('checking');
+    const res = await checkBackendHealth(timeoutMs);
+    setServerStatus(res.ok ? 'online' : 'offline');
+  };
+
+  useEffect(() => {
+    verifyServer(15000);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!identifier || !password) {
-      setError('Please fill in all fields');
+    if (!identifier.trim() || !password) {
+      setError('Please enter your email/student ID and password.');
       return;
     }
 
     setError(null);
+    setInfoMsg(null);
     setLoading(true);
 
     try {
       if (isAdminTab) {
-        await loginAdmin(identifier, password);
+        await loginAdmin(identifier.trim(), password);
         navigate('/admin');
       } else {
-        await loginStudent(identifier, password);
+        await loginStudent(identifier.trim(), password);
         navigate('/');
       }
     } catch (err: any) {
-      const msg = err.response?.data?.message || 'Invalid credentials. Please verify your details.';
-      setError(msg);
+      if (err.code === 'ECONNABORTED' || !err.response) {
+        setServerStatus('offline');
+        setError(
+          'Cannot reach the backend server right now (it may be waking up from Render sleep or offline). Please wait 30–60 seconds and click Retry Server or Sign In again.'
+        );
+      } else if (err.response.status === 502 || err.response.status === 503 || err.response.status === 504) {
+        setServerStatus('offline');
+        setError(
+          `Backend server is starting up or temporarily unavailable (HTTP ${err.response.status}). Please wait a moment and try again.`
+        );
+      } else if (err.response.status >= 500) {
+        setError(
+          err.response?.data?.message || 'Server error occurred while signing in. Please verify database status on Render.'
+        );
+      } else {
+        const msg = err.response?.data?.message || 'Invalid credentials. Please verify your details.';
+        setError(msg);
+      }
     } finally {
       setLoading(false);
     }
@@ -53,9 +86,10 @@ export const LoginPage: React.FC = () => {
 
   const fillStudentDemo = () => {
     setIsAdminTab(false);
-    setIdentifier('student@skillportal.com');
+    setIdentifier('diggaviprajwal55@gmail.com');
     setPassword('Student@123');
     setError(null);
+    setInfoMsg('Filled Demo Student credentials (Student ID: STU-2026-001). Click Sign In.');
   };
 
   const fillAdminDemo = () => {
@@ -63,6 +97,7 @@ export const LoginPage: React.FC = () => {
     setIdentifier('admin@skillportal.com');
     setPassword('Admin@123');
     setError(null);
+    setInfoMsg('Filled Demo Admin credentials. Click Sign In.');
   };
 
   return (
@@ -126,14 +161,46 @@ export const LoginPage: React.FC = () => {
 
               <div className="relative rounded-3xl bg-[#0a0d14]/95 border-2 border-cyan-500/30 p-6 sm:p-8 shadow-2xl backdrop-blur-xl">
                 
-                {/* Welcome Back Header */}
-                <div className="mb-5">
-                  <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                    Welcome Back!
-                  </h2>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Sign in to your account
-                  </p>
+                {/* Welcome Back Header + Live Server Status */}
+                <div className="mb-5 flex items-start justify-between gap-2">
+                  <div>
+                    <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                      Welcome Back!
+                    </h2>
+                    <p className="text-xs text-slate-400 mt-1">
+                      Sign in to your account
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => verifyServer(30000)}
+                    title="Click to check / wake backend server"
+                    className={`px-2.5 py-1 rounded-full text-[10px] font-bold border flex items-center gap-1.5 transition-all shrink-0 cursor-pointer ${
+                      serverStatus === 'online'
+                        ? 'bg-emerald-950/50 border-emerald-500/40 text-emerald-300'
+                        : serverStatus === 'checking'
+                        ? 'bg-amber-950/50 border-amber-500/40 text-amber-300'
+                        : 'bg-rose-950/50 border-rose-500/40 text-rose-300 hover:bg-rose-900/50'
+                    }`}
+                  >
+                    {serverStatus === 'online' ? (
+                      <>
+                        <Wifi className="w-3 h-3" />
+                        <span>Server Online</span>
+                      </>
+                    ) : serverStatus === 'checking' ? (
+                      <>
+                        <RefreshCw className="w-3 h-3 animate-spin" />
+                        <span>Connecting...</span>
+                      </>
+                    ) : (
+                      <>
+                        <WifiOff className="w-3 h-3" />
+                        <span>Retry Server</span>
+                      </>
+                    )}
+                  </button>
                 </div>
 
                 {/* Pill Tab Switcher: Student vs Admin */}
@@ -173,6 +240,14 @@ export const LoginPage: React.FC = () => {
                   <div className="mb-4 p-3 rounded-xl bg-rose-950/40 border border-rose-900/60 text-rose-300 text-xs font-medium flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
                     <span>{error}</span>
+                  </div>
+                )}
+
+                {/* Info Banner */}
+                {infoMsg && !error && (
+                  <div className="mb-4 p-3 rounded-xl bg-cyan-950/40 border border-cyan-800/60 text-cyan-200 text-xs font-medium flex items-center gap-2">
+                    <Info className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                    <span>{infoMsg}</span>
                   </div>
                 )}
 
@@ -227,7 +302,10 @@ export const LoginPage: React.FC = () => {
                       <span>Remember me</span>
                     </label>
                     <span
-                      onClick={() => alert('Password reset link has been dispatched to your registered email.')}
+                      onClick={() => {
+                        setError(null);
+                        setInfoMsg('Please contact your Academy Administrator to reset your account password.');
+                      }}
                       className="text-cyan-400 hover:underline cursor-pointer"
                     >
                       Forgot Password?
@@ -277,7 +355,10 @@ export const LoginPage: React.FC = () => {
                 <div className="text-center mt-4 text-xs text-slate-400">
                   New here?{' '}
                   <span
-                    onClick={() => alert('Please contact academy administration at admissions@skillex.edu for registration credentials.')}
+                    onClick={() => {
+                      setError(null);
+                      setInfoMsg('Please contact academy administration at admissions@skillex.edu for registration credentials.');
+                    }}
                     className="text-cyan-400 font-bold hover:underline cursor-pointer"
                   >
                     Contact Admin

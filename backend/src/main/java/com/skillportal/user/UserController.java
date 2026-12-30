@@ -9,7 +9,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/profile")
+@RequestMapping({"/api/v1/profile", "/api/v1/users/profile"})
 @Tag(name = "User Profile", description = "Endpoints for viewing and editing student profile information")
 public class UserController {
 

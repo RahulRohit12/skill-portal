@@ -26,10 +26,10 @@ export const BookmarksPage: React.FC = () => {
     loadBookmarks();
   }, []);
 
-  const removeBookmark = async (itemType: string, itemId: number) => {
+  const removeBookmark = async (id: number) => {
     try {
-      await api.post('/bookmarks/toggle', { itemType, itemId });
-      setBookmarks((prev) => prev.filter((b) => !(b.itemType === itemType && b.itemId === itemId)));
+      await api.delete(`/bookmarks/${id}`);
+      setBookmarks((prev) => prev.filter((b: any) => b.id !== id));
     } catch (e) {}
   };
 
@@ -59,7 +59,7 @@ export const BookmarksPage: React.FC = () => {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {bookmarks.map((b) => (
+          {bookmarks.map((b: any) => (
             <div
               key={b.id}
               className="p-5 rounded-2xl bg-[#0c0e12] border border-[#1f2430] hover:border-[#283244] shadow-xl flex items-center justify-between gap-4 transition-all"
@@ -70,20 +70,20 @@ export const BookmarksPage: React.FC = () => {
                 </div>
                 <div className="min-w-0">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    {b.itemType}
+                    {b.targetType || b.itemType}
                   </span>
                   <h3 className="font-extrabold text-xs sm:text-sm text-white truncate">
                     {b.title}
                   </h3>
                   <p className="text-[11px] text-slate-400 truncate">
-                    {b.subtitle}
+                    {b.description || b.subtitle}
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
                 <button
-                  onClick={() => removeBookmark(b.itemType, b.itemId)}
+                  onClick={() => removeBookmark(b.id)}
                   className="p-2 text-slate-500 hover:text-rose-400 hover:bg-[#181c26] rounded-lg transition-colors"
                   title="Remove bookmark"
                 >

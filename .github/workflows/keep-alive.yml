@@ -1,0 +1,14 @@
+name: Keep Backend Warm
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping-health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Render Health Endpoint
+        run: |
+          curl -fsS --max-time 45 "https://skill-portal-1-mn1n.onrender.com/api/v1/health" || echo "Backend unavailable or cold-starting"

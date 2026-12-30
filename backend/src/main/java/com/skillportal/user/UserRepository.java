@@ -45,7 +45,7 @@ public class UserRepository {
     };
 
     public Optional<User> findByEmail(String email) {
-        String sql = "SELECT * FROM users WHERE email = ? AND is_deleted = FALSE";
+        String sql = "SELECT * FROM users WHERE LOWER(email) = LOWER(?) AND is_deleted = FALSE";
         try {
             User user = jdbcTemplate.queryForObject(sql, userRowMapper, email);
             return Optional.ofNullable(user);
@@ -67,7 +67,7 @@ public class UserRepository {
     public Optional<User> findByStudentId(String studentIdNumber) {
         String sql = "SELECT u.* FROM users u " +
                      "JOIN students s ON u.id = s.user_id " +
-                     "WHERE s.student_id_number = ? AND u.is_deleted = FALSE";
+                     "WHERE UPPER(s.student_id_number) = UPPER(?) AND u.is_deleted = FALSE";
         try {
             User user = jdbcTemplate.queryForObject(sql, userRowMapper, studentIdNumber);
             return Optional.ofNullable(user);

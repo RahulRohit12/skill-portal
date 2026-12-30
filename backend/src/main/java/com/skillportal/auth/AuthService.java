@@ -88,6 +88,11 @@ public class AuthService {
             throw new UnauthorizedException("Unauthorized: Account does not have " + expectedRole + " privileges");
         }
 
+        // Enforce active account status
+        if (!"ACTIVE".equalsIgnoreCase(user.getStatus())) {
+            throw new UnauthorizedException("Account is currently inactive or suspended. Please contact your administrator.");
+        }
+
         // Verify Password
         if (!passwordEncoder.matches(rawPassword, user.getPasswordHash())) {
             int attempts = user.getFailedLoginAttempts() + 1;

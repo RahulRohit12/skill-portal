@@ -135,16 +135,16 @@ public class AdminRepository {
         StringBuilder sql = new StringBuilder(
                 "SELECT u.id AS user_id, st.id AS student_id, u.full_name, u.email, u.status, u.created_at, " +
                 "st.student_id_number, st.phone, st.college, st.total_points, st.qr_token, st.qr_status, " +
-                "b.id AS batch_id, b.name AS batch_name, c.id AS course_id, c.title AS course_title, " +
+                "b.id AS batch_id, b.name AS batch_name, " +
+                "(SELECT e.course_id FROM enrollments e WHERE e.student_id = st.id ORDER BY e.id ASC LIMIT 1) AS course_id, " +
+                "(SELECT c.title FROM enrollments e JOIN courses c ON e.course_id = c.id WHERE e.student_id = st.id ORDER BY e.id ASC LIMIT 1) AS course_title, " +
                 "(SELECT COUNT(DISTINCT cs.problem_id) FROM coding_submissions cs WHERE cs.user_id = u.id AND cs.status = 'ACCEPTED') AS solved_problems, " +
                 "(SELECT AVG(percentage) FROM test_attempts ta WHERE ta.user_id = u.id AND ta.status IN ('SUBMITTED', 'AUTO_SUBMITTED', 'EVALUATED')) AS avg_test, " +
                 "(SELECT AVG(CASE WHEN ar.status = 'PRESENT' THEN 100.0 WHEN ar.status = 'LATE' THEN 50.0 ELSE 0.0 END) FROM attendance_records ar WHERE ar.student_id = st.id) AS avg_att " +
                 "FROM students st " +
                 "JOIN users u ON st.user_id = u.id " +
                 "LEFT JOIN batches b ON st.batch_id = b.id " +
-                "LEFT JOIN enrollments e ON st.id = e.student_id " +
-                "LEFT JOIN courses c ON e.course_id = c.id " +
-                "WHERE 1=1 "
+                "WHERE u.is_deleted = FALSE "
         );
 
         List<Object> params = new ArrayList<>();
@@ -163,7 +163,7 @@ public class AdminRepository {
         }
 
         if (courseId != null) {
-            sql.append("AND c.id = ? ");
+            sql.append("AND EXISTS (SELECT 1 FROM enrollments e2 WHERE e2.student_id = st.id AND e2.course_id = ?) ");
             params.add(courseId);
         }
 
@@ -332,12 +332,22 @@ public class AdminRepository {
     }
 
     public boolean existsByEmail(String email) {
-        Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users WHERE email = ?", Integer.class, email);
+        Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users WHERE LOWER(email) = LOWER(?)", Integer.class, email);
         return count != null && count > 0;
     }
 
     public boolean existsByStudentCode(String studentCode) {
-        Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM students WHERE student_id_number = ?", Integer.class, studentCode);
+        Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM students WHERE UPPER(student_id_number) = UPPER(?)", Integer.class, studentCode);
+        return count != null && count > 0;
+    }
+
+    public boolean existsByEmailExcludingUser(String email, Long userId) {
+        Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM users WHERE LOWER(email) = LOWER(?) AND id != ?", Integer.class, email, userId);
+        return count != null && count > 0;
+    }
+
+    public boolean existsByStudentCodeExcludingUser(String studentCode, Long userId) {
+        Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM students WHERE UPPER(student_id_number) = UPPER(?) AND user_id != ?", Integer.class, studentCode, userId);
         return count != null && count > 0;
     }
 
@@ -388,11 +398,17 @@ public class AdminRepository {
     }
 
     public void updateStudent(Long userId, AdminDto.StudentUpdateRequest req) {
-        jdbcTemplate.update("UPDATE users SET full_name = ?, status = ? WHERE id = ?",
-                req.getFullName(), req.getStatus(), userId);
+        String cleanEmail = (req.getEmail() != null && !req.getEmail().isBlank()) ? req.getEmail().trim().toLowerCase() : null;
+        String cleanStatus = (req.getStatus() != null && !req.getStatus().isBlank()) ? req.getStatus().trim().toUpperCase() : null;
+        String cleanCode = (req.getStudentCode() != null && !req.getStudentCode().isBlank()) ? req.getStudentCode().trim().toUpperCase() : null;
 
-        jdbcTemplate.update("UPDATE students SET phone = ?, college = ?, semester_or_year = ?, batch_id = ?, avatar_url = ? WHERE user_id = ?",
-                req.getPhone(), req.getCollege(), req.getSemesterOrYear(), req.getBatchId(), req.getAvatarUrl(), userId);
+        jdbcTemplate.update(
+                "UPDATE users SET full_name = ?, email = COALESCE(?, email), status = COALESCE(?, status) WHERE id = ?",
+                req.getFullName().trim(), cleanEmail, cleanStatus, userId);
+
+        jdbcTemplate.update(
+                "UPDATE students SET student_id_number = COALESCE(?, student_id_number), phone = ?, college = ?, semester_or_year = ?, batch_id = COALESCE(?, batch_id), avatar_url = COALESCE(?, avatar_url) WHERE user_id = ?",
+                cleanCode, req.getPhone(), req.getCollege(), req.getSemesterOrYear(), req.getBatchId(), req.getAvatarUrl(), userId);
 
         if (req.getCourseId() != null) {
             Long studentId = jdbcTemplate.queryForObject("SELECT id FROM students WHERE user_id = ?", Long.class, userId);
@@ -437,7 +453,9 @@ public class AdminRepository {
         }
 
         // 3. Clear user activities, attempts, and auxiliary records
-        jdbcTemplate.update("UPDATE student_enrollments SET student_user_id = NULL WHERE student_user_id = ?", userId);
+        try {
+            jdbcTemplate.update("UPDATE student_enrollments SET student_user_id = NULL WHERE student_user_id = ?", userId);
+        } catch (Exception ignored) {}
         jdbcTemplate.update("DELETE FROM job_applications WHERE user_id = ?", userId);
         jdbcTemplate.update("DELETE FROM student_job_preferences WHERE user_id = ?", userId);
         jdbcTemplate.update("DELETE FROM video_progress WHERE user_id = ?", userId);
@@ -483,7 +501,9 @@ public class AdminRepository {
         jdbcTemplate.update("DELETE FROM students");
 
         // 3. Clear auxiliary tables for students
-        jdbcTemplate.update("UPDATE student_enrollments SET student_user_id = NULL");
+        try {
+            jdbcTemplate.update("UPDATE student_enrollments SET student_user_id = NULL");
+        } catch (Exception ignored) {}
         jdbcTemplate.update("DELETE FROM job_applications WHERE user_id IN (SELECT id FROM users WHERE role = 'ROLE_STUDENT')");
         jdbcTemplate.update("DELETE FROM student_job_preferences WHERE user_id IN (SELECT id FROM users WHERE role = 'ROLE_STUDENT')");
         jdbcTemplate.update("DELETE FROM video_progress WHERE user_id IN (SELECT id FROM users WHERE role = 'ROLE_STUDENT')");

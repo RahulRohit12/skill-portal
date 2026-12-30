@@ -1,16 +1,33 @@
 import axios, { AxiosRequestConfig, AxiosResponse } from 'axios';
 
-const defaultUrl = 'https://skill-portal-1-mn1n.onrender.com';
-const rawBaseUrl = import.meta.env.VITE_API_URL || defaultUrl;
-const apiBaseUrl = `${rawBaseUrl.replace(/\/+$/, '')}/api/v1`;
+export const defaultUrl = 'https://skill-portal-1-mn1n.onrender.com';
+export const rawBaseUrl = import.meta.env.VITE_API_URL || defaultUrl;
+export const apiBaseUrl = `${rawBaseUrl.replace(/\/+$/, '')}/api/v1`;
 
 const api = axios.create({
   baseURL: apiBaseUrl,
-  timeout: 45000,
+  timeout: 90000,
   headers: {
     'Content-Type': 'application/json',
   },
 });
+
+export async function checkBackendHealth(timeoutMs = 15000): Promise<{ ok: boolean; status?: number; latencyMs: number }> {
+  const start = Date.now();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${apiBaseUrl}/health`, {
+      method: 'GET',
+      signal: controller.signal,
+    });
+    return { ok: res.ok, status: res.status, latencyMs: Date.now() - start };
+  } catch {
+    return { ok: false, latencyMs: Date.now() - start };
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 // Non-blocking background warmup ping for cloud cold-start mitigation
 if (!import.meta.env.DEV) {
@@ -75,7 +92,8 @@ api.interceptors.response.use(
   },
   async (error) => {
     const originalRequest = error.config;
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    const isAuthRequest = originalRequest?.url?.includes('/auth/');
+    if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isAuthRequest) {
       originalRequest._retry = true;
       const refreshToken = localStorage.getItem('refresh_token');
       if (refreshToken) {
@@ -92,7 +110,9 @@ api.interceptors.response.use(
           localStorage.removeItem('refresh_token');
           localStorage.removeItem('user_info');
           clearApiCache();
-          window.location.href = '/login';
+          if (window.location.pathname !== '/login') {
+            window.location.href = '/login';
+          }
           return Promise.reject(refreshErr);
         }
       } else {
@@ -100,6 +120,9 @@ api.interceptors.response.use(
         localStorage.removeItem('refresh_token');
         localStorage.removeItem('user_info');
         clearApiCache();
+        if (window.location.pathname !== '/login') {
+          window.location.href = '/login';
+        }
       }
     }
     return Promise.reject(error);

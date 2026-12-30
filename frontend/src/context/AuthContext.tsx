@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import api from '../api/client';
+import api, { clearApiCache } from '../api/client';
 import { User } from '../types';
 
 interface AuthContextType {
@@ -36,6 +36,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const handleLoginSuccess = (data: { accessToken: string; refreshToken: string; user: User }) => {
+    clearApiCache();
     localStorage.setItem('access_token', data.accessToken);
     localStorage.setItem('refresh_token', data.refreshToken);
     localStorage.setItem('user_info', JSON.stringify(data.user));
@@ -44,16 +45,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const loginStudent = async (identifier: string, password: string) => {
-    const res = await api.post('/auth/student/login', { identifier, password });
+    const res = await api.post('/auth/student/login', { identifier: identifier.trim(), password });
     handleLoginSuccess(res.data.data);
   };
 
   const loginAdmin = async (identifier: string, password: string) => {
-    const res = await api.post('/auth/admin/login', { identifier, password });
+    const res = await api.post('/auth/admin/login', { identifier: identifier.trim(), password });
     handleLoginSuccess(res.data.data);
   };
 
   const logout = () => {
+    clearApiCache();
     localStorage.removeItem('access_token');
     localStorage.removeItem('refresh_token');
     localStorage.removeItem('user_info');

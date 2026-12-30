@@ -76,6 +76,16 @@ public class AdminService {
         if (req.getFullName() == null || req.getFullName().isBlank()) {
             throw new BadRequestException("Full name is required");
         }
+        if (req.getEmail() != null && !req.getEmail().isBlank()) {
+            if (adminRepository.existsByEmailExcludingUser(req.getEmail().trim().toLowerCase(), userId)) {
+                throw new BadRequestException("Another account with this email address already exists");
+            }
+        }
+        if (req.getStudentCode() != null && !req.getStudentCode().isBlank()) {
+            if (adminRepository.existsByStudentCodeExcludingUser(req.getStudentCode().trim().toUpperCase(), userId)) {
+                throw new BadRequestException("Another student with this Student ID already exists");
+            }
+        }
         adminRepository.updateStudent(userId, req);
     }
 

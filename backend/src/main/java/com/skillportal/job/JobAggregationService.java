@@ -6,6 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -37,8 +38,9 @@ public class JobAggregationService {
     }
 
     /**
-     * Startup check: Always discover from all sources on launch to populate fresh listings
+     * Startup check: Discover from all sources asynchronously so cloud cold-starts stay fast
      */
+    @Async
     @EventListener(ApplicationReadyEvent.class)
     public void onStartup() {
         try {

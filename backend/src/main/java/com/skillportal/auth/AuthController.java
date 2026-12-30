@@ -57,7 +57,7 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.success("Logged out successfully", null));
     }
 
-    @PostMapping("/password-change")
+    @PostMapping({"/password-change", "/change-password"})
     @Operation(summary = "Change Password for current authenticated user")
     public ResponseEntity<ApiResponse<Void>> changePassword(
             @AuthenticationPrincipal UserPrincipal principal,

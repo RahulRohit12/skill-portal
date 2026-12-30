@@ -37,11 +37,11 @@ export const ProfilePage: React.FC = () => {
   const [passwordMsg, setPasswordMsg] = useState<{ text: string; error: boolean } | null>(null);
 
   useEffect(() => {
-    api.get('/users/profile')
+    api.get('/profile')
       .then((res) => {
         const p = res.data.data;
         setProfile(p);
-        setPhone(p.phoneNumber || '');
+        setPhone(p.phone || p.phoneNumber || '');
         setBio(p.bio || '');
         setGithubUrl(p.githubUrl || '');
         setLinkedinUrl(p.linkedinUrl || '');
@@ -55,8 +55,8 @@ export const ProfilePage: React.FC = () => {
     setSavingProfile(true);
     setProfileMsg(null);
     try {
-      await api.put('/users/profile', {
-        phoneNumber: phone,
+      await api.put('/profile', {
+        phone: phone,
         bio: bio,
         githubUrl: githubUrl,
         linkedinUrl: linkedinUrl,
@@ -84,7 +84,7 @@ export const ProfilePage: React.FC = () => {
     setSavingPassword(true);
     setPasswordMsg(null);
     try {
-      await api.post('/auth/change-password', {
+      await api.post('/auth/password-change', {
         currentPassword,
         newPassword,
       });
