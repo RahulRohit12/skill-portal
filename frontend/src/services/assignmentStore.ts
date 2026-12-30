@@ -50,7 +50,7 @@ export interface SubTopic {
   status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
 }
 
-const STORAGE_KEY = 'sp_assignment_hierarchy_v5';
+const STORAGE_KEY = 'sp_assignment_hierarchy_v6';
 const SOLVED_KEY = 'sp_solved_questions_v3';
 
 // Default Topics for "Programming" (Assignment 3) and Assignment 1
@@ -113,6 +113,52 @@ export const DEFAULT_TOPICS: Topic[] = [
     title: 'Array',
     description: 'Linear arrays, subarrays, multidimensional arrays, two pointers',
     orderIndex: 4,
+  },
+
+  // For Assignment 5 ("HTML")
+  {
+    id: 501,
+    assignmentId: 5,
+    title: 'HTML5 Structure',
+    description: 'Semantic landmarks: header, nav, main, section, article, footer',
+    orderIndex: 1,
+  },
+  {
+    id: 502,
+    assignmentId: 5,
+    title: 'Forms & Tables',
+    description: 'Accessible inputs, labels, dropdowns, and data tables',
+    orderIndex: 2,
+  },
+  {
+    id: 503,
+    assignmentId: 5,
+    title: 'Media & Links',
+    description: 'Navigation bars, lists, images with alt text, and showcase cards',
+    orderIndex: 3,
+  },
+
+  // For Assignment 6 ("CSS")
+  {
+    id: 601,
+    assignmentId: 6,
+    title: 'Box Model & Typography',
+    description: 'Padding, margins, borders, gradients, shadows, and typography',
+    orderIndex: 1,
+  },
+  {
+    id: 602,
+    assignmentId: 6,
+    title: 'Flexbox Layout',
+    description: 'Horizontal navbars, alignment, gap, and responsive card rows',
+    orderIndex: 2,
+  },
+  {
+    id: 603,
+    assignmentId: 6,
+    title: 'CSS Grid & Animations',
+    description: 'Multi-column CSS Grid dashboards and hover transition effects',
+    orderIndex: 3,
   },
 ];
 
@@ -285,6 +331,94 @@ export const DEFAULT_SUBTOPICS: SubTopic[] = [
     questionCount: 1,
     solvedCount: 0,
     totalMarks: 10,
+    marksObtained: 0,
+    locked: false,
+    status: 'NOT_STARTED',
+  },
+
+  // Under Assignment 5 ("HTML")
+  {
+    id: 51,
+    topicId: 501,
+    assignmentId: 5,
+    sectionNumber: 1,
+    title: 'Semantic Page Layout',
+    description: 'Build clean semantic HTML5 pages using header, nav, main, section, and footer tags.',
+    questionCount: 2,
+    solvedCount: 0,
+    totalMarks: 20,
+    marksObtained: 0,
+    locked: false,
+    status: 'NOT_STARTED',
+  },
+  {
+    id: 52,
+    topicId: 502,
+    assignmentId: 5,
+    sectionNumber: 2,
+    title: 'Forms, Inputs & Data Tables',
+    description: 'Create accessible forms with validation attributes and structured data tables.',
+    questionCount: 2,
+    solvedCount: 0,
+    totalMarks: 20,
+    marksObtained: 0,
+    locked: false,
+    status: 'NOT_STARTED',
+  },
+  {
+    id: 53,
+    topicId: 503,
+    assignmentId: 5,
+    sectionNumber: 3,
+    title: 'Navigation, Lists & Media Cards',
+    description: 'Combine lists, hyperlinks, images with alt attributes, and call-to-action cards.',
+    questionCount: 2,
+    solvedCount: 0,
+    totalMarks: 20,
+    marksObtained: 0,
+    locked: false,
+    status: 'NOT_STARTED',
+  },
+
+  // Under Assignment 6 ("CSS")
+  {
+    id: 61,
+    topicId: 601,
+    assignmentId: 6,
+    sectionNumber: 1,
+    title: 'Styled Profile & Hero Cards',
+    description: 'Master padding, margin, borders, border-radius, gradients, and font styling.',
+    questionCount: 2,
+    solvedCount: 0,
+    totalMarks: 20,
+    marksObtained: 0,
+    locked: false,
+    status: 'NOT_STARTED',
+  },
+  {
+    id: 62,
+    topicId: 602,
+    assignmentId: 6,
+    sectionNumber: 2,
+    title: 'Navbar & Responsive Card Row',
+    description: 'Align navigation menus and multi-card pricing layouts cleanly using CSS Flexbox.',
+    questionCount: 2,
+    solvedCount: 0,
+    totalMarks: 20,
+    marksObtained: 0,
+    locked: false,
+    status: 'NOT_STARTED',
+  },
+  {
+    id: 63,
+    topicId: 603,
+    assignmentId: 6,
+    sectionNumber: 3,
+    title: 'Dashboard Grid & Hover Effects',
+    description: 'Build 2D dashboard grids with CSS Grid and smooth hover/transition states.',
+    questionCount: 2,
+    solvedCount: 0,
+    totalMarks: 20,
     marksObtained: 0,
     locked: false,
     status: 'NOT_STARTED',
@@ -847,6 +981,534 @@ class Solution {
     solved: false,
     bookmarked: false,
   },
+
+  // --- ASSIGNMENT 5: HTML5 WEB LAB QUESTIONS (701..706) ---
+  {
+    id: 701,
+    subTopicId: 51,
+    title: 'HTML Lab 1: Semantic Developer Portfolio Skeleton',
+    questionType: 'CODING',
+    difficulty: 'EASY',
+    marks: 10,
+    description:
+      'Build a clean semantic HTML5 page containing:\n1. A <header> with an <h1> displaying your portfolio name.\n2. A <nav> with at least two <a> navigation links.\n3. A <main> section containing a <section> or <article> with a short bio <p>.\n4. A <footer> with copyright text.',
+    inputFormat: 'Write semantic HTML5 markup in index.html',
+    outputFormat: 'Live rendered semantic portfolio layout',
+    constraints: 'HTML5 Semantic Tags: header, nav, main, footer',
+    starterCodeJava: `<header>
+  <h1>Aarav Verma — Full Stack Developer</h1>
+  <nav>
+    <a href="#about">About</a>
+    <a href="#projects">Projects</a>
+  </nav>
+</header>
+
+<main>
+  <section id="about">
+    <h2>About Me</h2>
+    <p>Passionate Java and React developer building scalable web apps.</p>
+  </section>
+</main>
+
+<footer>
+  <p>&copy; 2026 SkillX Academy</p>
+</footer>`,
+    starterCodeCss: `body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; background: #f8fafc; color: #0f172a; }
+header { background: #0f172a; color: white; padding: 18px 24px; border-radius: 12px; }
+nav a { color: #38bdf8; margin-right: 16px; text-decoration: none; font-weight: 600; }
+main { margin: 20px 0; background: white; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; }
+footer { font-size: 13px; color: #64748b; }`,
+    testCases: [
+      { id: 1701, inputData: 'tags:header,nav,main,footer,h1', expectedOutput: 'Semantic landmarks present' },
+      { id: 1702, inputData: 'minCount:a=2', expectedOutput: 'At least 2 navigation links' },
+    ],
+    solved: false,
+    bookmarked: false,
+  },
+  {
+    id: 702,
+    subTopicId: 51,
+    title: 'HTML Lab 2: Course Overview Article Page',
+    questionType: 'CODING',
+    difficulty: 'EASY',
+    marks: 10,
+    description:
+      'Create an informative HTML5 article page for "Java Full Stack":\n1. Include a <main> wrapper and an <article> element.\n2. Add an <h1> title and at least two <h2> subheadings.\n3. Add an unordered list (<ul> with >= 3 <li> items) listing core topics.',
+    inputFormat: 'Write semantic HTML5 article markup',
+    outputFormat: 'Structured article layout with headings and list',
+    constraints: 'HTML5 Tags: main, article, h1, h2 (x2), ul > li (x3)',
+    starterCodeJava: `<main>
+  <article>
+    <h1>Mastering Java Full Stack</h1>
+    <p>Learn backend microservices and modern frontend development.</p>
+
+    <h2>Core Curriculum</h2>
+    <ul>
+      <li>Core Java & Collections</li>
+      <li>Spring Boot & REST APIs</li>
+      <li>MySQL & React</li>
+    </ul>
+
+    <h2>Career Outcomes</h2>
+    <p>Build production full-stack projects ready for technical interviews.</p>
+  </article>
+</main>`,
+    starterCodeCss: `body { font-family: system-ui, sans-serif; padding: 24px; background: #f1f5f9; color: #1e293b; }
+article { max-width: 680px; background: #fff; padding: 24px; border-radius: 14px; box-shadow: 0 6px 20px rgba(15,23,42,0.08); }
+h1 { color: #0284c7; margin-top: 0; }`,
+    testCases: [
+      { id: 1703, inputData: 'tags:main,article,h1,ul', expectedOutput: 'Article and list tags present' },
+      { id: 1704, inputData: 'minCount:h2=2,li=3', expectedOutput: 'Two h2 headings & 3 list items' },
+    ],
+    solved: false,
+    bookmarked: false,
+  },
+  {
+    id: 703,
+    subTopicId: 52,
+    title: 'HTML Lab 3: Student Registration Form',
+    questionType: 'CODING',
+    difficulty: 'MEDIUM',
+    marks: 10,
+    description:
+      'Create an accessible Student Registration <form>:\n1. Include a <label> and <input type="text" required> for Full Name.\n2. Include an <input type="email" required> for Email Address.\n3. Include a <select> dropdown with at least 2 <option> domain choices.\n4. Add a <button type="submit">Register Now</button>.',
+    inputFormat: 'Write accessible HTML5 form controls',
+    outputFormat: 'Interactive registration form in live preview',
+    constraints: 'HTML5 Forms: form, label, input[required], select, option, button',
+    starterCodeJava: `<main class="card">
+  <h2>Student Enrollment Form</h2>
+  <form>
+    <label for="name">Full Name</label>
+    <input id="name" type="text" placeholder="Enter your name" required />
+
+    <label for="email">Email Address</label>
+    <input id="email" type="email" placeholder="student@example.com" required />
+
+    <label for="domain">Select Domain</label>
+    <select id="domain">
+      <option value="java">Java Full Stack</option>
+      <option value="python">Python Full Stack</option>
+      <option value="ds">Data Science & AI</option>
+    </select>
+
+    <button type="submit">Register Now</button>
+  </form>
+</main>`,
+    starterCodeCss: `body { font-family: system-ui, sans-serif; background: #f8fafc; padding: 24px; }
+.card { max-width: 420px; background: white; padding: 24px; border-radius: 14px; border: 1px solid #e2e8f0; }
+label { display: block; font-size: 13px; font-weight: 700; margin: 12px 0 4px; }
+input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; }
+button { margin-top: 16px; width: 100%; padding: 11px; background: #0284c7; color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; }`,
+    testCases: [
+      { id: 1705, inputData: 'tags:form,label,input,select,option,button', expectedOutput: 'All form controls present' },
+      { id: 1706, inputData: 'contains:required', expectedOutput: 'Required validation enabled' },
+    ],
+    solved: false,
+    bookmarked: false,
+  },
+  {
+    id: 704,
+    subTopicId: 52,
+    title: 'HTML Lab 4: Student Marks Comparison Table',
+    questionType: 'CODING',
+    difficulty: 'MEDIUM',
+    marks: 10,
+    description:
+      'Build a structured HTML <table> displaying student marks:\n1. Include a <caption> describing the table.\n2. Include a <thead> row with <th> headers (Name, Subject, Score).\n3. Include a <tbody> with at least 2 <tr> data rows using <td> cells.',
+    inputFormat: 'Write HTML5 table structure',
+    outputFormat: 'Formatted data table in live preview',
+    constraints: 'HTML5 Tables: table, caption, thead, tbody, th, td',
+    starterCodeJava: `<main>
+  <table>
+    <caption>Term Assessment Scoreboard</caption>
+    <thead>
+      <tr>
+        <th>Student Name</th>
+        <th>Track</th>
+        <th>Score</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Rahul Kumar</td>
+        <td>Java Full Stack</td>
+        <td>94 / 100</td>
+      </tr>
+      <tr>
+        <td>Meera Nair</td>
+        <td>Python Full Stack</td>
+        <td>91 / 100</td>
+      </tr>
+    </tbody>
+  </table>
+</main>`,
+    starterCodeCss: `body { font-family: system-ui, sans-serif; padding: 24px; background: #f8fafc; }
+table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+caption { font-weight: 800; margin-bottom: 10px; font-size: 16px; text-align: left; }
+th, td { padding: 12px 14px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+th { background: #0f172a; color: white; font-size: 13px; }`,
+    testCases: [
+      { id: 1707, inputData: 'tags:table,caption,thead,tbody,th,td', expectedOutput: 'Complete semantic table tags' },
+      { id: 1708, inputData: 'minCount:tr=3', expectedOutput: 'Header + at least 2 body rows' },
+    ],
+    solved: false,
+    bookmarked: false,
+  },
+  {
+    id: 705,
+    subTopicId: 53,
+    title: 'HTML Lab 5: Structured Navigation Bar & Roadmap',
+    questionType: 'CODING',
+    difficulty: 'EASY',
+    marks: 10,
+    description:
+      'Build a Learning Roadmap page:\n1. Create a <nav> containing an unordered list <ul> with 3 navigation links (<a>).\n2. Add an ordered list <ol> with at least 3 sequential learning steps.',
+    inputFormat: 'Write HTML5 navigation and ordered lists',
+    outputFormat: 'Rendered navbar + numbered roadmap',
+    constraints: 'HTML5 Lists: nav, ul, a, ol, li',
+    starterCodeJava: `<nav>
+  <ul>
+    <li><a href="#html">HTML5</a></li>
+    <li><a href="#css">CSS3</a></li>
+    <li><a href="#react">React</a></li>
+  </ul>
+</nav>
+
+<section>
+  <h2>Frontend Roadmap</h2>
+  <ol>
+    <li>Build Semantic HTML Layouts</li>
+    <li>Style with Flexbox and CSS Grid</li>
+    <li>Add JavaScript Interactivity</li>
+  </ol>
+</section>`,
+    starterCodeCss: `body { font-family: system-ui, sans-serif; padding: 24px; background: #f8fafc; }
+nav ul { display: flex; gap: 18px; list-style: none; padding: 14px 20px; background: #0f172a; border-radius: 10px; }
+nav a { color: #38bdf8; text-decoration: none; font-weight: 700; }`,
+    testCases: [
+      { id: 1709, inputData: 'tags:nav,ul,a,ol,li', expectedOutput: 'Navigation & ordered roadmap present' },
+      { id: 1710, inputData: 'minCount:li=4', expectedOutput: 'Links and roadmap steps included' },
+    ],
+    solved: false,
+    bookmarked: false,
+  },
+  {
+    id: 706,
+    subTopicId: 53,
+    title: 'HTML Lab 6: Accessible Feature Card with Media',
+    questionType: 'CODING',
+    difficulty: 'EASY',
+    marks: 10,
+    description:
+      'Create a clean feature showcase card:\n1. Wrap content inside a <section> or <figure>.\n2. Include an <img> tag with non-empty src and descriptive alt attribute.\n3. Add a heading (<h2> or <h3>), description (<p>), and action link (<a href="...">).',
+    inputFormat: 'Write accessible HTML5 media card markup',
+    outputFormat: 'Rendered image showcase card',
+    constraints: 'HTML5 Media: img[alt], p, a',
+    starterCodeJava: `<section class="showcase">
+  <img src="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=600" alt="Developer coding laptop workstation" />
+  <div class="info">
+    <h2>Full Stack Engineering Lab</h2>
+    <p>Build responsive websites with HTML5 semantics, modern CSS layouts, and Java backends.</p>
+    <a href="#start">Start Learning</a>
+  </div>
+</section>`,
+    starterCodeCss: `body { font-family: system-ui, sans-serif; padding: 24px; background: #f1f5f9; }
+.showcase { max-width: 360px; background: white; border-radius: 14px; overflow: hidden; box-shadow: 0 8px 24px rgba(15,23,42,0.1); }
+img { width: 100%; height: 180px; object-fit: cover; display: block; }
+.info { padding: 18px; }
+a { display: inline-block; margin-top: 8px; padding: 8px 16px; background: #0284c7; color: white; border-radius: 8px; text-decoration: none; font-weight: 700; }`,
+    testCases: [
+      { id: 1711, inputData: 'tags:img,p,a', expectedOutput: 'Image, text & CTA link present' },
+      { id: 1712, inputData: 'contains:alt=', expectedOutput: 'Image alt attribute present' },
+    ],
+    solved: false,
+    bookmarked: false,
+  },
+
+  // --- ASSIGNMENT 6: CSS3 WEB LAB QUESTIONS (711..716) ---
+  {
+    id: 711,
+    subTopicId: 61,
+    title: 'CSS Lab 1: Styled Profile Card (Box Model)',
+    questionType: 'CODING',
+    difficulty: 'EASY',
+    marks: 10,
+    description:
+      'Design a clean Profile Card using CSS Box Model rules:\n1. Style `.profile-card` with `padding`, `border-radius`, and a `background` or `background-color`.\n2. Add a subtle `box-shadow` and `max-width` or `width`.\n3. Center or space headings neatly inside the card.',
+    inputFormat: 'Edit styles.css to style the profile card',
+    outputFormat: 'Clean elevated profile card in live preview',
+    constraints: 'CSS Box Model: padding, border-radius, box-shadow',
+    starterCodeJava: `<div class="profile-card">
+  <div class="avatar">SK</div>
+  <h2>Shiva Kumar</h2>
+  <p class="role">Java Full Stack Trainee</p>
+  <p>Building Spring Boot APIs and clean React interfaces.</p>
+</div>`,
+    starterCodeCss: `body {
+  font-family: system-ui, sans-serif;
+  background: #f1f5f9;
+  padding: 32px;
+}
+
+.profile-card {
+  max-width: 340px;
+  margin: 0 auto;
+  background: #ffffff;
+  padding: 24px;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.1);
+  text-align: center;
+}
+
+.avatar {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: #0284c7;
+  color: white;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.role {
+  color: #0284c7;
+  font-weight: 700;
+  margin: 4px 0 10px;
+}`,
+    testCases: [
+      { id: 1713, inputData: 'css:padding,border-radius,box-shadow', expectedOutput: 'Box model & elevation rules present' },
+    ],
+    solved: false,
+    bookmarked: false,
+  },
+  {
+    id: 712,
+    subTopicId: 61,
+    title: 'CSS Lab 2: Gradient Hero Banner & Typography',
+    questionType: 'CODING',
+    difficulty: 'EASY',
+    marks: 10,
+    description:
+      'Create a vibrant Hero Banner:\n1. Apply a `linear-gradient(...)` background on `.hero`.\n2. Set crisp `color`, `padding`, and `text-align: center`.\n3. Style `.hero h1` with custom `font-size` and `letter-spacing` or `margin-bottom`.',
+    inputFormat: 'Write gradient and typography CSS in styles.css',
+    outputFormat: 'Centered gradient hero banner',
+    constraints: 'CSS Typography & Gradients: linear-gradient, padding, text-align',
+    starterCodeJava: `<section class="hero">
+  <h1>Launch Your Tech Career</h1>
+  <p>Master Java, Spring Boot, SQL, HTML5 & CSS3 with hands-on labs.</p>
+  <button class="btn">Explore Track</button>
+</section>`,
+    starterCodeCss: `body { font-family: system-ui, sans-serif; margin: 0; padding: 20px; background: #f8fafc; }
+
+.hero {
+  background: linear-gradient(135deg, #0f172a, #0284c7);
+  color: #ffffff;
+  padding: 48px 28px;
+  border-radius: 18px;
+  text-align: center;
+}
+
+.hero h1 {
+  font-size: 28px;
+  margin: 0 0 10px;
+  letter-spacing: -0.02em;
+}
+
+.btn {
+  margin-top: 14px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: none;
+  background: #38bdf8;
+  color: #0f172a;
+  font-weight: 800;
+}`,
+    testCases: [
+      { id: 1714, inputData: 'css:linear-gradient,padding,text-align', expectedOutput: 'Gradient banner & typography rules present' },
+    ],
+    solved: false,
+    bookmarked: false,
+  },
+  {
+    id: 713,
+    subTopicId: 62,
+    title: 'CSS Lab 3: Responsive Flexbox Navbar',
+    questionType: 'CODING',
+    difficulty: 'MEDIUM',
+    marks: 10,
+    description:
+      'Build a modern horizontal navigation bar using Flexbox:\n1. Set `display: flex` on `.navbar`.\n2. Align items cleanly with `justify-content: space-between` and `align-items: center`.\n3. Give `.nav-links` `display: flex` and a `gap`.',
+    inputFormat: 'Style the navbar using Flexbox in styles.css',
+    outputFormat: 'Single-row responsive Flexbox navigation bar',
+    constraints: 'CSS Flexbox: display: flex, justify-content, align-items',
+    starterCodeJava: `<header class="navbar">
+  <div class="brand">SkillX</div>
+  <nav class="nav-links">
+    <a href="#courses">Courses</a>
+    <a href="#labs">Labs</a>
+    <a href="#jobs">Jobs</a>
+  </nav>
+</header>`,
+    starterCodeCss: `body { font-family: system-ui, sans-serif; margin: 0; padding: 20px; background: #f8fafc; }
+
+.navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #0f172a;
+  color: white;
+  padding: 14px 24px;
+  border-radius: 12px;
+}
+
+.brand { font-weight: 900; font-size: 18px; color: #38bdf8; }
+
+.nav-links {
+  display: flex;
+  gap: 20px;
+}
+
+.nav-links a {
+  color: #e2e8f0;
+  text-decoration: none;
+  font-weight: 600;
+}`,
+    testCases: [
+      { id: 1715, inputData: 'css:display: flex,justify-content,align-items', expectedOutput: 'Flexbox navbar alignment rules present' },
+    ],
+    solved: false,
+    bookmarked: false,
+  },
+  {
+    id: 714,
+    subTopicId: 62,
+    title: 'CSS Lab 4: 3-Column Flexbox Pricing Cards',
+    questionType: 'CODING',
+    difficulty: 'MEDIUM',
+    marks: 10,
+    description:
+      'Build a 3-card row using Flexbox:\n1. Set `.pricing-row` to `display: flex`, `gap`, and `flex-wrap: wrap`.\n2. Style `.card` children with `flex: 1` (or min-width), `padding`, and `border-radius`.',
+    inputFormat: 'Style `.pricing-row` and `.card` in styles.css',
+    outputFormat: 'Aligned 3-column pricing card row',
+    constraints: 'CSS Flexbox Cards: display: flex, gap, flex-wrap',
+    starterCodeJava: `<section class="pricing-row">
+  <div class="card"><h3>Starter</h3><p class="price">Free</p><p>Core HTML & CSS</p></div>
+  <div class="card featured"><h3>Pro Track</h3><p class="price">Java + React</p><p>Full Stack Labs</p></div>
+  <div class="card"><h3>Placement</h3><p class="price">100% Prep</p><p>DSA + Mock Tests</p></div>
+</section>`,
+    starterCodeCss: `body { font-family: system-ui, sans-serif; padding: 24px; background: #f1f5f9; }
+
+.pricing-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.card {
+  flex: 1;
+  min-width: 180px;
+  background: white;
+  padding: 20px;
+  border-radius: 14px;
+  border: 1px solid #cbd5e1;
+}
+
+.featured {
+  border: 2px solid #0284c7;
+  background: #f0f9ff;
+}
+
+.price { font-size: 18px; font-weight: 800; color: #0284c7; }`,
+    testCases: [
+      { id: 1716, inputData: 'css:display: flex,gap,flex-wrap', expectedOutput: 'Flexbox responsive card row rules present' },
+    ],
+    solved: false,
+    bookmarked: false,
+  },
+  {
+    id: 715,
+    subTopicId: 63,
+    title: 'CSS Lab 5: Responsive CSS Grid Dashboard',
+    questionType: 'CODING',
+    difficulty: 'HARD',
+    marks: 10,
+    description:
+      'Build a multi-card Dashboard layout using CSS Grid:\n1. Set `.grid-board` to `display: grid`.\n2. Define columns using `grid-template-columns` and spacing with `gap`.\n3. Style `.tile` cards with `padding` and `border-radius`.',
+    inputFormat: 'Configure CSS Grid layout in styles.css',
+    outputFormat: 'Responsive multi-column CSS Grid dashboard',
+    constraints: 'CSS Grid: display: grid, grid-template-columns, gap',
+    starterCodeJava: `<div class="grid-board">
+  <div class="tile"><h4>Courses</h4><p>10 Active</p></div>
+  <div class="tile"><h4>Attendance</h4><p>92%</p></div>
+  <div class="tile"><h4>Solved</h4><p>48 Labs</p></div>
+  <div class="tile"><h4>Rank</h4><p>#4 Batch</p></div>
+</div>`,
+    starterCodeCss: `body { font-family: system-ui, sans-serif; padding: 24px; background: #0f172a; color: white; }
+
+.grid-board {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.tile {
+  background: #1e293b;
+  padding: 20px;
+  border-radius: 14px;
+  border: 1px solid #334155;
+}
+
+.tile p { font-size: 20px; font-weight: 800; color: #38bdf8; margin: 6px 0 0; }`,
+    testCases: [
+      { id: 1717, inputData: 'css:display: grid,grid-template-columns,gap', expectedOutput: 'CSS Grid layout rules present' },
+    ],
+    solved: false,
+    bookmarked: false,
+  },
+  {
+    id: 716,
+    subTopicId: 63,
+    title: 'CSS Lab 6: Interactive Hover Button & Badge',
+    questionType: 'CODING',
+    difficulty: 'MEDIUM',
+    marks: 10,
+    description:
+      'Create an interactive CTA Button & Status Pill:\n1. Style `.cta-btn` with `padding`, `border-radius`, `cursor: pointer`, and `transition`.\n2. Add a `.cta-btn:hover` rule that changes background color or applies `transform`.',
+    inputFormat: 'Write button hover & transition styles in styles.css',
+    outputFormat: 'Interactive button with hover animation',
+    constraints: 'CSS Transitions: transition, :hover, border-radius',
+    starterCodeJava: `<div class="center">
+  <button class="cta-btn">Submit Assignment</button>
+</div>`,
+    starterCodeCss: `body { font-family: system-ui, sans-serif; padding: 48px; background: #f8fafc; }
+.center { text-align: center; }
+
+.cta-btn {
+  padding: 14px 28px;
+  border: none;
+  border-radius: 12px;
+  background: #0284c7;
+  color: white;
+  font-weight: 800;
+  font-size: 15px;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.cta-btn:hover {
+  background: #0369a1;
+  transform: translateY(-2px);
+}`,
+    testCases: [
+      { id: 1718, inputData: 'css:transition,:hover,border-radius', expectedOutput: 'Hover animation & transition present' },
+    ],
+    solved: false,
+    bookmarked: false,
+  },
 ];
 
 class AssignmentStore {
@@ -868,7 +1530,7 @@ class AssignmentStore {
         this.subTopics = parsed.subTopics || DEFAULT_SUBTOPICS;
         this.questions = parsed.questions || DEFAULT_QUESTIONS;
       } else {
-        const oldStored = localStorage.getItem('sp_assignment_hierarchy_v3');
+        const oldStored = localStorage.getItem('sp_assignment_hierarchy_v5') || localStorage.getItem('sp_assignment_hierarchy_v3');
         if (oldStored) {
           try {
             const oldParsed = JSON.parse(oldStored);
@@ -952,13 +1614,11 @@ class AssignmentStore {
   }
 
   public getTopics(assignmentId: number = 1): Topic[] {
-    const list = this.topics.filter((t) => t.assignmentId === assignmentId);
-    return list.length > 0 ? list : this.topics;
+    return this.topics.filter((t) => t.assignmentId === assignmentId);
   }
 
   public getSubTopics(assignmentId: number = 1): SubTopic[] {
-    const list = this.subTopics.filter((st) => st.assignmentId === assignmentId);
-    return list.length > 0 ? list : this.subTopics;
+    return this.subTopics.filter((st) => st.assignmentId === assignmentId);
   }
 
   public getSubTopicsByTopic(topicId: number): SubTopic[] {
@@ -1041,7 +1701,14 @@ class AssignmentStore {
     testCases: TestCase[];
   }): AssignmentQuestion {
     const newId = Date.now() + Math.floor(Math.random() * 1000);
-    const defaultStarter = `import java.util.Scanner;
+    const parentSubTopic = this.subTopics.find((s) => s.id === payload.subTopicId);
+    const isWebParent =
+      parentSubTopic?.assignmentId === 5 ||
+      parentSubTopic?.assignmentId === 6 ||
+      /\b(html|css|flexbox|grid|navbar|form|table|card)\b/i.test(payload.title || '');
+    const defaultStarter = isWebParent
+      ? `<section class="lab-card">\n  <h1>${payload.title.trim()}</h1>\n  <p>Build your HTML & CSS solution here.</p>\n</section>`
+      : `import java.util.Scanner;
 
 class Solution {
     public static void main(String[] args) {
@@ -1050,6 +1717,9 @@ class Solution {
         
     }
 }`;
+    const defaultCss = isWebParent
+      ? `body { font-family: system-ui, sans-serif; padding: 24px; background: #f8fafc; color: #0f172a; }\n.lab-card { background: white; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; }`
+      : undefined;
 
     const newQuestion: AssignmentQuestion = {
       id: newId,
@@ -1059,13 +1729,17 @@ class Solution {
       difficulty: payload.difficulty,
       marks: payload.marks || 10,
       description: payload.description.trim(),
-      inputFormat: payload.inputFormat?.trim() || 'Standard input integers/strings',
-      outputFormat: payload.outputFormat?.trim() || 'Standard output result',
-      constraints: payload.constraints?.trim() || '1 <= n <= 10^5',
+      inputFormat: payload.inputFormat?.trim() || (isWebParent ? 'Write semantic HTML5/CSS3 code' : 'Standard input integers/strings'),
+      outputFormat: payload.outputFormat?.trim() || (isWebParent ? 'Live rendered page preview' : 'Standard output result'),
+      constraints: payload.constraints?.trim() || (isWebParent ? 'HTML5 & CSS3 Live Web Lab' : '1 <= n <= 10^5'),
       starterCodeJava: payload.starterCodeJava?.trim() || defaultStarter,
-      testCases: payload.testCases && payload.testCases.length > 0 ? payload.testCases : [
-        { id: 1, inputData: '5\n', expectedOutput: '5' }
-      ],
+      starterCodeCss: defaultCss,
+      testCases:
+        payload.testCases && payload.testCases.length > 0
+          ? payload.testCases
+          : isWebParent
+          ? [{ id: 1, inputData: 'tags:h1,p', expectedOutput: 'HTML elements rendered' }]
+          : [{ id: 1, inputData: '5\n', expectedOutput: '5' }],
       solved: false,
       bookmarked: false,
     };

@@ -234,13 +234,24 @@ export const AssignmentDetailPage: React.FC = () => {
 
   if (loading) return <LoadingSpinner fullPage message="Loading assignment..." />;
 
-  const title = assignment?.title || 'Java Programming';
+  const fallbackMetaById: Record<number, { title: string; description: string; difficulty: string }> = {
+    1: { title: 'Java Quiz', description: 'Foundational Java language syntax, data types, and core fundamentals.', difficulty: 'Beginner' },
+    2: { title: 'Java Coding Scenarios', description: 'Real-world coding scenarios, algorithms, and modular design in Java.', difficulty: 'Intermediate' },
+    3: { title: 'Programming', description: 'Hierarchical coding module: Topics (Data Types, Arrays, Loops) containing Sub-topics with automated OpenJDK 21 execution.', difficulty: 'Intermediate' },
+    4: { title: 'SQL', description: 'Relational database queries, joins, aggregations, and normalization.', difficulty: 'Intermediate' },
+    5: { title: 'HTML', description: 'Interactive HTML5 Web Lab: build semantic layouts, forms, tables, and accessible web pages with live browser preview.', difficulty: 'Beginner' },
+    6: { title: 'CSS', description: 'Interactive CSS3 Styling Lab: style cards, Flexbox navbars, CSS Grid dashboards, and hover animations with live browser preview.', difficulty: 'Beginner' },
+    7: { title: 'Spring Framework', description: 'Spring Boot, dependency injection, REST APIs, and microservices.', difficulty: 'Intermediate' },
+    8: { title: 'Data Structures & Algorithms', description: 'Linked lists, trees, graphs, sorting, and algorithmic complexity.', difficulty: 'Advanced' },
+    9: { title: 'JavaScript & Web APIs', description: 'Modern ES6+ JavaScript, DOM manipulation, and asynchronous APIs.', difficulty: 'Intermediate' },
+  };
+  const fallbackMeta = fallbackMetaById[assignmentIdNum] || fallbackMetaById[3];
+  const title = assignment?.title || fallbackMeta.title;
   const isWebLabAssignment =
-    assignmentIdNum === 5 ||
-    assignmentIdNum === 6 ||
     title.toLowerCase().includes('html') ||
-    title.toLowerCase().includes('css');
-  const difficulty = assignment?.difficulty || 'Intermediate';
+    title.toLowerCase().includes('css') ||
+    (!title.toLowerCase().includes('java') && (assignmentIdNum === 5 || assignmentIdNum === 6));
+  const difficulty = assignment?.difficulty || fallbackMeta.difficulty;
 
   const currentSection =
     subTopics.find((s) => s.id === selectedSectionId) || subTopics[0] || {
@@ -339,8 +350,7 @@ export const AssignmentDetailPage: React.FC = () => {
           </span>
         </div>
         <p className="text-xs text-slate-400 max-w-4xl">
-          {assignment?.description ||
-            'Hierarchical coding module: Topics (Data Types, Arrays, Loops) containing Sub-topics with automated OpenJDK 21 execution.'}
+          {assignment?.description || fallbackMeta.description}
         </p>
       </div>
 
@@ -673,6 +683,11 @@ export const AssignmentDetailPage: React.FC = () => {
             <div className="space-y-2.5">
               {currentQuestions.map((q) => {
                 const isSolved = q.solved;
+                const isWebQuestion =
+                  (isWebLabAssignment && !/Scanner|System\.in|import java/i.test(q.starterCodeJava || '')) ||
+                  (q.id >= 701 && q.id <= 799) ||
+                  Boolean(q.starterCodeCss) ||
+                  /^(tags:|mincount:|contains:|css:)/i.test((q.testCases?.[0]?.inputData || '').trim());
                 const difficultyColor =
                   q.difficulty === 'EASY'
                     ? 'bg-emerald-950/60 text-emerald-400 border-emerald-800/40'
@@ -711,15 +726,15 @@ export const AssignmentDetailPage: React.FC = () => {
 
                         <div className="flex flex-wrap items-center gap-2 mt-1">
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-950/60 text-[#38bdf8] border border-sky-800/40 flex items-center gap-1">
-                            •) {isWebLabAssignment ? 'HTML / CSS LAB' : 'CODING'}
+                            •) {isWebQuestion ? 'HTML / CSS LAB' : 'CODING'}
                           </span>
                           <span className="text-[11px] text-slate-400 flex items-center gap-1">
                             <Code2 className="w-3 h-3 text-[#00c2ff]" />{' '}
-                            {isWebLabAssignment ? 'Live Browser Preview' : 'OpenJDK 21'}
+                            {isWebQuestion ? 'Live Browser Preview' : 'OpenJDK 21'}
                           </span>
                           <span className="text-[11px] text-slate-400 flex items-center gap-1">
                             <Sparkles className="w-3 h-3 text-amber-400" /> {q.testCases?.length || 1}{' '}
-                            {isWebLabAssignment ? 'checks' : 'test cases'}
+                            {isWebQuestion ? 'checks' : 'test cases'}
                           </span>
                         </div>
                       </div>

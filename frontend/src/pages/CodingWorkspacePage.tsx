@@ -139,14 +139,17 @@ class Solution {
         });
         setCode(storeQ.starterCodeJava || '');
         setCssCode(storeQ.starterCodeCss || '');
+        const isJavaStarter = /class\s+Solution|import\s+java\.|public\s+static\s+void\s+main/i.test(storeQ.starterCodeJava || '');
         const webModeDetected =
-          assignmentId === 5 ||
-          assignmentId === 6 ||
-          (questionId >= 701 && questionId <= 799) ||
-          /html|css/i.test(storeQ.title || '') ||
-          storeQ.testCases.some((tc) => /^(tags:|mincount:|contains:|css:)/i.test((tc.inputData || '').trim()));
+          !isJavaStarter &&
+          (assignmentId === 5 ||
+            assignmentId === 6 ||
+            (questionId >= 701 && questionId <= 799) ||
+            /html|css/i.test(storeQ.title || '') ||
+            Boolean(storeQ.starterCodeCss) ||
+            storeQ.testCases.some((tc) => /^(tags:|mincount:|contains:|css:)/i.test((tc.inputData || '').trim())));
         setActiveConsoleTab(webModeDetected ? 'preview' : 'sample');
-        setWebFileTab(assignmentId === 6 || /css/i.test(storeQ.title || '') && !/html5\s+semantic/i.test(storeQ.title || '') ? 'css' : 'html');
+        setWebFileTab(assignmentId === 6 || (/css/i.test(storeQ.title || '') && !/html/i.test(storeQ.title || '')) ? 'css' : 'html');
         setBookmarked(storeQ.bookmarked || false);
         setSelectedCaseIdx(0);
         setLoading(false);
@@ -184,10 +187,15 @@ class Solution {
           });
           setCode(p.starterCodeJava || fallbackProblem.starterCodeJava || '');
           setCssCode(p.starterCodeJs || '');
+          const isJavaApi = /class\s+Solution|import\s+java\.|public\s+static\s+void\s+main/i.test(p.starterCodeJava || '');
           const webModeFromApi =
-            assignmentId === 5 ||
-            assignmentId === 6 ||
-            (questionId >= 701 && questionId <= 799) ||
+            !isJavaApi &&
+            (assignmentId === 5 ||
+              assignmentId === 6 ||
+              (questionId >= 701 && questionId <= 799) ||
+              /html|css/i.test(qData.title || '') ||
+              Boolean(p.starterCodeJs) ||
+              sampleCases.some((tc: any) => /^(tags:|mincount:|contains:|css:)/i.test((tc.inputData || '').trim())));
             /html|css/i.test(qData.title || '') ||
             sampleCases.some((tc: any) => /^(tags:|mincount:|contains:|css:)/i.test((tc.inputData || '').trim()));
           if (webModeFromApi) {
@@ -268,19 +276,34 @@ class Solution {
     }
 
     if (rule.toLowerCase().startsWith('mincount:')) {
-      const rest = rule.slice(9);
-      const lastColon = rest.lastIndexOf(':');
-      const selector = lastColon > 0 ? rest.slice(0, lastColon).trim() : rest.trim();
-      const minCount = lastColon > 0 ? Number(rest.slice(lastColon + 1).trim()) || 1 : 1;
-      let count = 0;
-      try {
-        count = doc.querySelectorAll(selector).length;
-      } catch {
-        count = 0;
+      const rest = rule.slice(9).trim();
+      const parts = rest.split(',').map((s) => s.trim()).filter(Boolean);
+      const failures: string[] = [];
+      const summary: string[] = [];
+      for (const part of parts) {
+        const eqIdx = part.lastIndexOf('=');
+        const colonIdx = part.lastIndexOf(':');
+        const splitIdx = eqIdx > 0 ? eqIdx : colonIdx;
+        const selector = splitIdx > 0 ? part.slice(0, splitIdx).trim() : part.trim();
+        const minCount = splitIdx > 0 ? Number(part.slice(splitIdx + 1).trim()) || 1 : 1;
+        let count = 0;
+        try {
+          count = doc.querySelectorAll(selector).length;
+        } catch {
+          count = 0;
+        }
+        if (count < minCount) {
+          failures.push(`"${selector}" found ${count} (need >= ${minCount})`);
+        } else {
+          summary.push(`${selector} (${count}/${minCount})`);
+        }
       }
       return {
-        passed: count >= minCount,
-        actualOutput: `Found ${count} matching "${selector}" (required >= ${minCount})`,
+        passed: failures.length === 0,
+        actualOutput:
+          failures.length === 0
+            ? `Count verified: ${summary.join(', ')}`
+            : `Failed counts: ${failures.join('; ')}`,
       };
     }
 
@@ -307,6 +330,8 @@ class Solution {
     }
 
     if (rule.toLowerCase().startsWith('css:')) {
+      const normalizeCss = (s: string) => s.toLowerCase().replace(/\s*:\s*/g, ':').replace(/\s+/g, ' ');
+      const normalizedCombinedCss = normalizeCss(combinedCss);
       const rest = rule.slice(4).trim();
       const parts = rest.split(':');
       let selectorPart = '';
@@ -320,15 +345,15 @@ class Solution {
         .map((d) => d.trim().toLowerCase())
         .filter(Boolean);
       const missingTokens: string[] = [];
-      if (selectorPart && !combinedCss.includes(selectorPart)) {
+      if (selectorPart && !normalizedCombinedCss.includes(selectorPart)) {
         missingTokens.push(selectorPart);
       }
       for (const decl of declarations) {
-        const [prop, val] = decl.split('=').map((s) => s.trim());
-        if (prop && !combinedCss.includes(prop)) {
+        const [prop, val] = decl.split('=').map((s) => normalizeCss(s.trim()));
+        if (prop && !normalizedCombinedCss.includes(prop)) {
           missingTokens.push(prop);
         }
-        if (val && !combinedCss.includes(val)) {
+        if (val && !normalizedCombinedCss.includes(val)) {
           missingTokens.push(val);
         }
       }
@@ -653,13 +678,16 @@ class Solution {
     { id: 2, inputData: '20\n30\n', expectedOutput: '50' },
   ];
 
+  const isJavaCodeActive = /class\s+Solution|import\s+java\.|public\s+static\s+void\s+main/i.test(code || '');
   const isWebLab =
-    assignmentId === 5 ||
-    assignmentId === 6 ||
-    (questionId >= 701 && questionId <= 799) ||
-    /html|css/i.test(activeProblem.constraints || '') ||
-    sampleCases.some((tc) => /^(tags:|mincount:|contains:|css:)/i.test((tc.inputData || '').trim())) ||
-    code.trim().toLowerCase().startsWith('<!doctype');
+    !isJavaCodeActive &&
+    (Boolean(cssCode.trim()) ||
+      (questionId >= 701 && questionId <= 799) ||
+      /html|css/i.test(activeProblem.constraints || '') ||
+      sampleCases.some((tc) => /^(tags:|mincount:|contains:|css:)/i.test((tc.inputData || '').trim())) ||
+      /^<(?:!doctype|html|header|nav|main|section|article|div|form|table)/i.test(code.trim()) ||
+      assignmentId === 5 ||
+      assignmentId === 6);
 
   const combinedWebHtml = isWebLab ? buildCombinedHtmlDoc(code, cssCode) : '';
 
