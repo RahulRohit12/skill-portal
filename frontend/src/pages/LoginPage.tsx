@@ -61,7 +61,7 @@ export const LoginPage: React.FC = () => {
   const [domains, setDomains] = useState<DomainOption[]>([]);
   const [googleClientId, setGoogleClientId] = useState<string>(
     (import.meta as any).env?.VITE_GOOGLE_CLIENT_ID ||
-      '972842699289-i7oqbi6a523laniv162l54nmnqt1hadm.apps.googleusercontent.com'
+      '920961042631-lv2mua5elu86nsg45jsqh0vuolqof41s.apps.googleusercontent.com'
   );
   const [regForm, setRegForm] = useState({
     fullName: '',
