@@ -82,17 +82,17 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
   };
 
   const getCellColor = (count: number) => {
-    if (count === 0) return 'bg-[#181c24] border border-[#212634]';
+    if (count === 0) return 'bg-[#18181b] border border-[#232329]';
     if (count === 1) return 'bg-[#14532d] border border-[#166534]'; // Dark green
     if (count === 2) return 'bg-[#15803d] border border-[#22c55e]'; // Medium green
     if (count === 3) return 'bg-[#22c55e] border border-[#4ade80]'; // Bright green
-    return 'bg-emerald-500 border border-emerald-400/50'; // Neon green
+    return 'bg-[#4ade80] border border-[#86efac]'; // Active green
   };
 
   const months = ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'];
 
   return (
-    <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-5 sm:p-6 space-y-5 relative">
+    <div className="bg-[#111113] border border-[#1f1f24] rounded-2xl p-5 sm:p-6 space-y-5 relative">
       {/* Top Header Row */}
       <div className="flex items-center justify-between">
         <h3 className="text-base sm:text-lg font-black text-white tracking-tight">

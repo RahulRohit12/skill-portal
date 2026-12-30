@@ -31,9 +31,9 @@ export const AppShell: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#090b0e] text-slate-100 flex">
+    <div className="min-h-screen bg-[#09090b] text-slate-100 flex">
       {/* Mobile Top Header */}
-      <div className="no-print lg:hidden fixed top-0 left-0 right-0 h-14 bg-[#0c0e12] border-b border-[#191c24] z-30 px-4 flex items-center justify-between">
+      <div className="no-print lg:hidden fixed top-0 left-0 right-0 h-14 bg-[#0d0d0f] border-b border-[#1c1c21] z-30 px-4 flex items-center justify-between">
         <button
           onClick={() => setSidebarOpen(true)}
           className="p-1.5 text-slate-400 hover:text-white rounded-lg"

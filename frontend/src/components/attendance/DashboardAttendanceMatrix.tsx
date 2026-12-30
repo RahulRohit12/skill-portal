@@ -269,19 +269,19 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
   const rangeLabel = `${visibleMonthSpecs[0].name} – ${visibleMonthSpecs[visibleMonthSpecs.length - 1].name} ${visibleMonthSpecs[visibleMonthSpecs.length - 1].year}`;
 
   return (
-    <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-4 sm:p-6 space-y-4">
+    <div className="bg-[#111113] border border-[#1f1f24] rounded-2xl p-4 sm:p-6 space-y-4">
       {/* 1. Header Bar: Attendance & Month Range Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-semibold tracking-wider text-slate-400 uppercase select-none">
-            Attendance Overview
+          <span className="text-xs font-semibold tracking-wider text-slate-300 uppercase select-none">
+            ATTENDANCE
           </span>
           <span className="text-[10px] text-slate-500 sm:hidden">Swipe days ↔</span>
         </div>
 
         {/* Month Navigation + Live Sync + QR */}
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto w-full sm:w-auto">
-          <div className="flex items-center justify-between sm:justify-start gap-1.5 px-2.5 py-1 rounded-xl bg-[#161922] border border-[#232836] text-xs text-slate-300 flex-1 sm:flex-initial">
+          <div className="flex items-center justify-between sm:justify-start gap-1.5 px-2.5 py-1 rounded-xl bg-[#16161a] border border-[#25252c] text-xs text-slate-300 flex-1 sm:flex-initial">
             <button
               type="button"
               onClick={() => shiftMonths(-1)}
@@ -331,18 +331,18 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
         </div>
       </div>
 
-      {/* 2. Subject Pill Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+      {/* 2. Subject Pill Tabs inside Sleek Pill Track */}
+      <div className="inline-flex max-w-full items-center gap-1 p-1 rounded-full bg-[#0a0a0c] border border-[#1d1d22] overflow-x-auto no-scrollbar">
         {subjectTabs.map((sub) => {
           const isActive = activeSubject === sub.id;
           return (
             <button
               key={sub.id}
               onClick={() => setActiveSubject(sub.id)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap shrink-0 border ${
+              className={`px-3.5 py-1 rounded-full text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 isActive
-                  ? 'bg-blue-600 text-white border-blue-500'
-                  : 'bg-[#161922] text-slate-400 hover:text-slate-200 hover:bg-[#1c202c] border-[#232836]'
+                  ? 'bg-[#60a5fa] text-slate-950 font-semibold'
+                  : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               {sub.name}
