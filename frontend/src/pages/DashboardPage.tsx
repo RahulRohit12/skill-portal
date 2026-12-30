@@ -2,19 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Flame,
-  CheckCircle2,
   Briefcase,
   ChevronRight,
   Award,
   Code2,
   BookOpen,
   QrCode,
-  GraduationCap,
   ScrollText,
   Trophy,
   ArrowUpRight,
-  FileCheck2,
-  Target,
   Play
 } from 'lucide-react';
 import api from '../api/client';
@@ -126,247 +122,145 @@ export const DashboardPage: React.FC = () => {
   }, []);
 
   if (loading && !studentStats) {
-    return <LoadingSpinner fullPage message="Loading your student learning dashboard..." />;
+    return <LoadingSpinner fullPage message="Loading your workspace..." />;
   }
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
-  const readinessScore = Math.min(
-    100,
-    Math.max(
-      14,
-      Math.round(
-        studentStats.courseProgress * 0.25 +
-          studentStats.assignmentProgress * 0.35 +
-          studentStats.testProgress * 0.25 +
-          Math.min(15, studentStats.correctSubmissions / 32)
-      )
-    )
-  );
-
-  const leaderMaxPoints = Math.max(1, topStudents[0]?.points || 1);
   const skillsList = (studentStats.skills || 'Core Java')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
 
   return (
-    <div className="space-y-5 max-w-[1440px] mx-auto pb-12">
-      {/* 1. DISTINCT ENGINEERING COMMAND HEADER */}
-      <section className="relative rounded-2xl border border-[#222838] bg-[#111318] overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(#242b3d_1px,transparent_1px)] [background-size:22px_22px] opacity-30 pointer-events-none" />
-        <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-blue-600 via-indigo-500 to-emerald-500 opacity-80 pointer-events-none" />
-
-        <div className="relative z-10 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div className="space-y-2.5 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#161b29] border border-[#262f45] text-[11px] font-medium text-slate-200">
-                <GraduationCap className="w-3.5 h-3.5 text-blue-400" />
-                <span>SkillX Engineering Workspace</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-medium text-emerald-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                Batch 2026 Active
-              </span>
-            </div>
-
-            <div>
-              <h1 className="text-xl sm:text-2xl lg:text-[28px] font-semibold text-white tracking-tight truncate">
-                {greeting}, {user?.fullName || 'Student'}
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-2xl">
-                Monitor curriculum velocity, daily coding consistency, classroom attendance, and ATS placement readiness from one workspace.
-              </p>
-            </div>
+    <div className="space-y-6 max-w-[1440px] mx-auto pb-12">
+      {/* 1. CALM EDITORIAL WORKSPACE HEADER (Single uncluttered bar) */}
+      <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-[#1b202b]">
+        <div className="space-y-1.5 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+            <span className="inline-flex items-center gap-1.5 text-slate-300 font-medium">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              Batch 2026
+            </span>
+            <span className="text-slate-600">·</span>
+            <span className="inline-flex items-center gap-1 text-amber-400 font-medium tabular-nums">
+              <Flame className="w-3.5 h-3.5" />
+              {studentStats.currentStreak}-day streak
+            </span>
+            <span className="text-slate-600">·</span>
+            <span className="tabular-nums">{studentStats.correctSubmissions} solved</span>
           </div>
 
-          {/* Responsive Action Bar (2x2 on phones, single row on desktop) */}
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 shrink-0">
-            <Link
-              to="/courses"
-              className="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
-            >
-              <BookOpen className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Courses</span>
-            </Link>
-            <Link
-              to="/assignments"
-              className="px-3.5 py-2.5 rounded-xl bg-[#161922] hover:bg-[#1d2230] border border-[#242a3a] text-slate-200 text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
-            >
-              <Code2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-              <span className="truncate">Coding Lab</span>
-            </Link>
-            <Link
-              to="/resume"
-              className="px-3.5 py-2.5 rounded-xl bg-[#161922] hover:bg-[#1d2230] border border-[#242a3a] text-slate-200 text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
-            >
-              <ScrollText className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span className="truncate">ATS Resume</span>
-            </Link>
-            <button
-              type="button"
-              onClick={() => setShowQrModal(true)}
-              className="px-3.5 py-2.5 rounded-xl bg-[#161922] hover:bg-[#1d2230] border border-[#242a3a] text-slate-200 text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
-            >
-              <QrCode className="w-3.5 h-3.5 text-slate-300 shrink-0" />
-              <span className="truncate">QR Pass</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. 4-CARD TELEMETRY KPI STRIP (2x2 on mobile, 4-across on desktop) */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-[#111318] border border-[#1e222d] rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-medium text-slate-400 truncate">Readiness Index</span>
-            <Target className="w-4 h-4 text-blue-400 shrink-0" />
-          </div>
-          <div>
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-xl sm:text-2xl font-semibold text-white tabular-nums">{readinessScore}%</span>
-              <span className="text-[11px] font-medium text-emerald-400">On Track</span>
-            </div>
-            <div className="w-full h-1.5 rounded-full bg-[#1a1f2b] mt-2 overflow-hidden">
-              <div className="h-full bg-blue-500 rounded-full" style={{ width: `${readinessScore}%` }} />
-            </div>
-          </div>
+          <h1 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight truncate">
+            {greeting}, {user?.fullName || 'Student'}
+          </h1>
         </div>
 
-        <div className="bg-[#111318] border border-[#1e222d] rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-medium text-slate-400 truncate">Active Streak</span>
-            <Flame className="w-4 h-4 text-amber-400 shrink-0" />
-          </div>
-          <div>
-            <div className="text-xl sm:text-2xl font-semibold text-white tabular-nums">
-              {studentStats.currentStreak} {studentStats.currentStreak === 1 ? 'Day' : 'Days'}
-            </div>
-            <div className="text-[11px] text-slate-500 mt-1 tabular-nums">
-              Peak: {studentStats.longestStreak} days · {studentStats.practiceDays} active
-            </div>
-          </div>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <Link
+            to="/courses"
+            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-medium transition-colors inline-flex items-center gap-2"
+          >
+            <BookOpen className="w-4 h-4" />
+            <span>Continue Learning</span>
+          </Link>
+          <Link
+            to="/resume"
+            className="px-3.5 py-2 rounded-xl bg-[#111318] hover:bg-[#181c26] border border-[#222836] text-slate-200 text-xs sm:text-sm font-medium transition-colors inline-flex items-center gap-2"
+          >
+            <ScrollText className="w-4 h-4 text-emerald-400" />
+            <span>ATS Resume</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setShowQrModal(true)}
+            className="px-3.5 py-2 rounded-xl bg-[#111318] hover:bg-[#181c26] border border-[#222836] text-slate-200 text-xs sm:text-sm font-medium transition-colors inline-flex items-center gap-2"
+          >
+            <QrCode className="w-4 h-4 text-blue-400" />
+            <span>QR Pass</span>
+          </button>
         </div>
+      </header>
 
-        <div className="bg-[#111318] border border-[#1e222d] rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-medium text-slate-400 truncate">Problems Solved</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-          </div>
-          <div>
-            <div className="text-xl sm:text-2xl font-semibold text-white tabular-nums">
-              {studentStats.correctSubmissions}
-            </div>
-            <div className="text-[11px] text-slate-500 mt-1">Verified OpenJDK &amp; Python runs</div>
-          </div>
-        </div>
-
-        <Link
-          to="/jobs"
-          className="bg-[#111318] hover:bg-[#14171f] border border-[#1e222d] hover:border-[#2a3040] rounded-xl p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 transition-colors group"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-medium text-slate-400 truncate">Placement Drives</span>
-            <Briefcase className="w-4 h-4 text-slate-400 group-hover:text-blue-400 transition-colors shrink-0" />
-          </div>
-          <div>
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-xl sm:text-2xl font-semibold text-white tabular-nums">
-                {studentStats.eligibleDrives}
-              </span>
-              <span className="text-[11px] text-blue-400 font-medium flex items-center gap-0.5">
-                View <ChevronRight className="w-3 h-3" />
-              </span>
-            </div>
-            <div className="text-[11px] text-slate-500 mt-1 tabular-nums">
-              {studentStats.appliedDrives} applied ({studentStats.appliedPercent}%)
-            </div>
-          </div>
-        </Link>
-      </section>
-
-      {/* 3. ASYMMETRIC BENTO WORKSPACE (8 Cols Primary + 4 Cols Career & Leaderboard Rail) */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        {/* LEFT PRIMARY WORKSPACE (8 Cols) */}
-        <div className="xl:col-span-8 space-y-5 min-w-0">
-          {/* Track Velocity & Active Resume Strip */}
-          <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-4 sm:p-5 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      {/* 2. PRIMARY 2-COLUMN WORKSPACE */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* LEFT COLUMN (7 Cols): Unified Learning Overview + Streak Heatmap */}
+        <div className="lg:col-span-7 space-y-6 min-w-0">
+          {/* Unified Learning Progress Card (Clean hairline dividers, no card congestion) */}
+          <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-5 sm:p-6 space-y-5">
+            <div className="flex items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm sm:text-base font-semibold text-white">
-                  Curriculum &amp; Practice Velocity
-                </h2>
-                <p className="text-xs text-slate-400">
-                  Progress across video modules, coding tracks, and timed assessments
-                </p>
+                <h2 className="text-base font-semibold text-white">Learning Overview</h2>
+                <p className="text-xs text-slate-400 mt-0.5">Your coursework, coding labs, and mock tests</p>
               </div>
               <Link
                 to="/assignments"
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#161922] hover:bg-[#1c212e] border border-[#232836] text-xs font-medium text-slate-200 self-start sm:self-auto shrink-0 transition-colors"
+                className="text-xs font-medium text-blue-400 hover:text-blue-300 inline-flex items-center gap-1 shrink-0"
               >
-                <Play className="w-3 h-3 text-blue-400 fill-blue-400" />
-                <span className="truncate max-w-[170px] sm:max-w-none">
-                  Continue: {studentStats.resumeTitle} ({studentStats.resumeProgress}%)
-                </span>
+                <span>Open Lab</span>
+                <ChevronRight className="w-3.5 h-3.5" />
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <Link
-                to="/courses"
-                className="p-3.5 rounded-xl bg-[#161922] hover:bg-[#1a1e29] border border-[#232836] transition-colors space-y-2.5 block"
-              >
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-slate-300 flex items-center gap-1.5">
-                    <BookOpen className="w-3.5 h-3.5 text-blue-400" />
-                    Courses
-                  </span>
-                  <span className="font-semibold text-white tabular-nums">{studentStats.courseProgress}%</span>
+            {/* Clean 3-Stat Row separated by subtle hairlines */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-0 sm:divide-x divide-[#1e222d]">
+              <Link to="/courses" className="sm:pr-5 space-y-2 group block">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-xs text-slate-400 group-hover:text-slate-200 transition-colors">Courses</span>
+                  <span className="text-lg font-semibold text-white tabular-nums">{studentStats.courseProgress}%</span>
                 </div>
-                <div className="w-full h-1.5 rounded-full bg-[#222736] overflow-hidden">
-                  <div className="h-full bg-blue-500 rounded-full" style={{ width: `${Math.max(3, studentStats.courseProgress)}%` }} />
+                <div className="w-full h-1.5 rounded-full bg-[#1c212e] overflow-hidden">
+                  <div className="h-full bg-blue-500 rounded-full" style={{ width: `${Math.max(4, studentStats.courseProgress)}%` }} />
                 </div>
               </Link>
+
+              <Link to="/assignments" className="sm:px-5 space-y-2 group block">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-xs text-slate-400 group-hover:text-slate-200 transition-colors">Assignments</span>
+                  <span className="text-lg font-semibold text-white tabular-nums">{studentStats.assignmentProgress}%</span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-[#1c212e] overflow-hidden">
+                  <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${Math.max(4, studentStats.assignmentProgress)}%` }} />
+                </div>
+              </Link>
+
+              <Link to="/tests" className="sm:pl-5 space-y-2 group block">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-xs text-slate-400 group-hover:text-slate-200 transition-colors">Mock Tests</span>
+                  <span className="text-lg font-semibold text-white tabular-nums">{studentStats.testProgress}%</span>
+                </div>
+                <div className="w-full h-1.5 rounded-full bg-[#1c212e] overflow-hidden">
+                  <div className="h-full bg-indigo-400 rounded-full" style={{ width: `${Math.max(4, studentStats.testProgress)}%` }} />
+                </div>
+              </Link>
+            </div>
+
+            {/* Active Module Resume Footer */}
+            <div className="pt-4 border-t border-[#1c202b] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-blue-600/15 border border-blue-500/25 flex items-center justify-center text-blue-400 shrink-0">
+                  <Code2 className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[11px] text-slate-400 block">Up next in progress</span>
+                  <span className="text-sm font-medium text-white truncate block">
+                    {studentStats.resumeTitle} · <span className="text-blue-400 tabular-nums">{studentStats.resumeProgress}%</span>
+                  </span>
+                </div>
+              </div>
 
               <Link
                 to="/assignments"
-                className="p-3.5 rounded-xl bg-[#161922] hover:bg-[#1a1e29] border border-[#232836] transition-colors space-y-2.5 block"
+                className="px-3.5 py-2 rounded-xl bg-[#161922] hover:bg-[#1c212e] border border-[#242a3a] text-xs font-medium text-white inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors"
               >
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-slate-300 flex items-center gap-1.5">
-                    <Code2 className="w-3.5 h-3.5 text-emerald-400" />
-                    Assignments
-                  </span>
-                  <span className="font-semibold text-white tabular-nums">{studentStats.assignmentProgress}%</span>
-                </div>
-                <div className="w-full h-1.5 rounded-full bg-[#222736] overflow-hidden">
-                  <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${Math.max(3, studentStats.assignmentProgress)}%` }} />
-                </div>
-              </Link>
-
-              <Link
-                to="/tests"
-                className="p-3.5 rounded-xl bg-[#161922] hover:bg-[#1a1e29] border border-[#232836] transition-colors space-y-2.5 block"
-              >
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-slate-300 flex items-center gap-1.5">
-                    <FileCheck2 className="w-3.5 h-3.5 text-indigo-400" />
-                    Mock Tests
-                  </span>
-                  <span className="font-semibold text-white tabular-nums">{studentStats.testProgress}%</span>
-                </div>
-                <div className="w-full h-1.5 rounded-full bg-[#222736] overflow-hidden">
-                  <div className="h-full bg-indigo-400 rounded-full" style={{ width: `${Math.max(3, studentStats.testProgress)}%` }} />
-                </div>
+                <Play className="w-3 h-3 fill-current text-blue-400" />
+                <span>Resume</span>
               </Link>
             </div>
           </div>
 
-          {/* Wide Attendance Matrix (cleanly proportioned inside 8 cols) */}
-          <DashboardAttendanceMatrix onOpenQrModal={() => setShowQrModal(true)} />
-
-          {/* Practice Streak Heatmap */}
+          {/* Coding Practice Heatmap */}
           <PracticeStreak
             initialCurrentStreak={studentStats.currentStreak || 8}
             initialLongestStreak={studentStats.longestStreak || 8}
@@ -374,14 +268,106 @@ export const DashboardPage: React.FC = () => {
           />
         </div>
 
-        {/* RIGHT FOCUS RAIL (4 Cols): Career Toolkit + Ranked Leaderboard */}
-        <div className="xl:col-span-4 space-y-5 min-w-0">
-          {/* Career & ATS Resume Card */}
-          <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-4 sm:p-5 space-y-4">
+        {/* RIGHT COLUMN (5 Cols): Redesigned Leaderboard Podium + Career Snapshot */}
+        <div className="lg:col-span-5 space-y-6 min-w-0">
+          {/* LEADERBOARD CARD (Modern Sleek 3-Pedestal Podium + Ranks 4-10) */}
+          <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-5 sm:p-6">
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <h2 className="text-base font-semibold text-white flex items-center gap-2">
+                  <Trophy className="w-4 h-4 text-amber-400" />
+                  Cohort Leaderboard
+                </h2>
+                <p className="text-xs text-slate-400 mt-0.5">Top performers by verified submissions</p>
+              </div>
+              <span className="px-2.5 py-1 rounded-lg bg-[#161922] border border-[#232836] text-[11px] font-medium text-slate-400">
+                Top 10
+              </span>
+            </div>
+
+            {/* Redesigned Architectural 3-Column Podium (2nd - 1st - 3rd) */}
+            <div className="grid grid-cols-3 gap-2.5 items-end pt-2 pb-5 border-b border-[#1b202b]">
+              {/* 2nd Place */}
+              <div className="rounded-xl bg-[#161922] border border-[#242a3a] border-t-2 border-t-slate-300/75 p-3 text-center flex flex-col items-center justify-between min-h-[132px]">
+                <span className="px-2 py-0.5 rounded-full bg-slate-400/15 text-slate-200 text-[10px] font-semibold">
+                  #2
+                </span>
+                <div className="w-10 h-10 rounded-full bg-[#1f2534] border border-slate-400/50 flex items-center justify-center text-sm font-semibold text-slate-100 my-1.5">
+                  {topStudents[1]?.initial}
+                </div>
+                <div className="w-full min-w-0">
+                  <div className="text-xs font-medium text-slate-100 truncate">{topStudents[1]?.name}</div>
+                  <div className="text-[11px] text-slate-400 tabular-nums mt-0.5">
+                    {topStudents[1]?.points.toLocaleString()} pts
+                  </div>
+                </div>
+              </div>
+
+              {/* 1st Place (Elevated Champion Card) */}
+              <div className="rounded-xl bg-gradient-to-b from-amber-500/[0.09] via-[#161922] to-[#161922] border border-amber-500/30 border-t-2 border-t-amber-400 p-3 text-center flex flex-col items-center justify-between min-h-[156px]">
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-semibold inline-flex items-center gap-1">
+                  <Trophy className="w-2.5 h-2.5" /> #1
+                </span>
+                <div className="w-12 h-12 rounded-full bg-amber-500/15 border-2 border-amber-400/80 flex items-center justify-center text-base font-semibold text-amber-200 my-1.5">
+                  {topStudents[0]?.initial}
+                </div>
+                <div className="w-full min-w-0">
+                  <div className="text-xs sm:text-sm font-semibold text-white truncate">{topStudents[0]?.name}</div>
+                  <div className="text-[11px] font-medium text-amber-300 tabular-nums mt-0.5">
+                    {topStudents[0]?.points.toLocaleString()} pts
+                  </div>
+                </div>
+              </div>
+
+              {/* 3rd Place */}
+              <div className="rounded-xl bg-[#161922] border border-[#242a3a] border-t-2 border-t-orange-400/70 p-3 text-center flex flex-col items-center justify-between min-h-[124px]">
+                <span className="px-2 py-0.5 rounded-full bg-orange-500/15 text-orange-300 text-[10px] font-semibold">
+                  #3
+                </span>
+                <div className="w-10 h-10 rounded-full bg-[#221c19] border border-orange-500/45 flex items-center justify-center text-sm font-semibold text-orange-200 my-1.5">
+                  {topStudents[2]?.initial}
+                </div>
+                <div className="w-full min-w-0">
+                  <div className="text-xs font-medium text-slate-100 truncate">{topStudents[2]?.name}</div>
+                  <div className="text-[11px] text-slate-400 tabular-nums mt-0.5">
+                    {topStudents[2]?.points.toLocaleString()} pts
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Ranks 4 to 10 */}
+            <div className="divide-y divide-[#1a1f2b] pt-2">
+              {topStudents.slice(3).map((item) => (
+                <div
+                  key={item.rank}
+                  className="py-2.5 px-2 flex items-center justify-between gap-3 hover:bg-[#161922]/70 rounded-lg transition-colors text-xs"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-5 text-center font-medium text-slate-500 tabular-nums shrink-0">
+                      {item.rank}
+                    </span>
+                    <div className="w-6 h-6 rounded-full bg-[#1b202d] text-slate-200 text-[10px] font-semibold flex items-center justify-center shrink-0">
+                      {item.initial}
+                    </div>
+                    <span className="font-medium text-slate-200 truncate">{item.name}</span>
+                  </div>
+                  <span className="font-medium text-slate-300 tabular-nums shrink-0">
+                    {item.points.toLocaleString()} <span className="text-[10px] text-slate-500">pts</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* COMPACT CAREER & PLACEMENTS CARD */}
+          <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm sm:text-base font-semibold text-white">Career &amp; Skills</h3>
-                <p className="text-xs text-slate-400">Placement portfolio &amp; ATS readiness</p>
+                <h3 className="text-sm sm:text-base font-semibold text-white">Placements &amp; Skills</h3>
+                <p className="text-xs text-slate-400 mt-0.5 tabular-nums">
+                  {studentStats.eligibleDrives} eligible drives · {studentStats.appliedDrives} applied
+                </p>
               </div>
               <Award className="w-4 h-4 text-blue-400 shrink-0" />
             </div>
@@ -400,113 +386,29 @@ export const DashboardPage: React.FC = () => {
               </span>
             </div>
 
-            <div className="p-3 rounded-xl bg-[#161922] border border-[#232836] space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400">Drive Applications</span>
-                <span className="font-semibold text-white tabular-nums">
-                  {studentStats.appliedDrives} / {studentStats.eligibleDrives}
-                </span>
-              </div>
-              <div className="w-full h-1.5 rounded-full bg-[#222736] overflow-hidden">
-                <div
-                  className="h-full bg-blue-500 rounded-full"
-                  style={{ width: `${Math.max(4, studentStats.appliedPercent)}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-2">
-              <Link
-                to="/resume"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium flex items-center justify-between transition-colors"
-              >
-                <span className="flex items-center gap-2">
-                  <ScrollText className="w-4 h-4" />
-                  Open ATS Resume Builder
-                </span>
-                <ArrowUpRight className="w-4 h-4" />
-              </Link>
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
               <Link
                 to="/jobs"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#161922] hover:bg-[#1c212e] border border-[#232836] text-slate-200 text-xs font-medium flex items-center justify-between transition-colors"
+                className="px-3 py-2 rounded-xl bg-[#161922] hover:bg-[#1c212e] border border-[#232836] text-xs font-medium text-slate-200 flex items-center justify-center gap-1.5 transition-colors"
               >
-                <span className="flex items-center gap-2">
-                  <Briefcase className="w-4 h-4 text-slate-400" />
-                  Browse {studentStats.eligibleDrives} Placement Drives
-                </span>
-                <ChevronRight className="w-4 h-4 text-slate-400" />
+                <Briefcase className="w-3.5 h-3.5 text-slate-400" />
+                <span>Drives</span>
               </Link>
-            </div>
-          </div>
-
-          {/* Cohort Leaderboard (Crisp Ranked Engineering Table - Zero 3D Podium) */}
-          <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-4 sm:p-5 space-y-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h3 className="text-sm sm:text-base font-semibold text-white flex items-center gap-2">
-                  <Trophy className="w-4 h-4 text-amber-400" />
-                  Cohort Leaderboard
-                </h3>
-                <p className="text-xs text-slate-400">Live rankings by verified submissions</p>
-              </div>
-              <span className="px-2 py-0.5 rounded-md bg-[#161922] border border-[#232836] text-[11px] font-medium text-slate-400">
-                Top 10
-              </span>
-            </div>
-
-            <div className="space-y-1.5">
-              {topStudents.map((item) => {
-                const isTop3 = item.rank <= 3;
-                const barWidth = Math.max(15, Math.round((item.points / leaderMaxPoints) * 100));
-                const badgeClass =
-                  item.rank === 1
-                    ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                    : item.rank === 2
-                    ? 'bg-slate-400/15 text-slate-200 border-slate-400/30'
-                    : item.rank === 3
-                    ? 'bg-orange-500/15 text-orange-300 border-orange-500/30'
-                    : 'bg-[#161922] text-slate-400 border-[#232836]';
-
-                return (
-                  <div
-                    key={item.rank}
-                    className={`p-2.5 rounded-xl flex items-center justify-between gap-3 transition-colors ${
-                      isTop3
-                        ? 'bg-[#161922] border border-[#232836]'
-                        : 'hover:bg-[#161922]/60 border border-transparent'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                      <span
-                        className={`w-6 h-6 rounded-md border text-[11px] font-semibold flex items-center justify-center tabular-nums shrink-0 ${badgeClass}`}
-                      >
-                        {item.rank}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-medium text-slate-100 truncate">
-                          {item.name}
-                        </div>
-                        <div className="w-full h-1 rounded-full bg-[#222736] mt-1 overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${
-                              item.rank === 1 ? 'bg-amber-400' : isTop3 ? 'bg-blue-500' : 'bg-slate-500/70'
-                            }`}
-                            style={{ width: `${barWidth}%` }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    <span className="text-xs font-semibold text-slate-200 tabular-nums shrink-0">
-                      {item.points.toLocaleString()} <span className="text-[10px] font-normal text-slate-500">pts</span>
-                    </span>
-                  </div>
-                );
-              })}
+              <Link
+                to="/resume"
+                className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-medium text-white flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <ScrollText className="w-3.5 h-3.5" />
+                <span>ATS Resume</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
           </div>
         </div>
       </div>
+
+      {/* 3. FULL-WIDTH CLASSROOM ATTENDANCE MATRIX */}
+      <DashboardAttendanceMatrix onOpenQrModal={() => setShowQrModal(true)} />
 
       {/* Official Student QR Identity Modal */}
       <StudentQrModal isOpen={showQrModal} onClose={() => setShowQrModal(false)} />
