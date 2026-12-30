@@ -218,7 +218,7 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
               </h2>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Create multi-section assignments (Section 1, Section 2) with questions pulled from the Question Bank, deadlines, and cohort targeting.
+              Create multi-section assignments with questions pulled from the Question Bank, deadlines, and domain/batch targeting.
             </p>
           </div>
 
@@ -277,8 +277,8 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
                       <div className="text-[10px] font-normal text-slate-400 line-clamp-1">{a.description}</div>
                     </td>
                     <td className="py-3.5 text-slate-600 dark:text-slate-300">
-                      <div className="font-semibold">{a.batchName || 'All Cohorts'}</div>
-                      <div className="text-[10px] text-slate-400">{a.courseTitle || 'Curriculum'}</div>
+                      <div className="font-semibold">{a.batchName || 'All Batches'}</div>
+                      <div className="text-[10px] text-slate-400">{a.courseTitle || 'Domain'}</div>
                     </td>
                     <td className="py-3.5">
                       <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
@@ -367,17 +367,17 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Curriculum Track (Course)
+                      Domain (Course)
                     </label>
                     <select
                       value={form.courseId || ''}
                       onChange={(e) => setForm({ ...form, courseId: e.target.value ? Number(e.target.value) : undefined })}
                       className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none"
                     >
-                      <option value="">Select Course</option>
+                      <option value="">Select Domain</option>
                       {courses.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.title}
@@ -388,17 +388,17 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
 
                   <div>
                     <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Assigned Cohort (Batch)
+                      Sub-Batch
                     </label>
                     <select
                       value={form.batchId || ''}
                       onChange={(e) => setForm({ ...form, batchId: e.target.value ? Number(e.target.value) : undefined })}
                       className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none"
                     >
-                      <option value="">All Cohorts (Open)</option>
+                      <option value="">All Batches (Open)</option>
                       {batches.map((b) => (
                         <option key={b.id} value={b.id}>
-                          {b.name} ({b.code})
+                          {b.courseTitle ? `${b.courseTitle} — ` : ''}{b.name} ({b.code})
                         </option>
                       ))}
                     </select>

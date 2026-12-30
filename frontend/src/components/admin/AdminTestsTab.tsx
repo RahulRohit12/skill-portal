@@ -395,24 +395,24 @@ export const AdminTestsTab: React.FC<AdminTestsTabProps> = ({ courses, batches }
 
                   <div>
                     <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
-                      Target Cohort (Batch)
+                      Target Sub-Batch
                     </label>
                     <select
                       value={form.batchId || ''}
                       onChange={(e) => setForm({ ...form, batchId: e.target.value ? Number(e.target.value) : undefined })}
                       className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 outline-none"
                     >
-                      <option value="">All Cohorts (Open)</option>
+                      <option value="">All Batches (Open)</option>
                       {batches.map((b) => (
                         <option key={b.id} value={b.id}>
-                          {b.name} ({b.code})
+                          {b.courseTitle ? `${b.courseTitle} — ` : ''}{b.name} ({b.code})
                         </option>
                       ))}
                     </select>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-4 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div>
                     <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">
                       Duration (Min) *

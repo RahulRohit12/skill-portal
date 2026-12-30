@@ -109,18 +109,18 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#07090e] text-slate-100 flex flex-col justify-between p-4 sm:p-6 lg:p-8 relative overflow-hidden font-sans selection:bg-cyan-500/30 selection:text-cyan-200">
+    <div className="min-h-screen bg-[#07090e] text-slate-100 flex flex-col justify-between p-3 sm:p-6 lg:p-8 relative overflow-hidden font-sans selection:bg-cyan-500/30 selection:text-cyan-200">
       {/* Background Cyber Ambient Lights (Preserving Dark Theme) */}
-      <div className="absolute top-0 left-1/3 -mt-24 w-[600px] h-[600px] bg-cyan-600/10 rounded-full blur-[160px] pointer-events-none" />
-      <div className="absolute bottom-0 right-1/4 -mb-24 w-[600px] h-[600px] bg-blue-600/10 rounded-full blur-[160px] pointer-events-none" />
+      <div className="hidden sm:block absolute top-0 left-1/3 -mt-24 w-[600px] h-[600px] bg-cyan-600/10 rounded-full blur-[160px] pointer-events-none" />
+      <div className="hidden sm:block absolute bottom-0 right-1/4 -mb-24 w-[600px] h-[600px] bg-blue-600/10 rounded-full blur-[160px] pointer-events-none" />
 
-      {/* Top Header Branding: Big SKILLEX ACADEMY Name + Graduation Cap with X Logo */}
-      <header className="relative z-10 max-w-5xl mx-auto w-full text-center py-2 sm:py-4">
-        {/* Academic Mortarboard with Cyber 'X' Emblem (No electric symbol) */}
-        <div className="inline-flex relative mb-3 group">
-          <div className="absolute -inset-2 bg-gradient-to-r from-cyan-500 to-blue-600 rounded-3xl blur-xl opacity-60 group-hover:opacity-90 transition-opacity" />
-          <div className="relative w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-gradient-to-b from-[#0e1424] to-[#070a12] border-2 border-cyan-400/50 flex items-center justify-center shadow-2xl">
-            <svg className="w-10 h-10 sm:w-11 sm:h-11" viewBox="0 0 48 48" fill="none">
+      {/* Top Header Branding: Compact on Mobile, Big Display on Desktop */}
+      <header className="relative z-10 max-w-5xl mx-auto w-full text-center py-1 sm:py-4">
+        {/* Academic Mortarboard with Cyber 'X' Emblem */}
+        <div className="inline-flex relative mb-2 sm:mb-3 group">
+          <div className="absolute -inset-2 bg-gradient-to-r from-cyan-500 to-blue-600 rounded-3xl blur-xl opacity-50 group-hover:opacity-90 transition-opacity" />
+          <div className="relative w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-b from-[#0e1424] to-[#070a12] border-2 border-cyan-400/50 flex items-center justify-center shadow-2xl">
+            <svg className="w-8 h-8 sm:w-10 sm:h-10" viewBox="0 0 48 48" fill="none">
               {/* Cap Diamond Top */}
               <path d="M24 6L6 16L24 26L42 16L24 6Z" fill="url(#capGrad)" stroke="#38bdf8" strokeWidth="1.5" />
               {/* Cap Base */}
@@ -141,18 +141,18 @@ export const LoginPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Big SKILLEX ACADEMY Name with Highlighted X */}
+        {/* SKILLEX ACADEMY Name with Highlighted X */}
         <div>
-          <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white flex items-center justify-center">
+          <h1 className="text-2xl sm:text-5xl font-black tracking-tight text-white flex items-center justify-center">
             <span>SKILL</span>
-            <span className="text-[#00c2ff] text-4xl sm:text-6xl font-black drop-shadow-[0_0_25px_rgba(0,194,255,1)] mx-0.5">
+            <span className="text-[#00c2ff] text-3xl sm:text-6xl font-black drop-shadow-[0_0_25px_rgba(0,194,255,1)] mx-0.5">
               X
             </span>
-            <span className="ml-2 font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-400 text-2xl sm:text-4xl">
+            <span className="ml-1.5 sm:ml-2 font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-400 text-xl sm:text-4xl">
               ACADEMY
             </span>
           </h1>
-          <p className="text-xs sm:text-sm font-semibold text-slate-400 tracking-wider uppercase mt-1">
+          <p className="text-[11px] sm:text-sm font-semibold text-slate-400 tracking-wider uppercase mt-0.5 sm:mt-1">
             Learning Today, Leading Tomorrow
           </p>
         </div>

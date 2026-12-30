@@ -56,26 +56,26 @@ export const AppShell: React.FC = () => {
       <Sidebar isOpen={sidebarOpen} onCloseMobile={() => setSidebarOpen(false)} />
 
       {/* Main Workspace Frame */}
-      <div className="flex-1 lg:pl-[84px] min-w-0 flex flex-col min-h-screen pt-14 lg:pt-0">
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto">
+      <div className="flex-1 lg:pl-[84px] min-w-0 flex flex-col min-h-screen pt-14 lg:pt-0 overflow-x-hidden">
+        <main className="flex-1 p-3 sm:p-6 lg:p-8 max-w-[1600px] w-full mx-auto min-w-0">
           <ErrorBoundary>
             <Outlet />
           </ErrorBoundary>
         </main>
       </div>
 
-      {/* Floating Blue Chat Widget Button (as in bottom right of user's images) */}
-      <div className="fixed bottom-6 right-6 z-40">
+      {/* Floating Blue Chat Widget Button */}
+      <div className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40">
         {!chatOpen ? (
           <button
             onClick={() => setChatOpen(true)}
-            className="w-12 h-12 rounded-full bg-[#00b4d8] hover:bg-[#0096c7] text-slate-950 flex items-center justify-center shadow-lg shadow-cyan-500/30 transition-all hover:scale-105"
+            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-[#00b4d8] hover:bg-[#0096c7] text-slate-950 flex items-center justify-center shadow-lg shadow-cyan-500/30 transition-all hover:scale-105"
             title="Ask TAI Assistant"
           >
             <MessageSquare className="w-5 h-5 fill-slate-950" />
           </button>
         ) : (
-          <div className="w-80 sm:w-96 rounded-2xl bg-[#12151c] border border-[#1f2430] shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200">
+          <div className="w-[calc(100vw-2rem)] sm:w-96 rounded-2xl bg-[#12151c] border border-[#1f2430] shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200">
             {/* Chat Header */}
             <div className="px-4 py-3 bg-[#161922] border-b border-[#1f2430] flex items-center justify-between">
               <div className="flex items-center gap-2">

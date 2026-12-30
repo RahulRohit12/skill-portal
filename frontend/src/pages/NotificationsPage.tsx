@@ -121,7 +121,7 @@ export const NotificationsPage: React.FC = () => {
                 )}
               </div>
               <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-xl">
-                Stay updated with official cohort broadcasts, urgent deadline reminders, exam dates, and batch notices.
+                Stay updated with official domain & batch broadcasts, urgent deadline reminders, and exam dates.
               </p>
             </div>
           </div>

@@ -229,18 +229,19 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
   };
 
   return (
-    <div className="bg-[#12151c] border border-[#1e2330] rounded-2xl p-5 sm:p-6 shadow-sm space-y-4">
+    <div className="bg-[#12151c] border border-[#1e2330] rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
       {/* 1. Header Bar: ATTENDANCE & Date Range Selector */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-3">
           <span className="text-xs sm:text-sm font-black tracking-widest text-slate-300 uppercase select-none">
             ATTENDANCE
           </span>
+          <span className="text-[10px] text-slate-500 sm:hidden">Swipe days ↔</span>
         </div>
 
         {/* Date Range Selector matching reference: [ Start date -> End date 📅 ] */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#151924] border border-[#232a3c] text-xs text-slate-300 shadow-inner">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto w-full sm:w-auto">
+          <div className="flex items-center justify-between sm:justify-start gap-2 px-3 py-1.5 rounded-xl bg-[#151924] border border-[#232a3c] text-xs text-slate-300 shadow-inner flex-1 sm:flex-initial">
             <input
               type="text"
               value={startDate}

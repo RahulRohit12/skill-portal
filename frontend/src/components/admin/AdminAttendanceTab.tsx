@@ -310,7 +310,7 @@ export const AdminAttendanceTab: React.FC<AdminAttendanceTabProps> = ({ batches 
                 <tr className="border-b border-slate-100 dark:border-slate-800 text-slate-400 uppercase text-[10px] tracking-wider">
                   <th className="pb-2.5 font-bold">Student Name</th>
                   <th className="pb-2.5 font-bold">Roll / ID</th>
-                  <th className="pb-2.5 font-bold">Cohort</th>
+                  <th className="pb-2.5 font-bold">Batch</th>
                   <th className="pb-2.5 font-bold">Time</th>
                   <th className="pb-2.5 font-bold">Source</th>
                   <th className="pb-2.5 font-bold">Status</th>
@@ -429,7 +429,7 @@ export const AdminAttendanceTab: React.FC<AdminAttendanceTabProps> = ({ batches 
                   </h3>
                 </div>
                 <p className="text-[10px] text-slate-400 font-mono mt-0.5">
-                  Cohort: {activeSession.batchName} • Date: {activeSession.sessionDate} • {attendanceRecords.length} Enrolled Students
+                  Batch: {activeSession.batchName} • Date: {activeSession.sessionDate} • {attendanceRecords.length} Enrolled Students
                 </p>
               </div>
 
@@ -457,7 +457,7 @@ export const AdminAttendanceTab: React.FC<AdminAttendanceTabProps> = ({ batches 
               {loadingRecords ? (
                 <div className="py-12 text-center text-slate-400">Loading student attendance records...</div>
               ) : attendanceRecords.length === 0 ? (
-                <div className="py-12 text-center text-slate-400">No students found in this cohort.</div>
+                <div className="py-12 text-center text-slate-400">No students found in this batch.</div>
               ) : (
                 <div className="divide-y divide-slate-100 dark:divide-slate-800/60">
                   {attendanceRecords.map((rec) => (
@@ -578,7 +578,7 @@ export const AdminAttendanceTab: React.FC<AdminAttendanceTabProps> = ({ batches 
 
             <form onSubmit={handleCreateSession} className="space-y-3 text-xs">
               <div>
-                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Target Cohort (Batch) *</label>
+                <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">Target Domain / Batch *</label>
                 <select
                   value={sessionForm.batchId}
                   onChange={(e) => setSessionForm({ ...sessionForm, batchId: Number(e.target.value) })}

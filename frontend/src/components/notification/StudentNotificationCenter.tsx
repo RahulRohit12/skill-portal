@@ -226,7 +226,7 @@ export const StudentNotificationCenter: React.FC<StudentNotificationCenterProps>
                 )}
               </div>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                Cohort broadcasts, assignment deadlines & announcements
+                Batch broadcasts, assignment deadlines & announcements
               </p>
             </div>
           </div>

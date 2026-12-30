@@ -116,8 +116,8 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
       </div>
 
       {/* Metrics Row (Flame + Stats + Year Pill) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-6 sm:gap-8 flex-wrap">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div className="flex items-center gap-4 sm:gap-8 flex-wrap">
           {/* Flame Icon Container */}
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-950/60 to-orange-900/40 border border-amber-600/40 flex items-center justify-center text-2xl shadow-lg shadow-orange-950/30">

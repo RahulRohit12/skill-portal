@@ -662,7 +662,7 @@ export const AdminScannerPage: React.FC = () => {
                 <tr className="border-b border-[#1b2230] text-slate-400 uppercase text-[10px] tracking-wider">
                   <th className="pb-3 font-bold">Student Name</th>
                   <th className="pb-3 font-bold">Roll / ID</th>
-                  <th className="pb-3 font-bold">Cohort</th>
+                  <th className="pb-3 font-bold">Batch</th>
                   <th className="pb-3 font-bold">Scan Time</th>
                   <th className="pb-3 font-bold">Source</th>
                   <th className="pb-3 font-bold">Status</th>

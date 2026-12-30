@@ -604,7 +604,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                 <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
                   <div className="h-full bg-purple-500 rounded-full" style={{ width: '78%' }} />
                 </div>
-                <span className="text-[10px] text-slate-500">Weight: 30% • Above cohort benchmark</span>
+                <span className="text-[10px] text-slate-500">Weight: 30% • Above batch benchmark</span>
               </div>
             </div>
 

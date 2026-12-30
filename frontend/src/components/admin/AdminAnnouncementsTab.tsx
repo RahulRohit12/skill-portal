@@ -61,7 +61,7 @@ export const AdminAnnouncementsTab: React.FC<AdminAnnouncementsTabProps> = ({ ba
       return b ? `Particular Batch: ${b.name} (${b.code})` : 'Particular Batch';
     }
     if (tgt === 'GENERAL') {
-      return 'General Students (All Enrolled Cohorts)';
+      return 'General Students (All Domains & Batches)';
     }
     return 'All Platform Users (System-Wide)';
   };
@@ -76,7 +76,7 @@ export const AdminAnnouncementsTab: React.FC<AdminAnnouncementsTabProps> = ({ ba
     }
 
     if (target === 'BATCH' && !targetBatchId) {
-      setError('Please select a target batch for this cohort broadcast.');
+      setError('Please select a target sub-batch for this broadcast.');
       return;
     }
 
@@ -225,7 +225,7 @@ export const AdminAnnouncementsTab: React.FC<AdminAnnouncementsTabProps> = ({ ba
                     <div>
                       <span className="font-extrabold text-xs block text-slate-100">Particular Batch</span>
                       <span className="text-[10px] text-slate-400 leading-tight block mt-0.5">
-                        Specific cohort students only
+                        Specific batch students only
                       </span>
                     </div>
                   </button>
@@ -297,7 +297,7 @@ export const AdminAnnouncementsTab: React.FC<AdminAnnouncementsTabProps> = ({ ba
                     <div className="flex items-center justify-between">
                       <label className="font-bold text-cyan-300 text-xs flex items-center gap-1.5">
                         <Users className="w-3.5 h-3.5 text-cyan-400" />
-                        <span>Select Cohort / Batch:</span>
+                        <span>Select Domain / Sub-Batch:</span>
                       </label>
                       <span className="text-[10px] text-slate-400">
                         {batches.length} available batch{batches.length === 1 ? '' : 'es'}

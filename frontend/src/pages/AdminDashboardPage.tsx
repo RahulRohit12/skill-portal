@@ -90,16 +90,16 @@ export const AdminDashboardPage: React.FC = () => {
 
   const navTabs: Array<{ id: AdminTab; label: string; icon: React.FC<{ className?: string }> }> = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'live', label: 'Live Sessions', icon: Radio },
-    { id: 'students', label: 'Students Roster', icon: Users },
-    { id: 'batches', label: 'Batches & Cohorts', icon: GraduationCap },
-    { id: 'courses', label: 'Curriculum Tree', icon: FolderTree },
-    { id: 'assignments', label: 'Assignments & Labs', icon: FileCheck2 },
+    { id: 'students', label: 'Students', icon: Users },
+    { id: 'batches', label: 'Domains & Batches', icon: GraduationCap },
+    { id: 'live', label: 'Live Classes', icon: Radio },
+    { id: 'courses', label: 'Courses', icon: FolderTree },
+    { id: 'assignments', label: 'Assignments', icon: FileCheck2 },
     { id: 'questions', label: 'Question Bank', icon: FileQuestion },
-    { id: 'tests', label: 'Assessments & Tests', icon: FileSpreadsheet },
-    { id: 'attendance', label: 'Attendance Register', icon: CalendarCheck },
-    { id: 'materials', label: 'Study Materials', icon: FolderArchive },
-    { id: 'announcements', label: 'Broadcast Center', icon: Megaphone },
+    { id: 'tests', label: 'Tests', icon: FileSpreadsheet },
+    { id: 'attendance', label: 'Attendance', icon: CalendarCheck },
+    { id: 'materials', label: 'Materials', icon: FolderArchive },
+    { id: 'announcements', label: 'Announcements', icon: Megaphone },
   ];
 
   if (loading) {
@@ -124,34 +124,34 @@ export const AdminDashboardPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6 pb-8">
       {/* Top Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#11151d] border border-slate-200 dark:border-[#1f2633] shadow-sm">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#181c26] text-sky-400 text-xs font-bold border border-[#263147] mb-2">
-            <ShieldCheck className="w-4 h-4 text-[#00c2ff]" />
-            <span>Master Enterprise Administrator Console</span>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-sky-400 text-[11px] font-bold border border-cyan-500/25 mb-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-[#00c2ff]" />
+            <span>Admin Console</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-1.5">
+          <h1 className="text-lg sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white flex flex-wrap items-center gap-1.5">
             <span>SKILL<span className="text-[#00c2ff]">X</span> ACADEMY</span>
-            <span className="text-slate-400 font-semibold text-lg sm:text-xl">Multi-Module Administration</span>
+            <span className="text-slate-500 dark:text-slate-400 font-semibold text-sm sm:text-lg">Administration</span>
           </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Full-lifecycle management for students, cohorts, curriculum hierarchy, question bank, assignments, assessments, and attendance.
+          <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Simple, direct management for domains, sub-batches, students, courses, tests, and attendance.
           </p>
         </div>
 
         <button
           onClick={loadData}
-          className="self-start md:self-auto px-3.5 py-2 rounded-xl border border-[#1f2430] hover:bg-[#181c26] text-slate-300 text-xs font-bold transition-colors flex items-center gap-2 shadow-sm"
+          className="self-start sm:self-auto px-3.5 py-2 rounded-xl border border-slate-200 dark:border-[#242c3d] bg-slate-50 dark:bg-[#161b26] hover:bg-slate-100 dark:hover:bg-[#1d2433] text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors flex items-center gap-2 shrink-0"
         >
           <RefreshCw className="w-3.5 h-3.5" />
-          <span>Sync Overview</span>
+          <span>Refresh</span>
         </button>
       </div>
 
-      {/* 10-Tab Navigation Bar */}
-      <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-[#0c0e12] border border-[#1f2430] overflow-x-auto text-xs no-scrollbar shadow-lg">
+      {/* Navigation Bar */}
+      <div className="flex items-center gap-1.5 p-1.5 rounded-2xl bg-white dark:bg-[#11151d] border border-slate-200 dark:border-[#1f2633] overflow-x-auto text-xs no-scrollbar shadow-sm">
         {navTabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = currentTab === tab.id;
@@ -159,13 +159,13 @@ export const AdminDashboardPage: React.FC = () => {
             <button
               key={tab.id}
               onClick={() => handleTabChange(tab.id)}
-              className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 whitespace-nowrap ${
+              className={`px-3 sm:px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer ${
                 isActive
                   ? 'bg-[#00c2ff] text-slate-950 shadow-md shadow-cyan-500/20'
-                  : 'text-slate-400 hover:text-white hover:bg-[#181c26]'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#19202d]'
               }`}
             >
-              <Icon className={`w-4 h-4 ${isActive ? 'text-slate-950' : 'text-slate-400'}`} />
+              <Icon className={`w-4 h-4 ${isActive ? 'text-slate-950' : 'text-slate-500 dark:text-slate-400'}`} />
               <span>{tab.label}</span>
             </button>
           );

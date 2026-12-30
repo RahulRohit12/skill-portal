@@ -138,11 +138,11 @@ export const DashboardPage: React.FC = () => {
     const filledSegments = Math.round((percentage / 100) * totalSegments);
 
     return (
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-0.5 sm:gap-1 flex-1 sm:flex-initial">
         {Array.from({ length: totalSegments }).map((_, idx) => (
           <div
             key={idx}
-            className={`w-1.5 h-3.5 rounded-[2px] ${
+            className={`w-1 sm:w-1.5 h-3 sm:h-3.5 rounded-[2px] ${
               idx < filledSegments
                 ? 'bg-[#38bdf8] shadow-[0_0_8px_rgba(56,189,248,0.4)]'
                 : 'bg-[#1a202c]'
@@ -158,141 +158,144 @@ export const DashboardPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 max-w-[1500px] mx-auto pb-12">
-      {/* 1. HERO TOP BANNER (Personalized Student Welcome & Big SKILLEX ACADEMY Branding) */}
-      <div className="relative rounded-3xl bg-gradient-to-r from-[#070b14] via-[#0d1527] to-[#0a1222] border-2 border-cyan-500/25 p-7 sm:p-9 overflow-hidden shadow-2xl shadow-cyan-950/30">
+    <div className="space-y-4 sm:space-y-6 max-w-[1500px] mx-auto pb-12">
+      {/* 1. HERO TOP BANNER (Compact & Crisp on Mobile, Spacious on Desktop) */}
+      <div className="relative rounded-2xl sm:rounded-3xl bg-gradient-to-r from-[#070b14] via-[#0d1527] to-[#0a1222] border border-cyan-500/25 sm:border-2 p-4 sm:p-6 lg:p-7 overflow-hidden shadow-xl shadow-cyan-950/30">
         {/* Ambient glowing cyber light effects */}
-        <div className="absolute -top-24 -left-20 w-80 h-80 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -right-20 w-80 h-80 bg-blue-600/15 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-32 bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="hidden sm:block absolute -top-24 -left-20 w-80 h-80 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
+        <div className="hidden sm:block absolute -bottom-24 -right-20 w-80 h-80 bg-blue-600/15 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-          {/* Left: SKILLEX ACADEMY Big Display + Personalized Welcome */}
-          <div className="space-y-4">
-            {/* Big SKILLEX ACADEMY display header matching login page typography */}
-            <div className="flex items-center gap-3.5 sm:gap-4">
-              <div className="w-13 h-13 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-cyan-600 via-sky-600 to-blue-600 flex items-center justify-center text-white shadow-xl shadow-cyan-500/30 border border-cyan-300/40 shrink-0">
-                <GraduationCap className="w-8 h-8 sm:w-9 sm:h-9" />
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
+          {/* Left: Compact Brand Tag on Mobile + Full Brand on Tablet/Desktop + Personalized Welcome */}
+          <div className="space-y-2 sm:space-y-3 min-w-0">
+            {/* Compact Mobile Top Pill (Desktop top bar already shows brand cleanly via Sidebar/Banner) */}
+            <div className="flex sm:hidden items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-950/80 text-cyan-300 text-[10px] font-black border border-cyan-800/60 uppercase tracking-wider">
+                <GraduationCap className="w-3 h-3 text-[#00c2ff]" />
+                <span>SkillX Portal</span>
+              </span>
+              <span className="text-[10px] font-bold text-slate-400">BATCH 2026</span>
+            </div>
+
+            {/* Desktop / Tablet SKILLEX ACADEMY Display */}
+            <div className="hidden sm:flex items-center gap-3.5">
+              <div className="w-12 h-12 lg:w-14 lg:h-14 rounded-2xl bg-gradient-to-tr from-cyan-600 via-sky-600 to-blue-600 flex items-center justify-center text-white shadow-lg shadow-cyan-500/30 border border-cyan-300/40 shrink-0">
+                <GraduationCap className="w-6 h-6 lg:w-7 lg:h-7" />
               </div>
               <div>
-                <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white flex items-center leading-none">
+                <h1 className="text-3xl lg:text-4xl font-black tracking-tight text-white flex items-center leading-none">
                   <span>SKILL</span>
-                  <span className="text-[#00c2ff] text-4xl sm:text-6xl lg:text-7xl font-black drop-shadow-[0_0_30px_rgba(0,194,255,1)] mx-0.5 sm:mx-1">
+                  <span className="text-[#00c2ff] text-4xl lg:text-5xl font-black drop-shadow-[0_0_20px_rgba(0,194,255,0.9)] mx-0.5">
                     X
                   </span>
-                  <span className="ml-1 sm:ml-2 font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-400 text-2xl sm:text-4xl lg:text-5xl">
+                  <span className="ml-1.5 font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-400 text-2xl lg:text-3xl">
                     ACADEMY
                   </span>
                 </h1>
-                <div className="flex items-center gap-2 mt-1.5">
-                  <span className="px-2.5 py-0.5 rounded-full bg-cyan-950/80 text-cyan-400 text-[10px] sm:text-xs font-black border border-cyan-800/60 uppercase tracking-widest">
+                <div className="flex items-center gap-2 mt-1">
+                  <span className="px-2 py-0.5 rounded-full bg-cyan-950/80 text-cyan-400 text-[10px] font-black border border-cyan-800/60 uppercase tracking-widest">
                     STUDENT LEARNING & PLACEMENT PORTAL
                   </span>
-                  <span className="hidden sm:inline text-slate-500">•</span>
-                  <span className="hidden sm:inline text-xs font-semibold text-slate-400">
-                    BATCH 2026
-                  </span>
+                  <span className="text-slate-500">•</span>
+                  <span className="text-[11px] font-semibold text-slate-400">BATCH 2026</span>
                 </div>
               </div>
             </div>
 
-            {/* Personalized Welcome Header for logged-in student */}
-            <div className="pt-1">
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight flex flex-wrap items-center gap-2.5">
+            {/* Personalized Welcome Header */}
+            <div>
+              <h2 className="text-lg sm:text-2xl lg:text-3xl font-black text-white tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2">
                 <span>Welcome back,</span>
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-200 via-sky-300 to-blue-400 underline decoration-cyan-500/40 underline-offset-4">
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-200 via-sky-300 to-blue-400 underline decoration-cyan-500/40 underline-offset-4 truncate max-w-[210px] sm:max-w-none">
                   {user?.fullName || 'Student'}
                 </span>
-                <span className="text-2xl sm:text-3xl">👋</span>
+                <span className="text-lg sm:text-2xl">👋</span>
               </h2>
-              <p className="text-xs sm:text-sm text-slate-300/90 mt-1.5 max-w-2xl leading-relaxed">
-                Stay consistent with your daily coding practice, complete pending assignments, and push your placement readiness score to the top!
+              <p className="text-[11px] sm:text-sm text-slate-300/85 mt-1 max-w-2xl leading-relaxed line-clamp-2 sm:line-clamp-none">
+                Stay consistent with your daily coding practice, complete assignments, and boost your placement readiness.
               </p>
             </div>
           </div>
 
-          {/* Right: Key Performance Badges & Quick Live Actions */}
-          <div className="flex flex-wrap sm:flex-nowrap items-center gap-3.5 shrink-0">
+          {/* Right: Key Performance Badges (Single Compact 3-Col Row on Mobile) */}
+          <div className="grid grid-cols-3 sm:flex sm:items-center gap-2 sm:gap-3 shrink-0">
             {/* Current Streak Badge */}
-            <div className="px-4 py-3.5 rounded-2xl bg-[#0f1626]/90 border border-amber-500/30 shadow-lg flex items-center gap-3 min-w-[140px]">
-              <div className="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
-                <Flame className="w-5 h-5 fill-amber-400 animate-pulse" />
+            <div className="p-2.5 sm:px-3.5 sm:py-3 rounded-xl sm:rounded-2xl bg-[#0f1626]/90 border border-amber-500/30 shadow-md flex flex-col sm:flex-row items-center sm:items-center gap-1.5 sm:gap-3 text-center sm:text-left">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                <Flame className="w-4 h-4 sm:w-5 sm:h-5 fill-amber-400" />
               </div>
-              <div>
-                <span className="text-[11px] text-slate-400 font-semibold block leading-tight">Daily Streak</span>
-                <span className="text-base font-black text-amber-300">
-                  {studentStats.currentStreak} Days 🔥
+              <div className="min-w-0">
+                <span className="text-[10px] sm:text-[11px] text-slate-400 font-semibold block leading-tight">Streak</span>
+                <span className="text-xs sm:text-sm font-black text-amber-300 whitespace-nowrap">
+                  {studentStats.currentStreak} Days
                 </span>
               </div>
             </div>
 
             {/* Problems Solved Badge */}
-            <div className="px-4 py-3.5 rounded-2xl bg-[#0f1626]/90 border border-cyan-500/30 shadow-lg flex items-center gap-3 min-w-[140px]">
-              <div className="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-[#00c2ff] shrink-0">
-                <Code2 className="w-5 h-5" />
+            <div className="p-2.5 sm:px-3.5 sm:py-3 rounded-xl sm:rounded-2xl bg-[#0f1626]/90 border border-cyan-500/30 shadow-md flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 text-center sm:text-left">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-[#00c2ff] shrink-0">
+                <Code2 className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
-              <div>
-                <span className="text-[11px] text-slate-400 font-semibold block leading-tight">Problems Solved</span>
-                <span className="text-base font-black text-cyan-300">
-                  {studentStats.correctSubmissions} Solved
+              <div className="min-w-0">
+                <span className="text-[10px] sm:text-[11px] text-slate-400 font-semibold block leading-tight">Solved</span>
+                <span className="text-xs sm:text-sm font-black text-cyan-300 whitespace-nowrap">
+                  {studentStats.correctSubmissions}
                 </span>
               </div>
             </div>
 
             {/* Live Class Schedule Shortcut */}
-            <div className="px-4 py-3.5 rounded-2xl bg-[#0f1626]/90 border border-emerald-500/30 shadow-lg flex items-center gap-3 min-w-[150px]">
-              <div className="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
-                <span className="w-3 h-3 rounded-full bg-emerald-400 animate-ping" />
+            <Link
+              to="/courses"
+              className="p-2.5 sm:px-3.5 sm:py-3 rounded-xl sm:rounded-2xl bg-[#0f1626]/90 border border-emerald-500/30 hover:border-emerald-400/60 shadow-md flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 text-center sm:text-left transition-colors"
+            >
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
               </div>
-              <div>
-                <div className="flex items-center gap-1.5 text-xs text-emerald-400 font-bold leading-tight">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                  <span>Classes Active</span>
-                </div>
-                <Link
-                  to="/courses"
-                  className="text-xs font-black text-slate-200 hover:text-cyan-300 transition-colors flex items-center gap-1 mt-0.5"
-                >
-                  <span>View Schedule</span>
-                  <ChevronRight className="w-3.5 h-3.5 text-cyan-400" />
-                </Link>
+              <div className="min-w-0">
+                <span className="text-[10px] sm:text-[11px] text-emerald-400 font-bold block leading-tight">Classes</span>
+                <span className="text-xs sm:text-sm font-black text-slate-200 flex items-center justify-center sm:justify-start gap-0.5 whitespace-nowrap">
+                  <span>Courses</span>
+                  <ChevronRight className="w-3 h-3 text-cyan-400 hidden sm:inline" />
+                </span>
               </div>
-            </div>
+            </Link>
           </div>
         </div>
       </div>
 
       {/* Classroom QR Attendance Quick Access Strip */}
-      <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-[#0d131f] via-[#101826] to-[#0d131f] border border-[#1d273a] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg shadow-cyan-950/20">
-        <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-cyan-950/80 border border-cyan-800/60 flex items-center justify-center text-[#00c2ff] shrink-0 shadow-md shadow-cyan-950/40">
+      <div className="p-3.5 sm:p-5 rounded-2xl bg-gradient-to-r from-[#0d131f] via-[#101826] to-[#0d131f] border border-[#1d273a] flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 shadow-lg shadow-cyan-950/20">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-cyan-950/80 border border-cyan-800/60 flex items-center justify-center text-[#00c2ff] shrink-0">
             <QrCode className="w-5 h-5" />
           </div>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
               <h4 className="text-xs sm:text-sm font-black text-white">
                 Classroom Attendance QR
               </h4>
               <span className="px-2 py-0.5 rounded-full bg-emerald-950/80 text-emerald-400 text-[10px] font-bold border border-emerald-800/50">
-                Verified System
+                Verified
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Present your unique, encrypted student QR identity to the instructor scanner for rapid check-in.
+            <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-1 sm:line-clamp-none">
+              Show your encrypted student QR pass for quick classroom check-in.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
           <Link
             to="/attendance"
-            className="px-3.5 py-2 rounded-xl bg-[#141a27] hover:bg-[#1a2334] text-slate-300 hover:text-white text-xs font-bold transition-all border border-[#222c3f]"
+            className="px-3 py-2 rounded-xl bg-[#141a27] hover:bg-[#1a2334] text-slate-300 hover:text-white text-xs font-bold transition-all border border-[#222c3f] text-center"
           >
-            Monthly Calendar
+            Calendar
           </Link>
           <button
             onClick={() => setShowQrModal(true)}
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-[#00b4d8] to-[#0096c7] hover:from-[#00c2ff] hover:to-[#00b4d8] text-slate-950 text-xs font-black transition-all flex items-center gap-1.5 shadow-md shadow-cyan-500/20"
+            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#00b4d8] to-[#0096c7] hover:from-[#00c2ff] hover:to-[#00b4d8] text-slate-950 text-xs font-black transition-all flex items-center justify-center gap-1.5 shadow-md shadow-cyan-500/20"
           >
             <QrCode className="w-3.5 h-3.5" />
             <span>Show My QR</span>
@@ -343,18 +346,18 @@ export const DashboardPage: React.FC = () => {
             </div>
 
             {/* Resume In-Progress Box */}
-            <div className="mt-5 flex items-center justify-between bg-[#151922] border border-[#1f2533] p-4 rounded-xl">
-              <div className="space-y-1">
+            <div className="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#151922] border border-[#1f2533] p-4 rounded-xl">
+              <div className="space-y-1 min-w-0">
                 <span className="text-[10px] font-black uppercase text-[#38bdf8] tracking-wider flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#38bdf8]" />
                   ASSIGNMENT
                 </span>
-                <h4 className="text-sm font-bold text-white">
+                <h4 className="text-sm font-bold text-white truncate">
                   {studentStats.resumeTitle}
                 </h4>
               </div>
 
-              <div className="flex items-center gap-4">
+              <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
                 {/* Circular Progress Meter */}
                 <div className="relative w-11 h-11 flex items-center justify-center">
                   <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">

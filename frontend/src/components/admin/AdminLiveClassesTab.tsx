@@ -76,7 +76,7 @@ export const AdminLiveClassesTab: React.FC<AdminLiveClassesTabProps> = ({
     setSuccessMsg(null);
 
     if (!selectedBatchId) {
-      setError('Please select a student batch/cohort.');
+      setError('Please select a target sub-batch.');
       return;
     }
     if (!title.trim()) {
@@ -204,7 +204,7 @@ export const AdminLiveClassesTab: React.FC<AdminLiveClassesTabProps> = ({
               <div>
                 <label className="block text-[11px] font-bold text-slate-300 mb-1 flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-sky-400" />
-                  Target Cohort / Batch <span className="text-rose-400">*</span>
+                  Target Sub-Batch <span className="text-rose-400">*</span>
                 </label>
                 <select
                   value={selectedBatchId}
@@ -355,7 +355,7 @@ export const AdminLiveClassesTab: React.FC<AdminLiveClassesTabProps> = ({
                 </div>
                 <h4 className="text-sm font-bold text-slate-200">No Live Classes Currently Active</h4>
                 <p className="text-xs text-slate-400 max-w-md mx-auto">
-                  When you start a live class, it will appear here in real time. Students in that cohort will immediately see the join link on their course page.
+                  When you start a live class, it will appear here in real time. Students in that batch will immediately see the join link on their course page.
                 </p>
               </div>
             ) : (
@@ -375,7 +375,7 @@ export const AdminLiveClassesTab: React.FC<AdminLiveClassesTabProps> = ({
                           LIVE NOW
                         </span>
                         <span className="px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-300 text-[10px] font-bold border border-sky-500/30">
-                          Cohort: {session.batchName}
+                          Batch: {session.batchName}
                         </span>
                         {session.courseTitle && (
                           <span className="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[10px] font-medium border border-slate-700">
