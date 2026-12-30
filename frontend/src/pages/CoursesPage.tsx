@@ -62,25 +62,87 @@ export interface StudentCourseCard {
   sections: ModuleSection[];
 }
 
-const DEFAULT_THUMBNAILS = [
-  'https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1544383835-bda2bc66a55d?w=800&auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=800&auto=format&fit=crop&q=80',
-];
-
-function pickThumbnail(title: string, fallbackIndex: number): string {
+function getCourseBannerTheme(title: string): {
+  gradient: string;
+  badgeText: string;
+  subtitle: string;
+} {
   const lower = title.toLowerCase();
-  if (lower.includes('python') || lower.includes('data') || lower.includes('django')) {
-    return 'https://images.unsplash.com/photo-1515879218367-8466d910aaa4?w=800&auto=format&fit=crop&q=80';
+  if (lower.includes('hibernate')) {
+    return {
+      gradient: 'from-amber-600 via-orange-600 to-amber-800',
+      badgeText: 'HIBERNATE',
+      subtitle: 'ORM & JPA Architecture',
+    };
   }
-  if (lower.includes('sql') || lower.includes('database') || lower.includes('mongo')) {
-    return 'https://images.unsplash.com/photo-1544383835-bda2bc66a55d?w=800&auto=format&fit=crop&q=80';
+  if (lower.includes('spring')) {
+    return {
+      gradient: 'from-emerald-600 via-green-600 to-teal-800',
+      badgeText: 'SPRING',
+      subtitle: 'Enterprise Microservices',
+    };
   }
-  if (lower.includes('react') || lower.includes('js') || lower.includes('javascript') || lower.includes('html')) {
-    return 'https://images.unsplash.com/photo-1579468118864-1b9ea3c0db4a?w=800&auto=format&fit=crop&q=80';
+  if (lower.includes('advanced java')) {
+    return {
+      gradient: 'from-slate-700 via-slate-800 to-indigo-950',
+      badgeText: 'ADVANCE JAVA',
+      subtitle: 'JDBC, Servlets & MVC',
+    };
   }
-  return DEFAULT_THUMBNAILS[fallbackIndex % DEFAULT_THUMBNAILS.length];
+  if (lower.includes('live class') || lower.includes('recording')) {
+    return {
+      gradient: 'from-orange-500 via-amber-500 to-yellow-600',
+      badgeText: 'LIVE RECORDINGS',
+      subtitle: 'Daily Classroom Sessions',
+    };
+  }
+  if (lower.includes('data structure') || lower.includes('dsa')) {
+    return {
+      gradient: 'from-sky-600 via-blue-700 to-slate-900',
+      badgeText: 'DATA STRUCTURES',
+      subtitle: 'Algorithms & Interview Prep',
+    };
+  }
+  if (lower.includes('html') || lower.includes('css')) {
+    return {
+      gradient: 'from-cyan-600 via-sky-700 to-slate-900',
+      badgeText: 'HTML & CSS',
+      subtitle: 'Responsive Frontend UI',
+    };
+  }
+  if (lower.includes('javascript')) {
+    return {
+      gradient: 'from-yellow-500 via-amber-600 to-slate-900',
+      badgeText: 'JAVASCRIPT',
+      subtitle: 'ES6+, DOM & Async',
+    };
+  }
+  if (lower.includes('react')) {
+    return {
+      gradient: 'from-cyan-500 via-blue-600 to-indigo-900',
+      badgeText: 'REACT',
+      subtitle: 'Modern Frontend SPA',
+    };
+  }
+  if (lower.includes('mysql') || lower.includes('sql')) {
+    return {
+      gradient: 'from-indigo-600 via-blue-700 to-slate-900',
+      badgeText: 'MYSQL',
+      subtitle: 'Database Engineering',
+    };
+  }
+  if (lower.includes('python') || lower.includes('django') || lower.includes('pandas') || lower.includes('machine learning')) {
+    return {
+      gradient: 'from-amber-500 via-sky-700 to-slate-900',
+      badgeText: title.toUpperCase(),
+      subtitle: 'Python & Analytics Track',
+    };
+  }
+  return {
+    gradient: 'from-cyan-600 via-blue-700 to-slate-950',
+    badgeText: 'CORE JAVA',
+    subtitle: 'Full Stack Foundation',
+  };
 }
 
 function formatTotalDuration(totalMinutes: number): string {
@@ -175,7 +237,6 @@ export const CoursesPage: React.FC = () => {
       );
 
       const mappedCards: StudentCourseCard[] = [];
-      let thumbCounter = 0;
 
       detailResponses.forEach(({ dom, detail }) => {
         const subjects = detail?.subjects || [];
@@ -216,7 +277,7 @@ export const CoursesPage: React.FC = () => {
             modules: sections.length,
             videosCount: totalVideos,
             duration: formatTotalDuration(totalMinutes),
-            thumbnail: pickThumbnail(sub.title, thumbCounter++),
+            thumbnail: '',
             sections,
           });
         });
@@ -894,23 +955,34 @@ export const CoursesPage: React.FC = () => {
           {filteredCourses.map((course) => {
             const progress = getCourseProgress(course);
             const hasProgress = progress > 0;
+            const theme = getCourseBannerTheme(course.title);
             return (
               <div
                 key={course.id}
                 onClick={() => handleOpenCourse(course)}
                 className="group bg-[#0c0e12] border border-[#191c24] hover:border-[#00c2ff]/50 rounded-2xl overflow-hidden transition-all duration-300 flex flex-col justify-between cursor-pointer hover:-translate-y-1 shadow-xl relative"
               >
-                <div className="relative aspect-video w-full bg-[#141822] overflow-hidden">
-                  <img
-                    src={course.thumbnail}
-                    alt={course.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0c0e12] via-transparent to-black/40" />
+                <div className={`relative aspect-video w-full bg-gradient-to-br ${theme.gradient} overflow-hidden p-4 flex flex-col justify-between`}>
+                  <div className="absolute -right-10 -bottom-10 w-40 h-40 rounded-full bg-white/10 blur-2xl pointer-events-none" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0c0e12]/85 via-transparent to-black/25 pointer-events-none" />
 
-                  <div className="absolute top-3 left-3 px-2.5 py-0.5 rounded-md bg-black/70 backdrop-blur-sm border border-cyan-500/30 text-[10px] font-bold text-[#00c2ff] flex items-center gap-1">
-                    <GraduationCap className="w-3 h-3" />
-                    <span>{course.domainTitle}</span>
+                  <div className="relative z-10 flex items-center justify-between gap-2">
+                    <div className="px-2.5 py-0.5 rounded-md bg-black/55 backdrop-blur-sm border border-white/15 text-[10px] font-bold text-[#00c2ff] flex items-center gap-1">
+                      <GraduationCap className="w-3 h-3" />
+                      <span>{course.domainTitle}</span>
+                    </div>
+                    <span className="px-2 py-0.5 rounded bg-black/50 text-white/90 text-[10px] font-bold">
+                      SKILLX ACADEMY
+                    </span>
+                  </div>
+
+                  <div className="relative z-10 my-auto pt-2">
+                    <div className="text-xl sm:text-2xl font-black tracking-tight text-white drop-shadow-md leading-tight line-clamp-2">
+                      {theme.badgeText}
+                    </div>
+                    <div className="text-[11px] font-semibold text-white/80 mt-0.5">
+                      {theme.subtitle}
+                    </div>
                   </div>
                 </div>
 
