@@ -2,6 +2,22 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import api, { clearApiCache } from '../api/client';
 import { User } from '../types';
 
+interface StudentRegisterInput {
+  fullName: string;
+  email: string;
+  password: string;
+  phone: string;
+  college: string;
+  courseId: number;
+}
+
+interface GoogleAuthResult {
+  needsOnboarding: boolean;
+  email?: string;
+  fullName?: string;
+  avatarUrl?: string;
+}
+
 interface AuthContextType {
   user: User | null;
   token: string | null;
@@ -9,6 +25,13 @@ interface AuthContextType {
   isLoading: boolean;
   loginStudent: (identifier: string, password: string) => Promise<void>;
   loginAdmin: (identifier: string, password: string) => Promise<void>;
+  registerStudent: (payload: StudentRegisterInput) => Promise<void>;
+  loginWithGoogle: (payload: {
+    idToken: string;
+    phone?: string;
+    college?: string;
+    courseId?: number;
+  }) => Promise<GoogleAuthResult>;
   logout: () => void;
   updateUser: (updatedUser: Partial<User>) => void;
 }
@@ -54,6 +77,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     handleLoginSuccess(res.data.data);
   };
 
+  const registerStudent = async (payload: StudentRegisterInput) => {
+    const res = await api.post('/auth/register', payload);
+    handleLoginSuccess(res.data.data);
+  };
+
+  const loginWithGoogle = async (payload: {
+    idToken: string;
+    phone?: string;
+    college?: string;
+    courseId?: number;
+  }): Promise<GoogleAuthResult> => {
+    const res = await api.post('/auth/google', payload);
+    const data = res.data?.data;
+    if (data && !data.needsOnboarding && data.auth) {
+      handleLoginSuccess(data.auth);
+      return { needsOnboarding: false };
+    }
+    return {
+      needsOnboarding: true,
+      email: data?.email,
+      fullName: data?.fullName,
+      avatarUrl: data?.avatarUrl,
+    };
+  };
+
   const logout = () => {
     clearApiCache();
     localStorage.removeItem('access_token');
@@ -79,6 +127,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isLoading,
         loginStudent,
         loginAdmin,
+        registerStudent,
+        loginWithGoogle,
         logout,
         updateUser,
       }}

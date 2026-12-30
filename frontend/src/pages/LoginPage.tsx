@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Eye,
@@ -11,30 +11,87 @@ import {
   Wifi,
   WifiOff,
   Info,
+  Mail,
+  Phone,
+  Building2,
+  GraduationCap,
+  UserPlus,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import {
+import api, {
   checkBackendHealth,
   getBackendTargetMode,
   isLocalHostBrowser,
   setBackendTargetMode,
 } from '../api/client';
 
+interface DomainOption {
+  id: number;
+  title: string;
+  description?: string;
+}
+
+declare global {
+  interface Window {
+    google?: {
+      accounts?: {
+        id?: {
+          initialize: (cfg: { client_id: string; callback: (resp: { credential?: string }) => void }) => void;
+          renderButton: (el: HTMLElement, opts: Record<string, any>) => void;
+          prompt: () => void;
+        };
+      };
+    };
+  }
+}
+
 export const LoginPage: React.FC = () => {
-  const { loginStudent, loginAdmin } = useAuth();
+  const { loginStudent, loginAdmin, registerStudent, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const locationState = location.state as { email?: string; password?: string } | null;
 
-  const [isAdminTab, setIsAdminTab] = useState(false);
+  const [authTab, setAuthTab] = useState<'student' | 'signup' | 'admin'>('student');
   const [identifier, setIdentifier] = useState(locationState?.email || '');
   const [password, setPassword] = useState(locationState?.password || '');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+
+  // Create Account State
+  const [domains, setDomains] = useState<DomainOption[]>([]);
+  const [googleClientId, setGoogleClientId] = useState<string>(
+    (import.meta as any).env?.VITE_GOOGLE_CLIENT_ID || ''
+  );
+  const [regForm, setRegForm] = useState({
+    fullName: '',
+    email: '',
+    phone: '',
+    college: '',
+    courseId: '' as number | '',
+    password: '',
+    confirmPassword: '',
+  });
+
+  // Google First-Time Onboarding State
+  const [pendingGoogle, setPendingGoogle] = useState<{
+    idToken: string;
+    email: string;
+    fullName: string;
+    avatarUrl?: string;
+  } | null>(null);
+  const [googleOnboard, setGoogleOnboard] = useState({
+    phone: '',
+    college: '',
+    courseId: '' as number | '',
+  });
+  const googleBtnRef = useRef<HTMLDivElement | null>(null);
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
   const [serverStatus, setServerStatus] = useState<'checking' | 'online' | 'offline'>('checking');
+
+  const isAdminTab = authTab === 'admin';
 
   const verifyServer = async (timeoutMs = 15000) => {
     setServerStatus('checking');
@@ -42,9 +99,95 @@ export const LoginPage: React.FC = () => {
     setServerStatus(res.ok ? 'online' : 'offline');
   };
 
+  const loadDomainsAndOAuthConfig = async () => {
+    try {
+      const res = await api.get('/auth/domains', { skipCache: true } as any);
+      const list: DomainOption[] = res.data?.data?.domains || [];
+      const serverClientId: string = res.data?.data?.googleClientId || '';
+      if (list.length > 0) {
+        setDomains(list);
+        setRegForm((prev) => ({ ...prev, courseId: prev.courseId || list[0].id }));
+        setGoogleOnboard((prev) => ({ ...prev, courseId: prev.courseId || list[0].id }));
+      }
+      if (serverClientId && !googleClientId) {
+        setGoogleClientId(serverClientId);
+      }
+    } catch {
+      // Non-blocking fallback while server wakes up
+    }
+  };
+
   useEffect(() => {
     verifyServer(15000);
+    loadDomainsAndOAuthConfig();
   }, []);
+
+  const handleGoogleCredential = async (idToken: string) => {
+    setError(null);
+    setInfoMsg(null);
+    setLoading(true);
+    try {
+      const result = await loginWithGoogle({ idToken });
+      if (!result.needsOnboarding) {
+        navigate('/');
+        return;
+      }
+      setPendingGoogle({
+        idToken,
+        email: result.email || '',
+        fullName: result.fullName || 'Student',
+        avatarUrl: result.avatarUrl,
+      });
+      setGoogleOnboard((prev) => ({
+        ...prev,
+        courseId: prev.courseId || domains[0]?.id || '',
+      }));
+      setInfoMsg('Google account verified! Enter your mobile number, college, and Domain to finish signup.');
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Google Sign-In failed. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!googleClientId || authTab === 'admin' || pendingGoogle || !googleBtnRef.current) return;
+    let cancelled = false;
+
+    const tryInitGoogle = () => {
+      if (cancelled || !googleBtnRef.current || !window.google?.accounts?.id) return false;
+      googleBtnRef.current.innerHTML = '';
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: (resp) => {
+          if (resp.credential) {
+            handleGoogleCredential(resp.credential);
+          }
+        },
+      });
+      window.google.accounts.id.renderButton(googleBtnRef.current, {
+        theme: 'filled_black',
+        size: 'large',
+        shape: 'pill',
+        width: 320,
+        text: authTab === 'signup' ? 'signup_with' : 'continue_with',
+      });
+      return true;
+    };
+
+    if (!tryInitGoogle()) {
+      const timer = setInterval(() => {
+        if (tryInitGoogle()) clearInterval(timer);
+      }, 400);
+      return () => {
+        cancelled = true;
+        clearInterval(timer);
+      };
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [googleClientId, authTab, pendingGoogle]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,8 +235,93 @@ export const LoginPage: React.FC = () => {
     }
   };
 
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setInfoMsg(null);
+
+    if (!regForm.fullName.trim() || regForm.fullName.trim().length < 2) {
+      setError('Please enter your full name.');
+      return;
+    }
+    if (!regForm.email.trim() || !regForm.email.includes('@')) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (!regForm.phone.trim() || regForm.phone.trim().length < 7) {
+      setError('Please enter a valid mobile number.');
+      return;
+    }
+    if (!regForm.college.trim() || regForm.college.trim().length < 2) {
+      setError('Please enter your college name.');
+      return;
+    }
+    if (!regForm.courseId) {
+      setError('Please select your Domain.');
+      return;
+    }
+    if (!regForm.password || regForm.password.length < 6) {
+      setError('Password must be at least 6 characters long.');
+      return;
+    }
+    if (regForm.password !== regForm.confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await registerStudent({
+        fullName: regForm.fullName.trim(),
+        email: regForm.email.trim().toLowerCase(),
+        password: regForm.password,
+        phone: regForm.phone.trim(),
+        college: regForm.college.trim(),
+        courseId: Number(regForm.courseId),
+      });
+      navigate('/');
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Could not create student account. Please verify your details.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCompleteGoogleOnboarding = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!pendingGoogle) return;
+    setError(null);
+    if (!googleOnboard.phone.trim() || googleOnboard.phone.trim().length < 7) {
+      setError('Please enter a valid mobile number.');
+      return;
+    }
+    if (!googleOnboard.college.trim() || googleOnboard.college.trim().length < 2) {
+      setError('Please enter your college name.');
+      return;
+    }
+    if (!googleOnboard.courseId) {
+      setError('Please select your Domain.');
+      return;
+    }
+    setLoading(true);
+    try {
+      await loginWithGoogle({
+        idToken: pendingGoogle.idToken,
+        phone: googleOnboard.phone.trim(),
+        college: googleOnboard.college.trim(),
+        courseId: Number(googleOnboard.courseId),
+      });
+      navigate('/');
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Could not finish Google signup.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const fillStudentDemo = () => {
-    setIsAdminTab(false);
+    setAuthTab('student');
+    setPendingGoogle(null);
     setIdentifier('diggaviprajwal55@gmail.com');
     setPassword('Student@123');
     setError(null);
@@ -101,7 +329,8 @@ export const LoginPage: React.FC = () => {
   };
 
   const fillAdminDemo = () => {
-    setIsAdminTab(true);
+    setAuthTab('admin');
+    setPendingGoogle(null);
     setIdentifier('admin@skillportal.com');
     setPassword('Admin@123');
     setError(null);
@@ -173,10 +402,18 @@ export const LoginPage: React.FC = () => {
                 <div className="mb-5 flex items-start justify-between gap-2">
                   <div>
                     <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                      Welcome Back!
+                      {pendingGoogle
+                        ? 'Complete Profile'
+                        : authTab === 'signup'
+                        ? 'Create Account'
+                        : 'Welcome Back!'}
                     </h2>
                     <p className="text-xs text-slate-400 mt-1">
-                      Sign in to your account
+                      {pendingGoogle
+                        ? `Signed in with Google as ${pendingGoogle.email}`
+                        : authTab === 'signup'
+                        ? 'Create your student account & join your domain'
+                        : 'Sign in to your account'}
                     </p>
                   </div>
 
@@ -230,16 +467,17 @@ export const LoginPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Pill Tab Switcher: Student vs Admin */}
-                <div className="flex p-1 bg-[#121622] rounded-xl mb-5 border border-[#1f2638]">
+                {/* Pill Tab Switcher: Student vs Create Account vs Admin */}
+                <div className="flex p-1 bg-[#121622] rounded-xl mb-5 border border-[#1f2638] gap-1">
                   <button
                     type="button"
                     onClick={() => {
-                      setIsAdminTab(false);
+                      setAuthTab('student');
+                      setPendingGoogle(null);
                       setError(null);
                     }}
                     className={`flex-1 py-2 text-xs font-black rounded-lg transition-all cursor-pointer ${
-                      !isAdminTab
+                      authTab === 'student'
                         ? 'bg-[#0077b6] text-white shadow-md'
                         : 'text-slate-400 hover:text-white'
                     }`}
@@ -249,11 +487,28 @@ export const LoginPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      setIsAdminTab(true);
+                      setAuthTab('signup');
+                      setPendingGoogle(null);
+                      setError(null);
+                      if (domains.length === 0) loadDomainsAndOAuthConfig();
+                    }}
+                    className={`flex-1 py-2 text-xs font-black rounded-lg transition-all cursor-pointer ${
+                      authTab === 'signup'
+                        ? 'bg-[#0077b6] text-white shadow-md'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Create Account
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthTab('admin');
+                      setPendingGoogle(null);
                       setError(null);
                     }}
                     className={`flex-1 py-2 text-xs font-black rounded-lg transition-all cursor-pointer ${
-                      isAdminTab
+                      authTab === 'admin'
                         ? 'bg-[#0077b6] text-white shadow-md'
                         : 'text-slate-400 hover:text-white'
                     }`}
@@ -278,80 +533,339 @@ export const LoginPage: React.FC = () => {
                   </div>
                 )}
 
-                {/* Login Form */}
-                <form onSubmit={handleSubmit} className="space-y-3.5">
-                  {/* Email / Student ID Input with User Icon */}
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                      <User className="w-4 h-4" />
+                {/* AUTH FORMS */}
+                {pendingGoogle ? (
+                  /* Google First-Time Onboarding Form */
+                  <form onSubmit={handleCompleteGoogleOnboarding} className="space-y-3">
+                    <div className="p-3 rounded-xl bg-[#121622] border border-cyan-500/30 flex items-center gap-3 text-xs">
+                      {pendingGoogle.avatarUrl ? (
+                        <img src={pendingGoogle.avatarUrl} alt="" className="w-9 h-9 rounded-full object-cover" />
+                      ) : (
+                        <div className="w-9 h-9 rounded-full bg-cyan-500/20 text-[#00c2ff] flex items-center justify-center font-black">
+                          {pendingGoogle.fullName[0]}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <div className="font-bold text-white truncate">{pendingGoogle.fullName}</div>
+                        <div className="text-[11px] text-slate-400 truncate">{pendingGoogle.email}</div>
+                      </div>
                     </div>
-                    <input
-                      type="text"
-                      value={identifier}
-                      onChange={(e) => setIdentifier(e.target.value)}
-                      placeholder={isAdminTab ? 'Admin Email Address' : 'Email or Student ID'}
-                      className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl bg-[#06080d] border border-[#1b2234] text-slate-100 placeholder-slate-500 focus:border-[#00c2ff] focus:ring-1 focus:ring-cyan-500/50 transition-all outline-none"
-                      required
-                    />
-                  </div>
 
-                  {/* Password Input with Lock Icon & Eye Toggle */}
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                      <Lock className="w-4 h-4" />
-                    </div>
-                    <input
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Password"
-                      className="w-full pl-10 pr-10 py-2.5 text-xs rounded-xl bg-[#06080d] border border-[#1b2234] text-slate-100 placeholder-slate-500 focus:border-[#00c2ff] focus:ring-1 focus:ring-cyan-500/50 transition-all outline-none"
-                      required
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
-                    >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-
-                  {/* Remember Me & Forgot Password */}
-                  <div className="flex items-center justify-between text-xs pt-1">
-                    <label className="flex items-center gap-2 cursor-pointer text-slate-400 hover:text-slate-300">
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                        <Phone className="w-4 h-4" />
+                      </div>
                       <input
-                        type="checkbox"
-                        checked={rememberMe}
-                        onChange={(e) => setRememberMe(e.target.checked)}
-                        className="w-3.5 h-3.5 rounded bg-[#06080d] border-slate-700 text-[#00c2ff] focus:ring-0"
+                        type="tel"
+                        required
+                        value={googleOnboard.phone}
+                        onChange={(e) => setGoogleOnboard({ ...googleOnboard, phone: e.target.value })}
+                        placeholder="Mobile Number *"
+                        className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl bg-[#06080d] border border-[#1b2234] text-slate-100 placeholder-slate-500 focus:border-[#00c2ff] outline-none"
                       />
-                      <span>Remember me</span>
-                    </label>
-                    <span
-                      onClick={() => {
-                        setError(null);
-                        setInfoMsg('Please contact your Academy Administrator to reset your account password.');
-                      }}
-                      className="text-cyan-400 hover:underline cursor-pointer"
-                    >
-                      Forgot Password?
-                    </span>
-                  </div>
+                    </div>
 
-                  {/* Big Blue Sign In Button */}
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full mt-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#0077b6] via-[#0096c7] to-[#00b4d8] hover:from-[#0096c7] hover:to-[#00b4d8] text-white text-xs font-black shadow-lg shadow-cyan-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer hover:scale-[1.01] active:scale-95"
-                  >
-                    {loading ? (
-                      <span>Signing In...</span>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                        <Building2 className="w-4 h-4" />
+                      </div>
+                      <input
+                        type="text"
+                        required
+                        value={googleOnboard.college}
+                        onChange={(e) => setGoogleOnboard({ ...googleOnboard, college: e.target.value })}
+                        placeholder="College Name *"
+                        className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl bg-[#06080d] border border-[#1b2234] text-slate-100 placeholder-slate-500 focus:border-[#00c2ff] outline-none"
+                      />
+                    </div>
+
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                        <GraduationCap className="w-4 h-4" />
+                      </div>
+                      <select
+                        required
+                        value={googleOnboard.courseId}
+                        onChange={(e) => setGoogleOnboard({ ...googleOnboard, courseId: Number(e.target.value) })}
+                        className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl bg-[#06080d] border border-[#1b2234] text-slate-100 focus:border-[#00c2ff] outline-none"
+                      >
+                        <option value="">Select Your Domain *</option>
+                        {domains.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.title}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setPendingGoogle(null)}
+                        className="px-4 py-2.5 rounded-xl border border-[#1b2234] text-slate-300 text-xs font-bold"
+                      >
+                        Back
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={loading}
+                        className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#0077b6] to-[#00b4d8] text-white text-xs font-black disabled:opacity-50"
+                      >
+                        {loading ? 'Creating...' : 'Complete Signup & Login →'}
+                      </button>
+                    </div>
+                  </form>
+                ) : authTab === 'signup' ? (
+                  /* Self-Registration Create Account Form */
+                  <form onSubmit={handleRegisterSubmit} className="space-y-3">
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                        <User className="w-4 h-4" />
+                      </div>
+                      <input
+                        type="text"
+                        required
+                        value={regForm.fullName}
+                        onChange={(e) => setRegForm({ ...regForm, fullName: e.target.value })}
+                        placeholder="Full Name *"
+                        className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl bg-[#06080d] border border-[#1b2234] text-slate-100 placeholder-slate-500 focus:border-[#00c2ff] outline-none"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                          <Mail className="w-4 h-4" />
+                        </div>
+                        <input
+                          type="email"
+                          required
+                          value={regForm.email}
+                          onChange={(e) => setRegForm({ ...regForm, email: e.target.value })}
+                          placeholder="Email Address *"
+                          className="w-full pl-10 pr-3 py-2.5 text-xs rounded-xl bg-[#06080d] border border-[#1b2234] text-slate-100 placeholder-slate-500 focus:border-[#00c2ff] outline-none"
+                        />
+                      </div>
+
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                          <Phone className="w-4 h-4" />
+                        </div>
+                        <input
+                          type="tel"
+                          required
+                          value={regForm.phone}
+                          onChange={(e) => setRegForm({ ...regForm, phone: e.target.value })}
+                          placeholder="Mobile Number *"
+                          className="w-full pl-10 pr-3 py-2.5 text-xs rounded-xl bg-[#06080d] border border-[#1b2234] text-slate-100 placeholder-slate-500 focus:border-[#00c2ff] outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                          <Building2 className="w-4 h-4" />
+                        </div>
+                        <input
+                          type="text"
+                          required
+                          value={regForm.college}
+                          onChange={(e) => setRegForm({ ...regForm, college: e.target.value })}
+                          placeholder="College Name *"
+                          className="w-full pl-10 pr-3 py-2.5 text-xs rounded-xl bg-[#06080d] border border-[#1b2234] text-slate-100 placeholder-slate-500 focus:border-[#00c2ff] outline-none"
+                        />
+                      </div>
+
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                          <GraduationCap className="w-4 h-4" />
+                        </div>
+                        <select
+                          required
+                          value={regForm.courseId}
+                          onChange={(e) =>
+                            setRegForm({ ...regForm, courseId: e.target.value ? Number(e.target.value) : '' })
+                          }
+                          className="w-full pl-10 pr-3 py-2.5 text-xs rounded-xl bg-[#06080d] border border-[#1b2234] text-slate-100 focus:border-[#00c2ff] outline-none"
+                        >
+                          {domains.length === 0 ? (
+                            <option value="">Loading domains...</option>
+                          ) : (
+                            domains.map((d) => (
+                              <option key={d.id} value={d.id}>
+                                {d.title}
+                              </option>
+                            ))
+                          )}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                          <Lock className="w-4 h-4" />
+                        </div>
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          required
+                          value={regForm.password}
+                          onChange={(e) => setRegForm({ ...regForm, password: e.target.value })}
+                          placeholder="Password (min 6) *"
+                          className="w-full pl-10 pr-9 py-2.5 text-xs rounded-xl bg-[#06080d] border border-[#1b2234] text-slate-100 placeholder-slate-500 focus:border-[#00c2ff] outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword(!showPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                        >
+                          {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        </button>
+                      </div>
+
+                      <div className="relative">
+                        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                          <Lock className="w-4 h-4" />
+                        </div>
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          required
+                          value={regForm.confirmPassword}
+                          onChange={(e) => setRegForm({ ...regForm, confirmPassword: e.target.value })}
+                          placeholder="Confirm Password *"
+                          className="w-full pl-10 pr-3 py-2.5 text-xs rounded-xl bg-[#06080d] border border-[#1b2234] text-slate-100 placeholder-slate-500 focus:border-[#00c2ff] outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="w-full mt-1 py-3 px-4 rounded-xl bg-gradient-to-r from-[#0077b6] via-[#0096c7] to-[#00b4d8] hover:from-[#0096c7] hover:to-[#00b4d8] text-white text-xs font-black shadow-lg shadow-cyan-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                    >
+                      <UserPlus className="w-4 h-4" />
+                      <span>{loading ? 'Creating Account...' : 'Create Account & Login →'}</span>
+                    </button>
+                  </form>
+                ) : (
+                  /* Login Form */
+                  <form onSubmit={handleSubmit} className="space-y-3.5">
+                    {/* Email / Student ID Input with User Icon */}
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                        <User className="w-4 h-4" />
+                      </div>
+                      <input
+                        type="text"
+                        value={identifier}
+                        onChange={(e) => setIdentifier(e.target.value)}
+                        placeholder={isAdminTab ? 'Admin Email Address' : 'Email or Student ID'}
+                        className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl bg-[#06080d] border border-[#1b2234] text-slate-100 placeholder-slate-500 focus:border-[#00c2ff] focus:ring-1 focus:ring-cyan-500/50 transition-all outline-none"
+                        required
+                      />
+                    </div>
+
+                    {/* Password Input with Lock Icon & Eye Toggle */}
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                        <Lock className="w-4 h-4" />
+                      </div>
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Password"
+                        className="w-full pl-10 pr-10 py-2.5 text-xs rounded-xl bg-[#06080d] border border-[#1b2234] text-slate-100 placeholder-slate-500 focus:border-[#00c2ff] focus:ring-1 focus:ring-cyan-500/50 transition-all outline-none"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+
+                    {/* Remember Me & Forgot Password */}
+                    <div className="flex items-center justify-between text-xs pt-1">
+                      <label className="flex items-center gap-2 cursor-pointer text-slate-400 hover:text-slate-300">
+                        <input
+                          type="checkbox"
+                          checked={rememberMe}
+                          onChange={(e) => setRememberMe(e.target.checked)}
+                          className="w-3.5 h-3.5 rounded bg-[#06080d] border-slate-700 text-[#00c2ff] focus:ring-0"
+                        />
+                        <span>Remember me</span>
+                      </label>
+                      <span
+                        onClick={() => {
+                          setError(null);
+                          setInfoMsg('Please contact your Academy Administrator to reset your account password.');
+                        }}
+                        className="text-cyan-400 hover:underline cursor-pointer"
+                      >
+                        Forgot Password?
+                      </span>
+                    </div>
+
+                    {/* Big Blue Sign In Button */}
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="w-full mt-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#0077b6] via-[#0096c7] to-[#00b4d8] hover:from-[#0096c7] hover:to-[#00b4d8] text-white text-xs font-black shadow-lg shadow-cyan-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer hover:scale-[1.01] active:scale-95"
+                    >
+                      {loading ? <span>Signing In...</span> : <span>Sign In</span>}
+                    </button>
+                  </form>
+                )}
+
+                {/* Google Sign-In Section (Visible on Student Sign-In & Create Account tabs) */}
+                {!isAdminTab && !pendingGoogle && (
+                  <div className="mt-4 space-y-3">
+                    <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                      <div className="flex-1 h-px bg-[#1b2234]" />
+                      <span>OR</span>
+                      <div className="flex-1 h-px bg-[#1b2234]" />
+                    </div>
+
+                    {googleClientId ? (
+                      <div ref={googleBtnRef} className="flex justify-center min-h-[40px]" />
                     ) : (
-                      <span>Sign In</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setError(null);
+                          setInfoMsg(
+                            'Google Sign-In needs a Google OAuth Client ID (GOOGLE_CLIENT_ID on Render / VITE_GOOGLE_CLIENT_ID on Vercel). Meanwhile you can use "Create Account" above to register immediately!'
+                          );
+                        }}
+                        className="w-full py-2.5 px-4 rounded-xl bg-[#121622] hover:bg-[#181f2e] border border-[#242e44] text-slate-200 text-xs font-bold transition-all flex items-center justify-center gap-2.5 cursor-pointer"
+                      >
+                        <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                          <path
+                            fill="#EA4335"
+                            d="M12 5c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 1.09 14.97 0 12 0 7.31 0 3.26 2.69 1.29 6.6l3.66 2.84C5.82 6.84 8.66 5 12 5z"
+                          />
+                          <path
+                            fill="#4285F4"
+                            d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.7 2.87c2.16-2 3.72-4.94 3.72-8.69z"
+                          />
+                          <path
+                            fill="#FBBC05"
+                            d="M4.95 14.56A7.18 7.18 0 0 1 4.58 12c0-.89.15-1.75.37-2.56L1.29 6.6A11.97 11.97 0 0 0 0 12c0 1.94.46 3.77 1.29 5.4l3.66-2.84z"
+                          />
+                          <path
+                            fill="#34A853"
+                            d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.7-2.87c-1.08.72-2.45 1.16-4.23 1.16-3.34 0-6.18-1.84-7.05-4.44L1.29 17.4C3.26 21.31 7.31 24 12 24z"
+                          />
+                        </svg>
+                        <span>Continue with Google</span>
+                      </button>
                     )}
-                  </button>
-                </form>
+                  </div>
+                )}
 
                 {/* 1-Click Demo Login Buttons */}
                 <div className="mt-5 pt-4 border-t border-[#161c28]">
@@ -378,18 +892,36 @@ export const LoginPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Contact Admin Link */}
+                {/* Quick Toggle Link */}
                 <div className="text-center mt-4 text-xs text-slate-400">
-                  New here?{' '}
-                  <span
-                    onClick={() => {
-                      setError(null);
-                      setInfoMsg('Please contact academy administration at admissions@skillex.edu for registration credentials.');
-                    }}
-                    className="text-cyan-400 font-bold hover:underline cursor-pointer"
-                  >
-                    Contact Admin
-                  </span>
+                  {authTab === 'signup' ? (
+                    <>
+                      Already have an account?{' '}
+                      <span
+                        onClick={() => {
+                          setAuthTab('student');
+                          setError(null);
+                        }}
+                        className="text-cyan-400 font-bold hover:underline cursor-pointer"
+                      >
+                        Sign In
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      New here?{' '}
+                      <span
+                        onClick={() => {
+                          setAuthTab('signup');
+                          setError(null);
+                          if (domains.length === 0) loadDomainsAndOAuthConfig();
+                        }}
+                        className="text-cyan-400 font-bold hover:underline cursor-pointer"
+                      >
+                        Create Student Account
+                      </span>
+                    </>
+                  )}
                 </div>
 
               </div>

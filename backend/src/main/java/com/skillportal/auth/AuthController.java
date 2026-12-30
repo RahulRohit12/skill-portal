@@ -9,15 +9,47 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/v1/auth")
-@Tag(name = "Authentication", description = "Endpoints for Student & Admin authentication, token refresh, and logout")
+@Tag(name = "Authentication", description = "Endpoints for Student & Admin authentication, self-registration, Google Sign-In, token refresh, and logout")
 public class AuthController {
 
     private final AuthService authService;
+    private final AuthSelfService authSelfService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, AuthSelfService authSelfService) {
         this.authService = authService;
+        this.authSelfService = authSelfService;
+    }
+
+    @GetMapping("/domains")
+    @Operation(summary = "List public Domains and OAuth config for Login & Create Account page")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getPublicDomainsAndConfig() {
+        List<AuthDto.DomainOption> domains = authSelfService.getPublicDomains();
+        String googleClientId = authSelfService.getGoogleClientId();
+        return ResponseEntity.ok(ApiResponse.success(Map.of(
+                "domains", domains,
+                "googleClientId", googleClientId
+        )));
+    }
+
+    @PostMapping("/register")
+    @Operation(summary = "Self-register a new student account and issue login tokens immediately")
+    public ResponseEntity<ApiResponse<AuthDto.AuthResponse>> registerStudent(
+            @Valid @RequestBody AuthDto.StudentRegisterRequest request) {
+        AuthDto.AuthResponse response = authSelfService.registerStudent(request);
+        return ResponseEntity.ok(ApiResponse.success("Account created and signed in successfully", response));
+    }
+
+    @PostMapping("/google")
+    @Operation(summary = "Sign in or register student via verified Google ID token")
+    public ResponseEntity<ApiResponse<AuthDto.GoogleAuthResponse>> googleSignIn(
+            @RequestBody AuthDto.GoogleAuthRequest request) {
+        AuthDto.GoogleAuthResponse response = authSelfService.authenticateWithGoogle(request);
+        return ResponseEntity.ok(ApiResponse.success(response));
     }
 
     @PostMapping("/login")

@@ -157,6 +157,10 @@ public class AuthService {
         refreshTokenRepository.revokeAllUserTokens(userId);
     }
 
+    public AuthDto.AuthResponse issueAuthResponse(User user) {
+        return createAuthResponse(user);
+    }
+
     private AuthDto.AuthResponse createAuthResponse(User user) {
         UserPrincipal principal = new UserPrincipal(
                 user.getId(),
