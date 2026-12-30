@@ -67,4 +67,52 @@ class RealJavaExecutorTest {
         assertEquals(0, res.getPassedCount());
         assertNotNull(res.getCompileOutput());
     }
+
+    @Test
+    void executesValidPythonCodeAgainstMultipleCases() {
+        String pyCode = """
+                m = int(input().strip())
+                n = int(input().strip())
+                print(m + n)
+                """;
+
+        CodeExecutionEngine.ExecutionRequest req = new CodeExecutionEngine.ExecutionRequest(
+                pyCode,
+                "python",
+                List.of(
+                        new CodeExecutionEngine.TestCaseItem(1L, "5\n10\n", "15", false),
+                        new CodeExecutionEngine.TestCaseItem(2L, "-7\n19\n", "12", true)
+                ),
+                3000,
+                256
+        );
+
+        CodeExecutionEngine.ExecutionResult res = executor.execute(req);
+        assertEquals("ACCEPTED", res.getStatus());
+        assertEquals(2, res.getPassedCount());
+        assertEquals(2, res.getTotalCount());
+        assertEquals("15", res.getTestCaseResults().get(0).getActualOutput());
+        assertEquals("[Hidden - Passed]", res.getTestCaseResults().get(1).getActualOutput());
+    }
+
+    @Test
+    void reportsCompilationErrorOnInvalidPythonSyntax() {
+        String badPy = """
+                def broken(:
+                    print("oops")
+                """;
+
+        CodeExecutionEngine.ExecutionRequest req = new CodeExecutionEngine.ExecutionRequest(
+                badPy,
+                "python",
+                List.of(new CodeExecutionEngine.TestCaseItem(1L, "", "oops", false)),
+                3000,
+                256
+        );
+
+        CodeExecutionEngine.ExecutionResult res = executor.execute(req);
+        assertEquals("COMPILATION_ERROR", res.getStatus());
+        assertEquals(0, res.getPassedCount());
+        assertNotNull(res.getCompileOutput());
+    }
 }

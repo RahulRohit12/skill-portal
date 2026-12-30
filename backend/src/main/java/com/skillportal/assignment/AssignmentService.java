@@ -15,8 +15,8 @@ public class AssignmentService {
         this.assignmentRepository = assignmentRepository;
     }
 
-    public List<AssignmentDto.AssignmentSummary> getAllAssignments(Long userId) {
-        return assignmentRepository.findAllAssignments(userId);
+    public List<AssignmentDto.AssignmentSummary> getAllAssignments(Long userId, boolean isAdminOrInstructor) {
+        return assignmentRepository.findAllAssignments(userId, isAdminOrInstructor);
     }
 
     public AssignmentDto.AssignmentDetail getAssignmentById(Long id, Long userId) {

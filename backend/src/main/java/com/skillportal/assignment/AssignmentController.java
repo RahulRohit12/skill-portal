@@ -26,7 +26,10 @@ public class AssignmentController {
     public ResponseEntity<ApiResponse<List<AssignmentDto.AssignmentSummary>>> getAllAssignments(
             @AuthenticationPrincipal UserPrincipal principal) {
         Long userId = principal != null ? principal.getId() : null;
-        List<AssignmentDto.AssignmentSummary> list = assignmentService.getAllAssignments(userId);
+        boolean isAdminOrInstructor = principal != null && (
+                "ROLE_ADMIN".equalsIgnoreCase(principal.getRole()) ||
+                "ROLE_INSTRUCTOR".equalsIgnoreCase(principal.getRole()));
+        List<AssignmentDto.AssignmentSummary> list = assignmentService.getAllAssignments(userId, isAdminOrInstructor);
         return ResponseEntity.ok(ApiResponse.success(list));
     }
 

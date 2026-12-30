@@ -33,13 +33,16 @@ import {
 import api from '../api/client';
 import { CodingProblemDetail, RunCodeResult, SubmitCodeResult } from '../types';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { useAuth } from '../context/AuthContext';
 import { assignmentStore, AssignmentQuestion } from '../services/assignmentStore';
-import { executeJavaCode, evaluateAllTestCases, TestCaseItem } from '../services/compilerService';
+import { executeCode, evaluateAllTestCases, TestCaseItem } from '../services/compilerService';
 import { AiCodeMentor } from '../components/coding/AiCodeMentor';
 
 export const CodingWorkspacePage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const isAdminOrInstructor = user?.role === 'ROLE_ADMIN' || user?.role === 'ROLE_INSTRUCTOR';
   const problemId = Number(searchParams.get('problemId')) || 1;
   const questionId = Number(searchParams.get('questionId')) || 101;
   const assignmentId = searchParams.get('assignmentId') ? Number(searchParams.get('assignmentId')) : null;
@@ -105,6 +108,25 @@ class Solution {
     setSubmitResult(null);
 
     const initQuestion = async () => {
+      // Detect whether student's domain is Python / Data Science (vs Java) so editor defaults to Python 3 seamlessly
+      let preferPython = assignmentId === 10 || (questionId >= 951 && questionId <= 960);
+      if (!preferPython && !isAdminOrInstructor) {
+        try {
+          const coursesRes = await api.get('/courses');
+          const courseList = coursesRes.data?.data;
+          if (Array.isArray(courseList) && courseList.length > 0) {
+            const titles = courseList.map((c: any) => String(c.title || '').toLowerCase());
+            const hasPy = titles.some((t) => t.includes('python') || t.includes('data science') || t.includes('django'));
+            const hasJava = titles.some((t) => t.includes('java') && !t.includes('script'));
+            if (hasPy && !hasJava) preferPython = true;
+          }
+        } catch {
+          // ignore if offline
+        }
+      }
+
+      const defaultPythonStub = `import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == "__main__":\n    solve()`;
+
       // 1. Check local assignmentStore first
       let storeQ = assignmentStore.getQuestionById(questionId);
 
@@ -115,6 +137,7 @@ class Solution {
       }
 
       if (storeQ) {
+        const pyStarter = storeQ.starterCodePython || defaultPythonStub;
         setProblem({
           id: storeQ.id,
           title: storeQ.title,
@@ -127,7 +150,7 @@ class Solution {
           timeLimitMs: 2000,
           memoryLimitMb: 256,
           starterCodeJava: storeQ.starterCodeJava,
-          starterCodePython: '# Java compiler enabled for this problem',
+          starterCodePython: pyStarter,
           starterCodeJs: storeQ.starterCodeCss || '',
           sampleTestCases: storeQ.testCases.map((tc, idx) => ({
             id: tc.id || idx + 1,
@@ -137,17 +160,25 @@ class Solution {
             explanation: tc.explanation || `Test case ${idx + 1}`,
           })),
         });
-        setCode(storeQ.starterCodeJava || '');
         setCssCode(storeQ.starterCodeCss || '');
         const isJavaStarter = /class\s+Solution|import\s+java\.|public\s+static\s+void\s+main/i.test(storeQ.starterCodeJava || '');
         const webModeDetected =
           !isJavaStarter &&
+          assignmentId !== 10 &&
+          !(questionId >= 951 && questionId <= 960) &&
           (assignmentId === 5 ||
             assignmentId === 6 ||
             (questionId >= 701 && questionId <= 799) ||
             /html|css/i.test(storeQ.title || '') ||
             Boolean(storeQ.starterCodeCss) ||
             storeQ.testCases.some((tc) => /^(tags:|mincount:|contains:|css:)/i.test((tc.inputData || '').trim())));
+        if (!webModeDetected && preferPython) {
+          setLanguage('python');
+          setCode(pyStarter);
+        } else {
+          setLanguage('java');
+          setCode(storeQ.starterCodeJava || '');
+        }
         setActiveConsoleTab(webModeDetected ? 'preview' : 'sample');
         setWebFileTab(assignmentId === 6 || (/css/i.test(storeQ.title || '') && !/html/i.test(storeQ.title || '')) ? 'css' : 'html');
         setBookmarked(storeQ.bookmarked || false);
@@ -163,6 +194,7 @@ class Solution {
         const p = qData?.codingProblem;
         if (p) {
           const sampleCases = p.sampleCases || [];
+          const pyStarter = p.starterCodePython || defaultPythonStub;
           setProblem({
             id: qData.id || questionId,
             title: qData.title || 'Coding Problem',
@@ -175,7 +207,7 @@ class Solution {
             timeLimitMs: p.timeLimitMs || 2000,
             memoryLimitMb: p.memoryLimitMb || 256,
             starterCodeJava: p.starterCodeJava || '',
-            starterCodePython: p.starterCodePython || '',
+            starterCodePython: pyStarter,
             starterCodeJs: p.starterCodeJs || '',
             sampleTestCases: sampleCases.map((tc: any, idx: number) => ({
               id: tc.id || idx + 1,
@@ -185,31 +217,49 @@ class Solution {
               explanation: `Sample test case ${idx + 1}`,
             })),
           });
-          setCode(p.starterCodeJava || fallbackProblem.starterCodeJava || '');
           setCssCode(p.starterCodeJs || '');
           const isJavaApi = /class\s+Solution|import\s+java\.|public\s+static\s+void\s+main/i.test(p.starterCodeJava || '');
           const webModeFromApi =
             !isJavaApi &&
+            assignmentId !== 10 &&
+            !(questionId >= 951 && questionId <= 960) &&
             (assignmentId === 5 ||
               assignmentId === 6 ||
               (questionId >= 701 && questionId <= 799) ||
               /html|css/i.test(qData.title || '') ||
               Boolean(p.starterCodeJs) ||
               sampleCases.some((tc: any) => /^(tags:|mincount:|contains:|css:)/i.test((tc.inputData || '').trim())));
-            /html|css/i.test(qData.title || '') ||
-            sampleCases.some((tc: any) => /^(tags:|mincount:|contains:|css:)/i.test((tc.inputData || '').trim()));
+          if (!webModeFromApi && preferPython) {
+            setLanguage('python');
+            setCode(pyStarter);
+          } else {
+            setLanguage('java');
+            setCode(p.starterCodeJava || fallbackProblem.starterCodeJava || '');
+          }
           if (webModeFromApi) {
             setActiveConsoleTab('preview');
             setWebFileTab(assignmentId === 6 ? 'css' : 'html');
           }
         } else {
           setProblem(fallbackProblem);
-          setCode(fallbackProblem.starterCodeJava || '');
+          if (preferPython) {
+            setLanguage('python');
+            setCode(fallbackProblem.starterCodePython || defaultPythonStub);
+          } else {
+            setLanguage('java');
+            setCode(fallbackProblem.starterCodeJava || '');
+          }
         }
       } catch (err) {
         console.warn('Using fallback problem', err);
         setProblem(fallbackProblem);
-        setCode(fallbackProblem.starterCodeJava || '');
+        if (preferPython) {
+          setLanguage('python');
+          setCode(fallbackProblem.starterCodePython || defaultPythonStub);
+        } else {
+          setLanguage('java');
+          setCode(fallbackProblem.starterCodeJava || '');
+        }
       } finally {
         setLoading(false);
       }
@@ -378,7 +428,11 @@ class Solution {
   const resetCode = () => {
     const storeQ = assignmentStore.getQuestionById(questionId);
     if (storeQ) {
-      setCode(storeQ.starterCodeJava || '');
+      if (language === 'python') {
+        setCode(storeQ.starterCodePython || activeProblem.starterCodePython || '');
+      } else {
+        setCode(storeQ.starterCodeJava || '');
+      }
       setCssCode(storeQ.starterCodeCss || '');
     } else {
       handleLanguageChange(language);
@@ -437,8 +491,9 @@ class Solution {
         expected = selected?.expectedOutput || '';
       }
 
-      // Execute with real Wandbox OpenJDK 21 compiler
-      const res = await executeJavaCode(code, stdin);
+      const activeExecLang: 'java' | 'python' = language === 'python' ? 'python' : 'java';
+      // Execute with Skillex native OpenJDK 21 / Python 3 runner
+      const res = await executeCode(code, stdin, activeExecLang);
 
       const actualTrimmed = (res.stdout || '').trim();
       const expectedTrimmed = (expected || '').trim();
@@ -588,7 +643,8 @@ class Solution {
       }
 
       const maxMarks = q?.marks || 10;
-      const evalRes = await evaluateAllTestCases(code, testCasesToEvaluate, maxMarks);
+      const activeExecLang: 'java' | 'python' = language === 'python' ? 'python' : 'java';
+      const evalRes = await evaluateAllTestCases(code, testCasesToEvaluate, maxMarks, activeExecLang);
 
       const submitData: SubmitCodeResult = {
         submissionId: Date.now(),
@@ -626,7 +682,7 @@ class Solution {
           marks: evalRes.marksAwarded || maxMarks,
           assignmentId: assignmentId || 1,
           code,
-          language: 'JAVA',
+          language: activeExecLang === 'python' ? 'PYTHON' : 'JAVA',
           runtimeMs: evalRes.runtimeMs,
         }).catch((err) => {
           console.warn('Real-time leaderboard update notice:', err);
@@ -638,7 +694,7 @@ class Solution {
         {
           id: Date.now(),
           status: evalRes.status,
-          language: 'JAVA (OpenJDK 21)',
+          language: activeExecLang === 'python' ? 'PYTHON 3' : 'JAVA (OpenJDK 21)',
           passedCases: evalRes.passedTestCases,
           totalCases: evalRes.totalTestCases,
           runtimeMs: evalRes.runtimeMs,
@@ -651,7 +707,7 @@ class Solution {
       api.post('/coding/submissions', {
         problemId: problem?.id || problemId,
         questionId: questionId,
-        language: 'JAVA',
+        language: activeExecLang === 'python' ? 'PYTHON' : 'JAVA',
         code: code,
         assignmentId: assignmentId,
       }).catch(() => {});
@@ -678,9 +734,14 @@ class Solution {
     { id: 2, inputData: '20\n30\n', expectedOutput: '50' },
   ];
 
-  const isJavaCodeActive = /class\s+Solution|import\s+java\.|public\s+static\s+void\s+main/i.test(code || '');
+  const isJavaCodeActive =
+    language === 'java' &&
+    /class\s+Solution|import\s+java\.|public\s+static\s+void\s+main/i.test(code || '');
   const isWebLab =
     !isJavaCodeActive &&
+    language !== 'python' &&
+    assignmentId !== 10 &&
+    !(questionId >= 951 && questionId <= 960) &&
     (Boolean(cssCode.trim()) ||
       (questionId >= 701 && questionId <= 799) ||
       /html|css/i.test(activeProblem.constraints || '') ||
@@ -744,7 +805,7 @@ class Solution {
           </span>
 
           <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-950/60 text-[#38bdf8] border border-sky-800/50">
-            <Cpu className="w-3 h-3" /> OpenJDK 21
+            <Cpu className="w-3 h-3" /> {isWebLab ? 'HTML5 / CSS3 Lab' : language === 'python' ? 'Python 3' : 'OpenJDK 21'}
           </span>
         </div>
 
@@ -997,7 +1058,30 @@ class Solution {
             ) : (
               <div className="flex items-center gap-2">
                 <Code2 className="w-4 h-4 text-[#00c2ff]" />
-                <span className="text-xs font-bold text-white">Java Code (OpenJDK 21)</span>
+                <div className="flex items-center bg-[#121620] p-0.5 rounded-lg border border-[#1f2430]">
+                  <button
+                    type="button"
+                    onClick={() => handleLanguageChange('java')}
+                    className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all ${
+                      language === 'java'
+                        ? 'bg-[#00c2ff] text-[#090b0e] shadow-sm'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Java (OpenJDK 21)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleLanguageChange('python')}
+                    className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all ${
+                      language === 'python'
+                        ? 'bg-emerald-400 text-[#090b0e] shadow-sm'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    Python 3
+                  </button>
+                </div>
               </div>
             )}
 
@@ -1044,7 +1128,7 @@ class Solution {
           <div className="flex-1 relative min-h-[200px]">
             <Editor
               height="100%"
-              language={isWebLab ? (webFileTab === 'html' ? 'html' : 'css') : 'java'}
+              language={isWebLab ? (webFileTab === 'html' ? 'html' : 'css') : language === 'python' ? 'python' : 'java'}
               theme={editorTheme}
               value={isWebLab && webFileTab === 'css' ? cssCode : code}
               onChange={(val) => {
@@ -1169,7 +1253,7 @@ class Solution {
                   </button>
                 )}
                 <span className="text-[10px] text-slate-500 font-mono">
-                  {isWebLab ? 'HTML5 + CSS3 Sandbox' : 'Skillex OpenJDK 21 Engine'}
+                  {isWebLab ? 'HTML5 + CSS3 Sandbox' : language === 'python' ? 'Skillex Python 3 Engine' : 'Skillex OpenJDK 21 Engine'}
                 </span>
               </div>
             </div>
@@ -1251,7 +1335,11 @@ class Solution {
                   <textarea
                     value={customInput}
                     onChange={(e) => setCustomInput(e.target.value)}
-                    placeholder="Provide custom input arguments to feed into Scanner (System.in)..."
+                    placeholder={
+                      language === 'python'
+                        ? 'Provide custom input arguments to feed into input() / sys.stdin...'
+                        : 'Provide custom input arguments to feed into Scanner (System.in)...'
+                    }
                     className="flex-1 w-full bg-[#0c0e12] border border-[#1f2430] rounded-xl p-3 font-mono text-xs text-slate-200 outline-none resize-none focus:border-[#00c2ff]"
                   />
                 </div>

@@ -1,5 +1,10 @@
 // Assignment & Question Store with Persistent Hierarchy (Topics, Sub-topics, Coding Questions, Test Cases)
 import api from '../api/client';
+import {
+  EXTRA_TOPICS,
+  EXTRA_SUBTOPICS,
+  FULL_PROGRAMMING_AND_PYTHON_QUESTIONS,
+} from '../data/programmingCurriculumData';
 
 export interface TestCase {
   id: number;
@@ -21,7 +26,9 @@ export interface AssignmentQuestion {
   outputFormat: string;
   constraints: string;
   starterCodeJava: string;
+  starterCodePython?: string;
   starterCodeCss?: string;
+  tags?: string;
   testCases: TestCase[];
   solved: boolean;
   bookmarked: boolean;
@@ -50,7 +57,7 @@ export interface SubTopic {
   status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
 }
 
-const STORAGE_KEY = 'sp_assignment_hierarchy_v6';
+const STORAGE_KEY = 'sp_assignment_hierarchy_v7';
 const SOLVED_KEY = 'sp_solved_questions_v3';
 
 // Default Topics for "Programming" (Assignment 3) and Assignment 1
@@ -160,6 +167,7 @@ export const DEFAULT_TOPICS: Topic[] = [
     description: 'Multi-column CSS Grid dashboards and hover transition effects',
     orderIndex: 3,
   },
+  ...EXTRA_TOPICS,
 ];
 
 // Default Sub-topics grouped under Topics
@@ -423,564 +431,12 @@ export const DEFAULT_SUBTOPICS: SubTopic[] = [
     locked: false,
     status: 'NOT_STARTED',
   },
+  ...EXTRA_SUBTOPICS,
 ];
 
 // Built-in Questions with Realistic Problem Statements & Real Test Cases
 export const DEFAULT_QUESTIONS: AssignmentQuestion[] = [
-  // --- SUB-TOPIC 1: DATA TYPES ---
-  {
-    id: 101,
-    subTopicId: 1,
-    title: 'Add 2 Integers',
-    questionType: 'CODING',
-    difficulty: 'EASY',
-    marks: 10,
-    description: 'Write a Java program to read two integers m and n from standard input and print their sum.',
-    inputFormat: 'First line contains integer m. Second line contains integer n.',
-    outputFormat: 'Print the sum of m and n.',
-    constraints: '-10^9 <= m, n <= 10^9',
-    starterCodeJava: `import java.util.Scanner;
-
-class Solution {
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        int m = scanner.nextInt();
-        int n = scanner.nextInt();
-        
-        // Write your solution below
-        System.out.println(m + n);
-    }
-}`,
-    testCases: [
-      { id: 1, inputData: '5\n10\n', expectedOutput: '15', explanation: '5 + 10 = 15' },
-      { id: 2, inputData: '20\n30\n', expectedOutput: '50', explanation: '20 + 30 = 50' },
-      { id: 3, inputData: '-15\n35\n', expectedOutput: '20', isHidden: true },
-      { id: 4, inputData: '0\n0\n', expectedOutput: '0', isHidden: true },
-    ],
-    solved: true,
-    bookmarked: false,
-  },
-  {
-    id: 102,
-    subTopicId: 1,
-    title: 'Adding Three Integers',
-    questionType: 'CODING',
-    difficulty: 'EASY',
-    marks: 10,
-    description: 'Write a program to read three integers a, b, and c and print their total sum.',
-    inputFormat: 'Three space-separated or newline-separated integers a, b, c.',
-    outputFormat: 'Print the sum of the three integers.',
-    constraints: '-10^6 <= a, b, c <= 10^6',
-    starterCodeJava: `import java.util.Scanner;
-
-class Solution {
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        int a = scanner.nextInt();
-        int b = scanner.nextInt();
-        int c = scanner.nextInt();
-        
-        // Print the sum of a, b, and c
-        System.out.println(a + b + c);
-    }
-}`,
-    testCases: [
-      { id: 1, inputData: '1\n2\n3\n', expectedOutput: '6' },
-      { id: 2, inputData: '10\n20\n30\n', expectedOutput: '60' },
-      { id: 3, inputData: '100\n-50\n25\n', expectedOutput: '75', isHidden: true },
-    ],
-    solved: true,
-    bookmarked: false,
-  },
-  {
-    id: 103,
-    subTopicId: 1,
-    title: 'Product of Three',
-    questionType: 'CODING',
-    difficulty: 'EASY',
-    marks: 10,
-    description: 'Given three integers x, y, and z, compute and print their product.',
-    inputFormat: 'Three integers x, y, and z.',
-    outputFormat: 'Print (x * y * z).',
-    constraints: '-1000 <= x, y, z <= 1000',
-    starterCodeJava: `import java.util.Scanner;
-
-class Solution {
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        int x = scanner.nextInt();
-        int y = scanner.nextInt();
-        int z = scanner.nextInt();
-        
-        System.out.println(x * y * z);
-    }
-}`,
-    testCases: [
-      { id: 1, inputData: '2\n3\n4\n', expectedOutput: '24' },
-      { id: 2, inputData: '5\n10\n2\n', expectedOutput: '100' },
-      { id: 3, inputData: '-2\n3\n-4\n', expectedOutput: '24', isHidden: true },
-    ],
-    solved: true,
-    bookmarked: false,
-  },
-  {
-    id: 104,
-    subTopicId: 1,
-    title: 'Sum Combinations',
-    questionType: 'CODING',
-    difficulty: 'EASY',
-    marks: 10,
-    description: 'Read two numbers a and b. Print (a + b) on the first line and (a * b) on the second line.',
-    inputFormat: 'Two integers a and b.',
-    outputFormat: 'Line 1: Sum. Line 2: Product.',
-    constraints: '-10^4 <= a, b <= 10^4',
-    starterCodeJava: `import java.util.Scanner;
-
-class Solution {
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        int a = scanner.nextInt();
-        int b = scanner.nextInt();
-        
-        System.out.println(a + b);
-        System.out.println(a * b);
-    }
-}`,
-    testCases: [
-      { id: 1, inputData: '3\n4\n', expectedOutput: '7\n12' },
-      { id: 2, inputData: '10\n5\n', expectedOutput: '15\n50' },
-    ],
-    solved: true,
-    bookmarked: false,
-  },
-  {
-    id: 105,
-    subTopicId: 1,
-    title: 'Dollar to Rupee',
-    questionType: 'CODING',
-    difficulty: 'EASY',
-    marks: 10,
-    description: 'Given an amount in USD (whole dollars), convert it to Indian Rupees (INR) using an exchange rate of 1 USD = 84 INR.',
-    inputFormat: 'A single integer representing dollars.',
-    outputFormat: 'Print the equivalent amount in INR.',
-    constraints: '1 <= dollars <= 10^6',
-    starterCodeJava: `import java.util.Scanner;
-
-class Solution {
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        int dollars = scanner.nextInt();
-        
-        // 1 USD = 84 INR
-        System.out.println(dollars * 84);
-    }
-}`,
-    testCases: [
-      { id: 1, inputData: '10\n', expectedOutput: '840' },
-      { id: 2, inputData: '100\n', expectedOutput: '8400' },
-      { id: 3, inputData: '5\n', expectedOutput: '420', isHidden: true },
-    ],
-    solved: true,
-    bookmarked: false,
-  },
-  {
-    id: 106,
-    subTopicId: 1,
-    title: 'Rectangle Perimeter',
-    questionType: 'CODING',
-    difficulty: 'EASY',
-    marks: 10,
-    description: 'Given length l and breadth b of a rectangle, compute its perimeter (2 * (l + b)).',
-    inputFormat: 'Two integers l and b.',
-    outputFormat: 'Print perimeter value.',
-    constraints: '1 <= l, b <= 10^5',
-    starterCodeJava: `import java.util.Scanner;
-
-class Solution {
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        int l = scanner.nextInt();
-        int b = scanner.nextInt();
-        
-        System.out.println(2 * (l + b));
-    }
-}`,
-    testCases: [
-      { id: 1, inputData: '5\n10\n', expectedOutput: '30' },
-      { id: 2, inputData: '7\n3\n', expectedOutput: '20' },
-    ],
-    solved: true,
-    bookmarked: false,
-  },
-
-  // --- SUB-TOPIC 2: IF ELSE & CONDITIONALS ---
-  {
-    id: 201,
-    subTopicId: 2,
-    title: 'Check Even or Odd',
-    questionType: 'CODING',
-    difficulty: 'EASY',
-    marks: 10,
-    description: 'Given an integer n, print "Even" if it is even, or "Odd" if it is odd.',
-    inputFormat: 'Single integer n.',
-    outputFormat: 'Print "Even" or "Odd".',
-    constraints: '-10^9 <= n <= 10^9',
-    starterCodeJava: `import java.util.Scanner;
-
-class Solution {
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        int n = scanner.nextInt();
-        
-        if (n % 2 == 0) {
-            System.out.println("Even");
-        } else {
-            System.out.println("Odd");
-        }
-    }
-}`,
-    testCases: [
-      { id: 1, inputData: '4\n', expectedOutput: 'Even' },
-      { id: 2, inputData: '7\n', expectedOutput: 'Odd' },
-      { id: 3, inputData: '0\n', expectedOutput: 'Even', isHidden: true },
-    ],
-    solved: true,
-    bookmarked: false,
-  },
-  {
-    id: 202,
-    subTopicId: 2,
-    title: 'Max of Two Numbers',
-    questionType: 'CODING',
-    difficulty: 'EASY',
-    marks: 10,
-    description: 'Given two distinct integers a and b, print the maximum of the two.',
-    inputFormat: 'Two integers a and b.',
-    outputFormat: 'Print the larger number.',
-    constraints: '-10^6 <= a, b <= 10^6',
-    starterCodeJava: `import java.util.Scanner;
-
-class Solution {
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        int a = scanner.nextInt();
-        int b = scanner.nextInt();
-        
-        System.out.println(a > b ? a : b);
-    }
-}`,
-    testCases: [
-      { id: 1, inputData: '15\n42\n', expectedOutput: '42' },
-      { id: 2, inputData: '99\n-10\n', expectedOutput: '99' },
-    ],
-    solved: false,
-    bookmarked: false,
-  },
-  {
-    id: 203,
-    subTopicId: 2,
-    title: 'Voting Eligibility',
-    questionType: 'CODING',
-    difficulty: 'EASY',
-    marks: 10,
-    description: 'Given a person\'s age, print "Eligible" if age >= 18, otherwise print "Not Eligible".',
-    inputFormat: 'An integer age.',
-    outputFormat: '"Eligible" or "Not Eligible".',
-    constraints: '1 <= age <= 120',
-    starterCodeJava: `import java.util.Scanner;
-
-class Solution {
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        int age = scanner.nextInt();
-        
-        if (age >= 18) {
-            System.out.println("Eligible");
-        } else {
-            System.out.println("Not Eligible");
-        }
-    }
-}`,
-    testCases: [
-      { id: 1, inputData: '18\n', expectedOutput: 'Eligible' },
-      { id: 2, inputData: '16\n', expectedOutput: 'Not Eligible' },
-      { id: 3, inputData: '65\n', expectedOutput: 'Eligible', isHidden: true },
-    ],
-    solved: false,
-    bookmarked: false,
-  },
-
-  // --- SUB-TOPIC 3: LOOPS ---
-  {
-    id: 301,
-    subTopicId: 3,
-    title: 'Print 1 to N',
-    questionType: 'CODING',
-    difficulty: 'EASY',
-    marks: 10,
-    description: 'Given a positive integer N, print all numbers from 1 to N on separate lines.',
-    inputFormat: 'A single integer N.',
-    outputFormat: 'Print 1 to N, each on a new line.',
-    constraints: '1 <= N <= 100',
-    starterCodeJava: `import java.util.Scanner;
-
-class Solution {
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        int n = scanner.nextInt();
-        
-        for (int i = 1; i <= n; i++) {
-            System.out.println(i);
-        }
-    }
-}`,
-    testCases: [
-      { id: 1, inputData: '3\n', expectedOutput: '1\n2\n3' },
-      { id: 2, inputData: '5\n', expectedOutput: '1\n2\n3\n4\n5' },
-    ],
-    solved: false,
-    bookmarked: false,
-  },
-  {
-    id: 302,
-    subTopicId: 3,
-    title: 'Factorial of a Number',
-    questionType: 'CODING',
-    difficulty: 'MEDIUM',
-    marks: 10,
-    description: 'Given an integer n (0 <= n <= 12), calculate and print n! (factorial of n).',
-    inputFormat: 'Integer n.',
-    outputFormat: 'Factorial value.',
-    constraints: '0 <= n <= 12',
-    starterCodeJava: `import java.util.Scanner;
-
-class Solution {
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        int n = scanner.nextInt();
-        long fact = 1;
-        for (int i = 1; i <= n; i++) {
-            fact *= i;
-        }
-        System.out.println(fact);
-    }
-}`,
-    testCases: [
-      { id: 1, inputData: '5\n', expectedOutput: '120' },
-      { id: 2, inputData: '0\n', expectedOutput: '1' },
-      { id: 3, inputData: '4\n', expectedOutput: '24', isHidden: true },
-    ],
-    solved: false,
-    bookmarked: false,
-  },
-  {
-    id: 303,
-    subTopicId: 3,
-    title: 'Sum of First N Natural Numbers',
-    questionType: 'CODING',
-    difficulty: 'EASY',
-    marks: 10,
-    description: 'Calculate the sum of first N natural numbers (1 + 2 + ... + N).',
-    inputFormat: 'Single integer N.',
-    outputFormat: 'Sum of numbers.',
-    constraints: '1 <= N <= 10^4',
-    starterCodeJava: `import java.util.Scanner;
-
-class Solution {
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        long n = scanner.nextLong();
-        System.out.println((n * (n + 1)) / 2);
-    }
-}`,
-    testCases: [
-      { id: 1, inputData: '10\n', expectedOutput: '55' },
-      { id: 2, inputData: '100\n', expectedOutput: '5050' },
-    ],
-    solved: false,
-    bookmarked: false,
-  },
-
-  // --- SUB-TOPIC 4: ARRAY TRAVERSAL ---
-  {
-    id: 401,
-    subTopicId: 4,
-    title: 'Array Sum',
-    questionType: 'CODING',
-    difficulty: 'EASY',
-    marks: 10,
-    description: 'Given an array of size n, compute the sum of all elements in the array.',
-    inputFormat: 'First line contains n. Second line contains n space-separated integers.',
-    outputFormat: 'Print total sum.',
-    constraints: '1 <= n <= 1000',
-    starterCodeJava: `import java.util.Scanner;
-
-class Solution {
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        int n = scanner.nextInt();
-        int sum = 0;
-        for (int i = 0; i < n; i++) {
-            sum += scanner.nextInt();
-        }
-        System.out.println(sum);
-    }
-}`,
-    testCases: [
-      { id: 1, inputData: '4\n1 2 3 4\n', expectedOutput: '10' },
-      { id: 2, inputData: '3\n10 20 30\n', expectedOutput: '60' },
-      { id: 3, inputData: '5\n-5 5 -10 10 0\n', expectedOutput: '0', isHidden: true },
-    ],
-    solved: false,
-    bookmarked: false,
-  },
-  {
-    id: 402,
-    subTopicId: 4,
-    title: 'Find Maximum in Array',
-    questionType: 'CODING',
-    difficulty: 'EASY',
-    marks: 10,
-    description: 'Find and print the maximum integer in an array of size n.',
-    inputFormat: 'First line: n. Second line: n integers.',
-    outputFormat: 'Max integer.',
-    constraints: '1 <= n <= 10^5',
-    starterCodeJava: `import java.util.Scanner;
-
-class Solution {
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        int n = scanner.nextInt();
-        int max = Integer.MIN_VALUE;
-        for (int i = 0; i < n; i++) {
-            int val = scanner.nextInt();
-            if (val > max) max = val;
-        }
-        System.out.println(max);
-    }
-}`,
-    testCases: [
-      { id: 1, inputData: '5\n3 1 9 4 7\n', expectedOutput: '9' },
-      { id: 2, inputData: '3\n-10 -50 -5\n', expectedOutput: '-5' },
-    ],
-    solved: false,
-    bookmarked: false,
-  },
-  {
-    id: 403,
-    subTopicId: 4,
-    title: 'Search Element in Array',
-    questionType: 'CODING',
-    difficulty: 'EASY',
-    marks: 10,
-    description: 'Given an array of size n and a key k, print the 0-based index of k if found, else print -1.',
-    inputFormat: 'Line 1: n. Line 2: n integers. Line 3: target k.',
-    outputFormat: 'Index of k or -1.',
-    constraints: '1 <= n <= 1000',
-    starterCodeJava: `import java.util.Scanner;
-
-class Solution {
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        int n = scanner.nextInt();
-        int[] arr = new int[n];
-        for (int i = 0; i < n; i++) arr[i] = scanner.nextInt();
-        int k = scanner.nextInt();
-        
-        int found = -1;
-        for (int i = 0; i < n; i++) {
-            if (arr[i] == k) {
-                found = i;
-                break;
-            }
-        }
-        System.out.println(found);
-    }
-}`,
-    testCases: [
-      { id: 1, inputData: '5\n10 20 30 40 50\n30\n', expectedOutput: '2' },
-      { id: 2, inputData: '4\n1 2 3 4\n99\n', expectedOutput: '-1' },
-    ],
-    solved: false,
-    bookmarked: false,
-  },
-
-  // --- SUB-TOPIC 5: SUB-ARRAY ---
-  {
-    id: 501,
-    subTopicId: 5,
-    title: 'Maximum Subarray Sum',
-    questionType: 'CODING',
-    difficulty: 'MEDIUM',
-    marks: 10,
-    description: 'Given an integer array nums, find the contiguous subarray (containing at least one number) which has the largest sum and print its sum (Kadane\'s Algorithm).',
-    inputFormat: 'First line contains integer n. Second line contains n space-separated integers.',
-    outputFormat: 'Print the maximum subarray sum.',
-    constraints: '1 <= n <= 10^5, -10^4 <= nums[i] <= 10^4',
-    starterCodeJava: `import java.util.Scanner;
-
-class Solution {
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        int n = scanner.nextInt();
-        int[] nums = new int[n];
-        for (int i = 0; i < n; i++) nums[i] = scanner.nextInt();
-        
-        long maxSoFar = nums[0];
-        long currMax = nums[0];
-        for (int i = 1; i < n; i++) {
-            currMax = Math.max((long)nums[i], currMax + nums[i]);
-            maxSoFar = Math.max(maxSoFar, currMax);
-        }
-        System.out.println(maxSoFar);
-    }
-}`,
-    testCases: [
-      { id: 1, inputData: '5\n-2 1 -3 4 -1\n', expectedOutput: '4' },
-      { id: 2, inputData: '4\n1 2 3 4\n', expectedOutput: '10' },
-      { id: 3, inputData: '3\n-5 -2 -9\n', expectedOutput: '-2', isHidden: true },
-    ],
-    solved: false,
-    bookmarked: false,
-  },
-
-  // --- SUB-TOPIC 6: MULTIPLE ARRAY (2D MATRIX) ---
-  {
-    id: 601,
-    subTopicId: 6,
-    title: 'Matrix Diagonal Sum',
-    questionType: 'CODING',
-    difficulty: 'EASY',
-    marks: 10,
-    description: 'Given a square matrix of size N x N, calculate the sum of primary and secondary diagonal elements without counting the center element twice.',
-    inputFormat: 'First line: N. Next N lines: N space-separated integers each.',
-    outputFormat: 'Print total diagonal sum.',
-    constraints: '1 <= N <= 100',
-    starterCodeJava: `import java.util.Scanner;
-
-class Solution {
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        int n = scanner.nextInt();
-        int sum = 0;
-        for (int i = 0; i < n; i++) {
-            for (int j = 0; j < n; j++) {
-                int val = scanner.nextInt();
-                if (i == j || i + j == n - 1) {
-                    sum += val;
-                }
-            }
-        }
-        System.out.println(sum);
-    }
-}`,
-    testCases: [
-      { id: 1, inputData: '3\n1 2 3\n4 5 6\n7 8 9\n', expectedOutput: '25' },
-      { id: 2, inputData: '2\n1 1\n1 1\n', expectedOutput: '4' },
-    ],
-    solved: false,
-    bookmarked: false,
-  },
+  ...FULL_PROGRAMMING_AND_PYTHON_QUESTIONS,
 
   // --- ASSIGNMENT 5: HTML5 WEB LAB QUESTIONS (701..706) ---
   {
@@ -1530,7 +986,10 @@ class AssignmentStore {
         this.subTopics = parsed.subTopics || DEFAULT_SUBTOPICS;
         this.questions = parsed.questions || DEFAULT_QUESTIONS;
       } else {
-        const oldStored = localStorage.getItem('sp_assignment_hierarchy_v5') || localStorage.getItem('sp_assignment_hierarchy_v3');
+        const oldStored =
+          localStorage.getItem('sp_assignment_hierarchy_v6') ||
+          localStorage.getItem('sp_assignment_hierarchy_v5') ||
+          localStorage.getItem('sp_assignment_hierarchy_v3');
         if (oldStored) {
           try {
             const oldParsed = JSON.parse(oldStored);
@@ -1698,6 +1157,7 @@ class AssignmentStore {
     outputFormat?: string;
     constraints?: string;
     starterCodeJava?: string;
+    starterCodePython?: string;
     testCases: TestCase[];
   }): AssignmentQuestion {
     const newId = Date.now() + Math.floor(Math.random() * 1000);
@@ -1733,6 +1193,9 @@ class Solution {
       outputFormat: payload.outputFormat?.trim() || (isWebParent ? 'Live rendered page preview' : 'Standard output result'),
       constraints: payload.constraints?.trim() || (isWebParent ? 'HTML5 & CSS3 Live Web Lab' : '1 <= n <= 10^5'),
       starterCodeJava: payload.starterCodeJava?.trim() || defaultStarter,
+      starterCodePython:
+        payload.starterCodePython?.trim() ||
+        `import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == "__main__":\n    solve()`,
       starterCodeCss: defaultCss,
       testCases:
         payload.testCases && payload.testCases.length > 0
@@ -1760,6 +1223,7 @@ class Solution {
     outputFormat?: string;
     constraints?: string;
     starterCodeJava?: string;
+    starterCodePython?: string;
     testCases: TestCase[];
   }>): AssignmentQuestion[] {
     const created: AssignmentQuestion[] = [];
@@ -1889,6 +1353,7 @@ class Solution {
               outputFormat: q.outputFormat || 'Standard output',
               constraints: q.constraints || '1 <= n <= 10^5',
               starterCodeJava: q.starterCodeJava || `import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n        // Write solution here\n    }\n}`,
+              starterCodePython: q.starterCodePython || `import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == "__main__":\n    solve()`,
               starterCodeCss: q.starterCodeJs || '',
               testCases: formattedTestCases,
               solved: q.status === 'SOLVED',
@@ -1905,6 +1370,7 @@ class Solution {
             if (q.outputFormat) existingQ.outputFormat = q.outputFormat;
             if (q.constraints) existingQ.constraints = q.constraints;
             if (q.starterCodeJava) existingQ.starterCodeJava = q.starterCodeJava;
+            if (q.starterCodePython) existingQ.starterCodePython = q.starterCodePython;
             if (q.starterCodeJs !== undefined) existingQ.starterCodeCss = q.starterCodeJs;
             if (rawTestCases) existingQ.testCases = formattedTestCases;
             if (q.status === 'SOLVED') existingQ.solved = true;

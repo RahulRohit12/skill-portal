@@ -24,9 +24,13 @@ import {
 } from '../../types';
 import {
   CSV_TEMPLATE_50,
+  QuestionDomainKey,
   SAMPLE_CODING_BULK_TEXT,
   SAMPLE_MCQ_BULK_TEXT,
+  detectPrimaryDomainBadge,
+  matchesQuestionDomain,
   parseBulkQuestions,
+  suggestDomainFromTitle,
 } from '../../utils/bulkQuestionParser';
 
 interface AdminAssignmentsTabProps {
@@ -88,6 +92,7 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
   // Step 2 question filter & inline 50-question bulk import inside wizard
   const [qSearch, setQSearch] = useState('');
   const [qTypeFilter, setQTypeFilter] = useState('ALL');
+  const [qDomainFilter, setQDomainFilter] = useState<QuestionDomainKey>('ALL');
   const [inlineBulkTargetSecIdx, setInlineBulkTargetSecIdx] = useState<number | null>(null);
   const [inlineBulkText, setInlineBulkText] = useState('');
 
@@ -141,6 +146,7 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
   const filteredPickerQuestions = useMemo(() => {
     return questions.filter((q) => {
       if (qTypeFilter !== 'ALL' && q.questionType !== qTypeFilter) return false;
+      if (!matchesQuestionDomain(q, qDomainFilter)) return false;
       if (
         qSearch.trim() &&
         !q.title.toLowerCase().includes(qSearch.trim().toLowerCase()) &&
@@ -150,7 +156,7 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
       }
       return true;
     });
-  }, [questions, qTypeFilter, qSearch]);
+  }, [questions, qTypeFilter, qDomainFilter, qSearch]);
 
   const inlineBulkParsed = useMemo(() => parseBulkQuestions(inlineBulkText), [inlineBulkText]);
   const manageBulkParsed = useMemo(() => parseBulkQuestions(manageBulkText), [manageBulkText]);
@@ -192,6 +198,7 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
     setFormError(null);
     setQSearch('');
     setQTypeFilter('ALL');
+    setQDomainFilter(suggestDomainFromTitle(`${assignment.title} ${assignment.courseTitle || ''}`));
     try {
       const res = await api.get(`/admin/assignments/${assignment.id}/sections`, { skipCache: true } as any);
       const secs: AssignmentSectionSummary[] = res.data?.data || [];
@@ -853,6 +860,18 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
                     />
                   </div>
                   <select
+                    value={qDomainFilter}
+                    onChange={(e) => setQDomainFilter(e.target.value as QuestionDomainKey)}
+                    className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] outline-none"
+                  >
+                    <option value="ALL">All Tech Stacks</option>
+                    <option value="JAVA">Java &amp; Spring</option>
+                    <option value="PYTHON">Python &amp; Django</option>
+                    <option value="HTML_CSS">HTML &amp; CSS Web Lab</option>
+                    <option value="SQL">SQL &amp; Database</option>
+                    <option value="WEB_JS">JavaScript &amp; React</option>
+                  </select>
+                  <select
                     value={qTypeFilter}
                     onChange={(e) => setQTypeFilter(e.target.value)}
                     className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] outline-none"
@@ -890,6 +909,7 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
                 <div className="max-h-60 overflow-y-auto rounded-xl border border-slate-200 dark:border-[#242c3d] divide-y divide-slate-100 dark:divide-[#1f2633]">
                   {filteredPickerQuestions.map((q) => {
                     const checked = manageSelectedQIds.includes(q.id);
+                    const domBadge = detectPrimaryDomainBadge(q);
                     return (
                       <label
                         key={q.id}
@@ -907,6 +927,11 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
                             className="w-4 h-4 rounded accent-[#00c2ff]"
                           />
                           <span className="font-bold text-slate-900 dark:text-white truncate">{q.title}</span>
+                          {domBadge && (
+                            <span className="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 text-[9px] font-bold shrink-0">
+                              {domBadge}
+                            </span>
+                          )}
                           <span className="px-1.5 py-0.5 rounded bg-cyan-500/10 text-[#00c2ff] text-[9px] font-bold shrink-0">
                             {q.questionType === 'CODING' ? 'CODING' : 'MCQ'}
                           </span>
@@ -1182,6 +1207,8 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
                         setFormError('Please enter assignment title.');
                         return;
                       }
+                      const selCourse = courses.find((c) => c.id === form.courseId);
+                      setQDomainFilter(suggestDomainFromTitle(`${form.title} ${selCourse?.title || ''}`));
                       setFormError(null);
                       setStep(2);
                     }}
@@ -1211,6 +1238,18 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
                         className="w-full pl-8 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] outline-none"
                       />
                     </div>
+                    <select
+                      value={qDomainFilter}
+                      onChange={(e) => setQDomainFilter(e.target.value as QuestionDomainKey)}
+                      className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] outline-none"
+                    >
+                      <option value="ALL">All Tech Stacks</option>
+                      <option value="JAVA">Java &amp; Spring</option>
+                      <option value="PYTHON">Python &amp; Django</option>
+                      <option value="HTML_CSS">HTML &amp; CSS Web Lab</option>
+                      <option value="SQL">SQL &amp; Database</option>
+                      <option value="WEB_JS">JavaScript &amp; React</option>
+                    </select>
                     <select
                       value={qTypeFilter}
                       onChange={(e) => setQTypeFilter(e.target.value)}
@@ -1368,6 +1407,7 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
                           ) : (
                             filteredPickerQuestions.map((q) => {
                               const isChecked = sec.questionIds.includes(q.id);
+                              const domBadge = detectPrimaryDomainBadge(q);
                               return (
                                 <label
                                   key={q.id}
@@ -1383,6 +1423,11 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
                                     <span className="font-bold text-slate-900 dark:text-white truncate">
                                       {q.title}
                                     </span>
+                                    {domBadge && (
+                                      <span className="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 text-[9px] font-bold shrink-0">
+                                        {domBadge}
+                                      </span>
+                                    )}
                                     <span className="px-1.5 py-0.5 rounded bg-cyan-500/10 text-[#00c2ff] text-[9px] font-bold shrink-0">
                                       {q.questionType === 'CODING' ? 'CODING' : 'MCQ'}
                                     </span>

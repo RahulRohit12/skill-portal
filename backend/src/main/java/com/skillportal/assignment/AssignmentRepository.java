@@ -24,7 +24,78 @@ public class AssignmentRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    public List<String> findAllowedDomainTitlesForStudent(Long userId) {
+        if (userId == null) {
+            return Collections.emptyList();
+        }
+        try {
+            String batchSql = "SELECT DISTINCT c.title " +
+                              "FROM students st " +
+                              "JOIN batches b ON st.batch_id = b.id " +
+                              "JOIN courses c ON b.course_id = c.id " +
+                              "WHERE st.user_id = ? AND c.is_deleted = FALSE";
+            List<String> titles = jdbcTemplate.queryForList(batchSql, String.class, userId);
+            if (!titles.isEmpty()) {
+                return titles;
+            }
+            String enrollSql = "SELECT DISTINCT c.title " +
+                               "FROM students st " +
+                               "JOIN enrollments e ON st.id = e.student_id " +
+                               "JOIN courses c ON e.course_id = c.id " +
+                               "WHERE st.user_id = ? AND e.status = 'ACTIVE' AND c.is_deleted = FALSE";
+            return jdbcTemplate.queryForList(enrollSql, String.class, userId);
+        } catch (Exception e) {
+            return Collections.emptyList();
+        }
+    }
+
+    private boolean isAssignmentAllowedForDomains(String assignmentTitle, List<String> domainTitles) {
+        if (domainTitles == null || domainTitles.isEmpty() || assignmentTitle == null) {
+            return true;
+        }
+        String joinedDomains = String.join(" ", domainTitles).toLowerCase();
+        boolean hasJava = joinedDomains.contains("java");
+        boolean hasPython = joinedDomains.contains("python") || joinedDomains.contains("data science");
+        if (hasJava && hasPython) {
+            return true;
+        }
+
+        String t = assignmentTitle.toLowerCase();
+        // Shared labs & core CS assignments
+        if (t.equals("programming") || t.contains("sql") || t.equals("html") || t.equals("css")
+                || t.contains("data structures") || t.contains("javascript") || t.contains("web api")) {
+            return true;
+        }
+
+        // Java-specific assignments (exclude from Python/DS students)
+        boolean isJavaSpecific = (t.contains("java") && !t.contains("javascript"))
+                || t.contains("spring")
+                || t.contains("hibernate")
+                || t.contains("servlet")
+                || t.contains("jsp");
+        if (isJavaSpecific) {
+            return hasJava || !hasPython;
+        }
+
+        // Python / Data Science specific assignments (exclude from Java-only students)
+        boolean isPythonSpecific = t.contains("python")
+                || t.contains("django")
+                || t.contains("pandas")
+                || t.contains("numpy")
+                || t.contains("machine learning")
+                || t.contains("data science");
+        if (isPythonSpecific) {
+            return hasPython || !hasJava;
+        }
+
+        return true;
+    }
+
     public List<AssignmentDto.AssignmentSummary> findAllAssignments(Long userId) {
+        return findAllAssignments(userId, false);
+    }
+
+    public List<AssignmentDto.AssignmentSummary> findAllAssignments(Long userId, boolean isAdminOrInstructor) {
         String sql = "SELECT * FROM assignments WHERE is_published = TRUE AND is_deleted = FALSE ORDER BY id ASC";
         List<AssignmentDto.AssignmentSummary> list = jdbcTemplate.query(sql, (rs, rowNum) -> {
             AssignmentDto.AssignmentSummary a = new AssignmentDto.AssignmentSummary();
@@ -42,11 +113,29 @@ public class AssignmentRepository {
             return list;
         }
 
+        if (!isAdminOrInstructor && userId != null) {
+            List<String> domainTitles = findAllowedDomainTitlesForStudent(userId);
+            if (!domainTitles.isEmpty()) {
+                String joined = String.join(" ", domainTitles).toLowerCase();
+                boolean isPythonTrack = (joined.contains("python") || joined.contains("data science")) && !joined.contains("java");
+                List<AssignmentDto.AssignmentSummary> filtered = new ArrayList<>();
+                for (AssignmentDto.AssignmentSummary a : list) {
+                    if (isAssignmentAllowedForDomains(a.getTitle(), domainTitles)) {
+                        if (isPythonTrack && "Programming".equalsIgnoreCase(a.getTitle())) {
+                            a.setDescription("Complete Python 3 programming assessment covering Data Types, Conditionals, Loops, Strings, and Arrays.");
+                        }
+                        filtered.add(a);
+                    }
+                }
+                list = filtered;
+            }
+        }
+
         // 1. Batch load all sections for all published assignments
         String secSql = "SELECT s.id, s.assignment_id, s.section_number, s.topic_name, s.title, s.description " +
                         "FROM assignment_sections s " +
                         "JOIN assignments a ON s.assignment_id = a.id " +
-                        "WHERE a.is_published = TRUE AND a.is_deleted = FALSE AND q.is_active = TRUE " +
+                        "WHERE a.is_published = TRUE AND a.is_deleted = FALSE " +
                         "ORDER BY s.assignment_id ASC, s.section_number ASC";
 
         List<AssignmentDto.SectionSummary> allSections = jdbcTemplate.query(secSql, (rs, rowNum) -> {
@@ -80,7 +169,7 @@ public class AssignmentRepository {
                    "        GROUP BY question_id " +
                    "    ) qa2 ON qa1.id = qa2.max_id " +
                    ") qa ON q.id = qa.question_id " +
-                   "WHERE a.is_published = TRUE AND a.is_deleted = FALSE " +
+                   "WHERE a.is_published = TRUE AND a.is_deleted = FALSE AND q.is_active = TRUE " +
                    "ORDER BY s.assignment_id ASC, s.section_number ASC, aq.order_index ASC";
             qParams = new Object[]{userId};
         } else {
@@ -90,7 +179,7 @@ public class AssignmentRepository {
                    "JOIN questions q ON aq.question_id = q.id " +
                    "JOIN assignment_sections s ON aq.section_id = s.id " +
                    "JOIN assignments a ON s.assignment_id = a.id " +
-                   "WHERE a.is_published = TRUE AND a.is_deleted = FALSE " +
+                   "WHERE a.is_published = TRUE AND a.is_deleted = FALSE AND q.is_active = TRUE " +
                    "ORDER BY s.assignment_id ASC, s.section_number ASC, aq.order_index ASC";
             qParams = new Object[]{};
         }
@@ -186,7 +275,11 @@ public class AssignmentRepository {
         try {
             Integer count = jdbcTemplate.queryForObject(checkSql, Integer.class, id);
             if (count == null || count == 0) {
-                String title = id == 3L ? "Programming" : id == 1L ? "Java Quiz" : id == 2L ? "Java Coding Scenarios" : "Assignment " + id;
+                String title = id == 3L ? "Programming"
+                        : id == 1L ? "Java Quiz"
+                        : id == 2L ? "Java Coding Scenarios"
+                        : id == 10L ? "Python & Django Lab"
+                        : "Assignment " + id;
                 String insertSql = "INSERT INTO assignments (id, title, description, difficulty, total_marks, time_limit_minutes, is_published, is_deleted) " +
                                    "VALUES (?, ?, 'Hands-on programming and practical lab assessment.', 'INTERMEDIATE', 100, 120, TRUE, FALSE) " +
                                    "ON DUPLICATE KEY UPDATE id=id";
@@ -240,6 +333,7 @@ public class AssignmentRepository {
                 createSection(assignmentId, "Array", "Array Traversal", "1D array manipulation, element searching, extrema finding.");
                 createSection(assignmentId, "Array", "Sub-array", "Contiguous subarrays, sliding window, and Kadane's algorithm.");
                 createSection(assignmentId, "Array", "Multiple Array (2D Matrix)", "Multi-dimensional arrays, matrix row/col traversals, diagonal algorithms.");
+                createSection(assignmentId, "Strings", "Most Asked String Questions", "Top 50 interview string problems from fundamentals to dynamic programming.");
             }
         } catch (Exception ignored) {}
     }
@@ -283,7 +377,7 @@ public class AssignmentRepository {
         Object[] qParams;
         if (userId != null) {
             qSql = "SELECT aq.section_id, q.id, q.title, q.description, q.question_type, q.difficulty, q.marks, " +
-                   "cp.id AS coding_problem_id, cp.problem_statement, cp.input_format, cp.output_format, cp.constraints, cp.starter_code_java, cp.starter_code_js, " +
+                   "cp.id AS coding_problem_id, cp.problem_statement, cp.input_format, cp.output_format, cp.constraints, cp.starter_code_java, cp.starter_code_python, cp.starter_code_js, " +
                    "qa.status AS attempt_status, qa.marks_obtained, " +
                    "(CASE WHEN bm.id IS NOT NULL THEN 1 ELSE 0 END) AS is_bm " +
                    "FROM assignment_questions aq " +
@@ -306,7 +400,7 @@ public class AssignmentRepository {
             qParams = new Object[]{userId, userId, assignmentId};
         } else {
             qSql = "SELECT aq.section_id, q.id, q.title, q.description, q.question_type, q.difficulty, q.marks, " +
-                   "cp.id AS coding_problem_id, cp.problem_statement, cp.input_format, cp.output_format, cp.constraints, cp.starter_code_java, cp.starter_code_js, " +
+                   "cp.id AS coding_problem_id, cp.problem_statement, cp.input_format, cp.output_format, cp.constraints, cp.starter_code_java, cp.starter_code_python, cp.starter_code_js, " +
                    "'NOT_ATTEMPTED' AS attempt_status, 0 AS marks_obtained, 0 AS is_bm " +
                    "FROM assignment_questions aq " +
                    "JOIN questions q ON aq.question_id = q.id " +
@@ -357,6 +451,7 @@ public class AssignmentRepository {
             q.setOutputFormat(rs.getString("output_format"));
             q.setConstraints(rs.getString("constraints"));
             q.setStarterCodeJava(rs.getString("starter_code_java"));
+            q.setStarterCodePython(rs.getString("starter_code_python"));
             q.setStarterCodeJs(rs.getString("starter_code_js"));
 
             Long cpId = rs.getObject("coding_problem_id") != null ? rs.getLong("coding_problem_id") : null;
@@ -563,9 +658,11 @@ public class AssignmentRepository {
 
             // 2. Insert into coding_problems
             String defaultStarter = "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner scanner = new Scanner(System.in);\n        // Write solution here\n    }\n}";
+            String defaultStarterPy = "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()";
             String starter = (item.getStarterCodeJava() != null && !item.getStarterCodeJava().isBlank()) ? item.getStarterCodeJava() : defaultStarter;
+            String starterPy = (item.getStarterCodePython() != null && !item.getStarterCodePython().isBlank()) ? item.getStarterCodePython() : defaultStarterPy;
 
-            String cpSql = "INSERT INTO coding_problems (question_id, problem_statement, input_format, output_format, constraints, starter_code_java, time_limit_ms, memory_limit_mb) VALUES (?, ?, ?, ?, ?, ?, 2000, 256)";
+            String cpSql = "INSERT INTO coding_problems (question_id, problem_statement, input_format, output_format, constraints, starter_code_java, starter_code_python, time_limit_ms, memory_limit_mb) VALUES (?, ?, ?, ?, ?, ?, ?, 2000, 256)";
             KeyHolder cpKeyHolder = new GeneratedKeyHolder();
             jdbcTemplate.update(connection -> {
                 PreparedStatement ps = connection.prepareStatement(cpSql, Statement.RETURN_GENERATED_KEYS);
@@ -575,6 +672,7 @@ public class AssignmentRepository {
                 ps.setString(4, item.getOutputFormat() != null ? item.getOutputFormat() : "");
                 ps.setString(5, item.getConstraints() != null ? item.getConstraints() : "");
                 ps.setString(6, starter);
+                ps.setString(7, starterPy);
                 return ps;
             }, cpKeyHolder);
 
@@ -623,6 +721,7 @@ public class AssignmentRepository {
             summary.setOutputFormat(item.getOutputFormat());
             summary.setConstraints(item.getConstraints());
             summary.setStarterCodeJava(starter);
+            summary.setStarterCodePython(starterPy);
             summary.setTestCases(savedTestCases);
             createdList.add(summary);
         }

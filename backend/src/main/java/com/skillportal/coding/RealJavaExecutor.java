@@ -42,6 +42,7 @@ public class RealJavaExecutor implements CodeExecutionEngine {
         long suiteStart = System.currentTimeMillis();
         ExecutionResult result = new ExecutionResult();
         String rawCode = request.getCode() != null ? request.getCode().trim() : "";
+        String lang = request.getLanguage() != null ? request.getLanguage().trim().toLowerCase() : "java";
         List<TestCaseItem> testCases = request.getTestCases() != null ? request.getTestCases() : List.of();
 
         if (rawCode.isBlank()) {
@@ -51,6 +52,10 @@ public class RealJavaExecutor implements CodeExecutionEngine {
             result.setTotalCount(testCases.size());
             result.setTestCaseResults(List.of());
             return result;
+        }
+
+        if (lang.startsWith("py")) {
+            return executePython(rawCode, testCases, suiteStart);
         }
 
         if (containsDisallowedSystemCall(rawCode)) {
@@ -68,7 +73,7 @@ public class RealJavaExecutor implements CodeExecutionEngine {
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         if (compiler == null) {
             // Fallback to external Wandbox API if running inside a JRE without javac
-            return executeViaWandboxFallback(sanitizedCode, testCases, suiteStart);
+            return executeViaWandboxFallback(sanitizedCode, testCases, suiteStart, "java");
         }
 
         Path workDir = null;
@@ -283,6 +288,208 @@ public class RealJavaExecutor implements CodeExecutionEngine {
         return Pattern.compile("\\b(ProcessBuilder|Runtime\\.getRuntime)\\b").matcher(code).find();
     }
 
+    private boolean containsDisallowedPythonCall(String code) {
+        return Pattern.compile("\\b(os\\.system|subprocess\\b|shutil\\.rmtree|__import__\\(['\"]os['\"]\\))").matcher(code).find();
+    }
+
+    private ExecutionResult executePython(String rawCode, List<TestCaseItem> testCases, long suiteStart) {
+        ExecutionResult result = new ExecutionResult();
+        if (containsDisallowedPythonCall(rawCode)) {
+            result.setStatus("COMPILATION_ERROR");
+            result.setCompileOutput("Security restriction: System shell commands (os.system / subprocess) are disabled in the sandbox.");
+            result.setPassedCount(0);
+            result.setTotalCount(testCases.size());
+            result.setTestCaseResults(List.of());
+            return result;
+        }
+
+        String pythonBin = resolvePythonBinary();
+        if (pythonBin == null) {
+            return executeViaWandboxFallback(rawCode, testCases, suiteStart, "python");
+        }
+
+        Path workDir = null;
+        try {
+            workDir = Files.createTempDirectory("skillex-py-");
+            Path scriptFile = workDir.resolve("solution.py");
+            Files.writeString(scriptFile, rawCode, StandardCharsets.UTF_8);
+
+            // Syntax check once using py_compile
+            SingleExecOutput syntaxCheck = runProcess(
+                    List.of(pythonBin, "-B", "-m", "py_compile", "solution.py"),
+                    workDir,
+                    null
+            );
+            if (syntaxCheck.exitCode != 0) {
+                String compileErr = !syntaxCheck.stderr.isBlank() ? syntaxCheck.stderr.trim() : "Python syntax error.";
+                result.setStatus("COMPILATION_ERROR");
+                result.setCompileOutput(compileErr);
+                result.setPassedCount(0);
+                result.setTotalCount(testCases.size());
+                result.setRuntimeMs(Math.max(10, (int) (System.currentTimeMillis() - suiteStart)));
+                result.setMemoryKb(0);
+
+                List<TestCaseResult> errCases = new ArrayList<>();
+                for (TestCaseItem tc : testCases) {
+                    TestCaseResult cr = new TestCaseResult();
+                    cr.setTestCaseId(tc.getId());
+                    cr.setHidden(tc.isHidden());
+                    cr.setInput(tc.isHidden() ? "[Hidden Test Case]" : tc.getInput());
+                    cr.setExpectedOutput(tc.isHidden() ? "[Hidden]" : tc.getExpectedOutput());
+                    cr.setActualOutput("Syntax / Compilation Error");
+                    cr.setPassed(false);
+                    cr.setRuntimeMs(0);
+                    errCases.add(cr);
+                }
+                result.setTestCaseResults(errCases);
+                return result;
+            }
+
+            List<TestCaseResult> caseResults = new ArrayList<>();
+            int passedCount = 0;
+            boolean hadRuntimeError = false;
+            String firstRuntimeErr = null;
+
+            for (TestCaseItem tc : testCases) {
+                SingleExecOutput execOut = runProcess(
+                        List.of(pythonBin, "-B", "solution.py"),
+                        workDir,
+                        tc.getInput()
+                );
+                String actualNormalized = normalizeOutput(execOut.stdout);
+                String expectedNormalized = normalizeOutput(tc.getExpectedOutput());
+
+                boolean isCustomRun = expectedNormalized.isEmpty() && testCases.size() == 1;
+                boolean casePassed;
+                if (execOut.timedOut) {
+                    casePassed = false;
+                    hadRuntimeError = true;
+                    if (firstRuntimeErr == null) firstRuntimeErr = "Time Limit Exceeded (> " + TIMEOUT_SECONDS + "s)";
+                } else if (execOut.exitCode != 0) {
+                    casePassed = false;
+                    hadRuntimeError = true;
+                    if (firstRuntimeErr == null && !execOut.stderr.isBlank()) {
+                        firstRuntimeErr = execOut.stderr;
+                    }
+                } else if (isCustomRun) {
+                    casePassed = true;
+                } else {
+                    casePassed = actualNormalized.equals(expectedNormalized);
+                }
+
+                if (casePassed) {
+                    passedCount++;
+                }
+
+                TestCaseResult cr = new TestCaseResult();
+                cr.setTestCaseId(tc.getId());
+                cr.setHidden(tc.isHidden());
+                cr.setPassed(casePassed);
+                cr.setRuntimeMs(execOut.runtimeMs);
+                cr.setInput(tc.isHidden() ? "[Hidden Test Case]" : (tc.getInput() != null ? tc.getInput() : ""));
+                cr.setExpectedOutput(tc.isHidden() ? "[Hidden]" : expectedNormalized);
+
+                if (tc.isHidden()) {
+                    cr.setActualOutput(casePassed ? "[Hidden - Passed]" : "[Hidden - Failed]");
+                } else if (execOut.timedOut) {
+                    cr.setActualOutput("Time Limit Exceeded (> " + TIMEOUT_SECONDS + "s)");
+                } else if (execOut.exitCode != 0 && actualNormalized.isEmpty()) {
+                    cr.setActualOutput(execOut.stderr.isBlank() ? "Runtime Error (exit code " + execOut.exitCode + ")" : execOut.stderr.trim());
+                } else if (!execOut.stderr.isBlank() && actualNormalized.isEmpty()) {
+                    cr.setActualOutput(execOut.stderr.trim());
+                } else {
+                    cr.setActualOutput(actualNormalized);
+                }
+                caseResults.add(cr);
+            }
+
+            result.setTestCaseResults(caseResults);
+            result.setPassedCount(passedCount);
+            result.setTotalCount(testCases.size());
+            result.setRuntimeMs(Math.max(15, (int) (System.currentTimeMillis() - suiteStart)));
+            result.setMemoryKb(18432);
+
+            if (passedCount == testCases.size() && !testCases.isEmpty()) {
+                result.setStatus("ACCEPTED");
+            } else if (hadRuntimeError && passedCount == 0 && firstRuntimeErr != null) {
+                result.setStatus("RUNTIME_ERROR");
+                result.setCompileOutput(firstRuntimeErr);
+            } else {
+                result.setStatus("WRONG_ANSWER");
+                if (firstRuntimeErr != null) {
+                    result.setCompileOutput(firstRuntimeErr);
+                }
+            }
+            return result;
+        } catch (Exception e) {
+            result.setStatus("RUNTIME_ERROR");
+            result.setCompileOutput("Python execution engine error: " + e.getMessage());
+            result.setPassedCount(0);
+            result.setTotalCount(testCases.size());
+            result.setRuntimeMs((int) (System.currentTimeMillis() - suiteStart));
+            result.setTestCaseResults(List.of());
+            return result;
+        } finally {
+            deleteDirectoryQuietly(workDir);
+        }
+    }
+
+    private String resolvePythonBinary() {
+        List<String> candidates = isWindows()
+                ? List.of("python", "python3")
+                : List.of("python3", "python");
+        for (String bin : candidates) {
+            try {
+                Process p = new ProcessBuilder(bin, "--version").start();
+                boolean done = p.waitFor(2, TimeUnit.SECONDS);
+                if (done && p.exitValue() == 0) {
+                    String ver = readCappedStream(p.getInputStream());
+                    if (ver != null && ver.toLowerCase().contains("python")) {
+                        return bin;
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return null;
+    }
+
+    private SingleExecOutput runProcess(List<String> command, Path workDir, String stdinInput) {
+        long start = System.currentTimeMillis();
+        Process process = null;
+        try {
+            ProcessBuilder pb = new ProcessBuilder(command);
+            pb.directory(workDir.toFile());
+            pb.environment().put("PYTHONIOENCODING", "utf-8");
+            process = pb.start();
+
+            try (OutputStream os = process.getOutputStream()) {
+                if (stdinInput != null && !stdinInput.isEmpty()) {
+                    os.write(stdinInput.getBytes(StandardCharsets.UTF_8));
+                }
+                os.flush();
+            }
+
+            boolean finished = process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            int runtimeMs = (int) (System.currentTimeMillis() - start);
+            if (!finished) {
+                process.destroyForcibly();
+                return new SingleExecOutput("", "Execution timed out after " + TIMEOUT_SECONDS + "s", 124, true, runtimeMs);
+            }
+
+            String stdout = readCappedStream(process.getInputStream());
+            String stderr = readCappedStream(process.getErrorStream());
+            return new SingleExecOutput(stdout, stderr, process.exitValue(), false, Math.max(5, runtimeMs));
+        } catch (Exception ex) {
+            return new SingleExecOutput("", ex.getMessage() != null ? ex.getMessage() : "Execution failed", 1, false,
+                    (int) (System.currentTimeMillis() - start));
+        } finally {
+            if (process != null && process.isAlive()) {
+                process.destroyForcibly();
+            }
+        }
+    }
+
     private String normalizeOutput(String text) {
         if (text == null) return "";
         return text.replace("\r\n", "\n").replace("\r", "\n").trim();
@@ -317,12 +524,14 @@ public class RealJavaExecutor implements CodeExecutionEngine {
         return System.getProperty("os.name", "").toLowerCase().contains("win");
     }
 
-    private ExecutionResult executeViaWandboxFallback(String sanitizedCode, List<TestCaseItem> testCases, long suiteStart) {
+    private ExecutionResult executeViaWandboxFallback(String sanitizedCode, List<TestCaseItem> testCases, long suiteStart, String lang) {
         ExecutionResult result = new ExecutionResult();
         List<TestCaseResult> results = new ArrayList<>();
         int passed = 0;
         HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
-        String[] compilers = new String[] { "openjdk-jdk-22+36", "openjdk-jdk-21+35" };
+        String[] compilers = "python".equals(lang)
+                ? new String[] { "cpython-3.12.7", "cpython-3.10.15" }
+                : new String[] { "openjdk-jdk-22+36", "openjdk-jdk-21+35" };
 
         for (TestCaseItem tc : testCases) {
             String stdout = "";

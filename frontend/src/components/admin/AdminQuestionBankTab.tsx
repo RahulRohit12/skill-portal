@@ -32,9 +32,13 @@ import {
   AI_PROMPT_50_QUESTIONS,
   CODING_STARTER_TEMPLATES,
   CSV_TEMPLATE_50,
+  QuestionDomainKey,
   SAMPLE_CODING_BULK_TEXT,
   SAMPLE_MCQ_BULK_TEXT,
+  detectPrimaryDomainBadge,
+  matchesQuestionDomain,
   parseBulkQuestions,
+  suggestDomainFromTitle,
 } from '../../utils/bulkQuestionParser';
 
 export const AdminQuestionBankTab: React.FC = () => {
@@ -47,6 +51,7 @@ export const AdminQuestionBankTab: React.FC = () => {
   // Filters
   const [typeFilter, setTypeFilter] = useState('ALL');
   const [difficultyFilter, setDifficultyFilter] = useState('ALL');
+  const [domainFilter, setDomainFilter] = useState<QuestionDomainKey>('ALL');
   const [search, setSearch] = useState('');
 
   // Multi-select for Bulk Attach / Bulk Delete
@@ -138,13 +143,29 @@ export const AdminQuestionBankTab: React.FC = () => {
     setTimeout(() => setSuccessMsg(null), 5000);
   };
 
+  const filteredQuestions = useMemo(
+    () =>
+      questions.filter((q) => {
+        if (!matchesQuestionDomain(q, domainFilter)) return false;
+        if (
+          search.trim() &&
+          !q.title.toLowerCase().includes(search.trim().toLowerCase()) &&
+          !(q.tags || '').toLowerCase().includes(search.trim().toLowerCase())
+        ) {
+          return false;
+        }
+        return true;
+      }),
+    [questions, domainFilter, search]
+  );
+
   const codingCount = useMemo(
-    () => questions.filter((q) => q.questionType === 'CODING').length,
-    [questions]
+    () => filteredQuestions.filter((q) => q.questionType === 'CODING').length,
+    [filteredQuestions]
   );
   const mcqCount = useMemo(
-    () => questions.filter((q) => q.questionType !== 'CODING').length,
-    [questions]
+    () => filteredQuestions.filter((q) => q.questionType !== 'CODING').length,
+    [filteredQuestions]
   );
 
   // Parsed preview for Bulk Importer
@@ -161,10 +182,10 @@ export const AdminQuestionBankTab: React.FC = () => {
   );
 
   const handleToggleSelectAll = () => {
-    if (selectedIds.length === questions.length) {
+    if (selectedIds.length === filteredQuestions.length) {
       setSelectedIds([]);
     } else {
-      setSelectedIds(questions.map((q) => q.id));
+      setSelectedIds(filteredQuestions.map((q) => q.id));
     }
   };
 
@@ -463,7 +484,7 @@ export const AdminQuestionBankTab: React.FC = () => {
         </div>
 
         {/* Filter bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 border-t border-slate-100 dark:border-[#1f2633]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-3 border-t border-slate-100 dark:border-[#1f2633]">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -483,6 +504,21 @@ export const AdminQuestionBankTab: React.FC = () => {
 
           <div className="flex items-center gap-2">
             <Filter className="w-4 h-4 text-slate-400 shrink-0" />
+            <select
+              value={domainFilter}
+              onChange={(e) => setDomainFilter(e.target.value as QuestionDomainKey)}
+              className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-[#161b26] border border-slate-200 dark:border-[#242c3d] text-slate-900 dark:text-slate-100 outline-none"
+            >
+              <option value="ALL">All Tech Stacks ({questions.length})</option>
+              <option value="JAVA">Java &amp; Spring</option>
+              <option value="PYTHON">Python &amp; Django</option>
+              <option value="HTML_CSS">HTML &amp; CSS Web Lab</option>
+              <option value="SQL">SQL &amp; Database</option>
+              <option value="WEB_JS">JavaScript &amp; React</option>
+            </select>
+          </div>
+
+          <div>
             <select
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
@@ -554,7 +590,7 @@ export const AdminQuestionBankTab: React.FC = () => {
           <div className="py-12 text-center text-xs text-slate-400">Loading question bank...</div>
         ) : error ? (
           <div className="py-8 text-center text-rose-500 text-xs font-semibold">{error}</div>
-        ) : questions.length === 0 ? (
+        ) : filteredQuestions.length === 0 ? (
           <div className="py-12 text-center text-slate-400 text-xs space-y-3">
             <p>No questions found matching your filter.</p>
             <button
@@ -570,18 +606,19 @@ export const AdminQuestionBankTab: React.FC = () => {
               <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-600 dark:text-slate-300">
                 <input
                   type="checkbox"
-                  checked={selectedIds.length === questions.length && questions.length > 0}
+                  checked={selectedIds.length === filteredQuestions.length && filteredQuestions.length > 0}
                   onChange={handleToggleSelectAll}
                   className="w-4 h-4 rounded accent-[#00c2ff]"
                 />
-                <span>Select All ({questions.length})</span>
+                <span>Select All ({filteredQuestions.length})</span>
               </label>
               <span className="text-[11px] text-slate-400">Showing up to 500 latest questions</span>
             </div>
 
             <div className="divide-y divide-slate-100 dark:divide-[#1f2633] text-xs">
-              {questions.map((q) => {
+              {filteredQuestions.map((q) => {
                 const isSelected = selectedIds.includes(q.id);
+                const domainBadge = detectPrimaryDomainBadge(q);
                 return (
                   <div key={q.id} className="py-3.5 space-y-2">
                     <div className="flex items-start justify-between gap-3">
@@ -605,6 +642,11 @@ export const AdminQuestionBankTab: React.FC = () => {
                             >
                               {q.questionType === 'CODING' ? 'PROGRAMMING' : q.questionType}
                             </span>
+                            {domainBadge && (
+                              <span className="px-2 py-0.5 rounded-full font-bold text-[10px] bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                                {domainBadge}
+                              </span>
+                            )}
                             <span
                               className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
                                 q.difficulty === 'EASY'
@@ -768,9 +810,18 @@ export const AdminQuestionBankTab: React.FC = () => {
                   </label>
                   <select
                     value={bulkTargetAssignmentId}
-                    onChange={(e) =>
-                      setBulkTargetAssignmentId(e.target.value ? Number(e.target.value) : '')
-                    }
+                    onChange={(e) => {
+                      const nextId = e.target.value ? Number(e.target.value) : '';
+                      setBulkTargetAssignmentId(nextId);
+                      if (nextId) {
+                        const targetA = assignments.find((a) => a.id === nextId);
+                        const inferredDom = suggestDomainFromTitle(targetA?.title);
+                        if (inferredDom === 'HTML_CSS') setBulkTopicName('HTML & CSS');
+                        else if (inferredDom === 'SQL') setBulkTopicName('SQL');
+                        else if (inferredDom === 'PYTHON') setBulkTopicName('Python & Django');
+                        else if (inferredDom === 'JAVA') setBulkTopicName('Java');
+                      }
+                    }}
                     className="w-full px-3 py-2 rounded-xl bg-white dark:bg-[#11151d] border border-slate-200 dark:border-[#242c3d] outline-none"
                   >
                     <option value="">Question Bank Only</option>

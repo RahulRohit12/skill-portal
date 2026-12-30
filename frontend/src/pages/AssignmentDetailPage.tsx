@@ -47,6 +47,7 @@ export const AssignmentDetailPage: React.FC = () => {
 
   const [assignment, setAssignment] = useState<AssignmentDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isPythonTrack, setIsPythonTrack] = useState<boolean>(assignmentIdNum === 10);
 
   // Topics and SubTopics State from assignmentStore
   const [topics, setTopics] = useState<Topic[]>(() =>
@@ -120,6 +121,21 @@ export const AssignmentDetailPage: React.FC = () => {
   useEffect(() => {
     loadData();
     refreshHierarchy();
+
+    if (!isAdminOrInstructor && assignmentIdNum !== 10) {
+      api
+        .get('/courses')
+        .then((coursesRes) => {
+          const courseList = coursesRes.data?.data;
+          if (Array.isArray(courseList) && courseList.length > 0) {
+            const titles = courseList.map((c: any) => String(c.title || '').toLowerCase());
+            const hasPy = titles.some((t) => t.includes('python') || t.includes('data science') || t.includes('django'));
+            const hasJava = titles.some((t) => t.includes('java') && !t.includes('script'));
+            if (hasPy && !hasJava) setIsPythonTrack(true);
+          }
+        })
+        .catch(() => {});
+    }
 
     // Auto-refresh when user focuses tab/browser so admin additions sync in real-time across devices
     const handleFocus = () => {
@@ -237,20 +253,33 @@ export const AssignmentDetailPage: React.FC = () => {
   const fallbackMetaById: Record<number, { title: string; description: string; difficulty: string }> = {
     1: { title: 'Java Quiz', description: 'Foundational Java language syntax, data types, and core fundamentals.', difficulty: 'Beginner' },
     2: { title: 'Java Coding Scenarios', description: 'Real-world coding scenarios, algorithms, and modular design in Java.', difficulty: 'Intermediate' },
-    3: { title: 'Programming', description: 'Hierarchical coding module: Topics (Data Types, Arrays, Loops) containing Sub-topics with automated OpenJDK 21 execution.', difficulty: 'Intermediate' },
+    3: {
+      title: 'Programming',
+      description: isPythonTrack
+        ? 'Hierarchical coding module: Data Types, Conditionals, Loops, Arrays, Matrices & Top 50 String Interview Questions with Python 3 / OpenJDK 21 execution.'
+        : 'Hierarchical coding module: Data Types, Conditionals, Loops, Arrays, Matrices & Top 50 String Interview Questions with automated OpenJDK 21 & Python 3 execution.',
+      difficulty: 'Intermediate',
+    },
     4: { title: 'SQL', description: 'Relational database queries, joins, aggregations, and normalization.', difficulty: 'Intermediate' },
     5: { title: 'HTML', description: 'Interactive HTML5 Web Lab: build semantic layouts, forms, tables, and accessible web pages with live browser preview.', difficulty: 'Beginner' },
     6: { title: 'CSS', description: 'Interactive CSS3 Styling Lab: style cards, Flexbox navbars, CSS Grid dashboards, and hover animations with live browser preview.', difficulty: 'Beginner' },
     7: { title: 'Spring Framework', description: 'Spring Boot, dependency injection, REST APIs, and microservices.', difficulty: 'Intermediate' },
     8: { title: 'Data Structures & Algorithms', description: 'Linked lists, trees, graphs, sorting, and algorithmic complexity.', difficulty: 'Advanced' },
     9: { title: 'JavaScript & Web APIs', description: 'Modern ES6+ JavaScript, DOM manipulation, and asynchronous APIs.', difficulty: 'Intermediate' },
+    10: { title: 'Python & Django Lab', description: 'Hands-on Python 3 data structures, OOP, generators, and Django / DRF REST API exercises.', difficulty: 'Intermediate' },
   };
   const fallbackMeta = fallbackMetaById[assignmentIdNum] || fallbackMetaById[3];
   const title = assignment?.title || fallbackMeta.title;
+  const isPythonMode =
+    isPythonTrack ||
+    assignmentIdNum === 10 ||
+    title.toLowerCase().includes('python') ||
+    title.toLowerCase().includes('django');
   const isWebLabAssignment =
-    title.toLowerCase().includes('html') ||
-    title.toLowerCase().includes('css') ||
-    (!title.toLowerCase().includes('java') && (assignmentIdNum === 5 || assignmentIdNum === 6));
+    !isPythonMode &&
+    (title.toLowerCase().includes('html') ||
+      title.toLowerCase().includes('css') ||
+      (!title.toLowerCase().includes('java') && (assignmentIdNum === 5 || assignmentIdNum === 6)));
   const difficulty = assignment?.difficulty || fallbackMeta.difficulty;
 
   const currentSection =
@@ -730,7 +759,7 @@ export const AssignmentDetailPage: React.FC = () => {
                           </span>
                           <span className="text-[11px] text-slate-400 flex items-center gap-1">
                             <Code2 className="w-3 h-3 text-[#00c2ff]" />{' '}
-                            {isWebQuestion ? 'Live Browser Preview' : 'OpenJDK 21'}
+                            {isWebQuestion ? 'Live Browser Preview' : isPythonMode ? 'Python 3' : 'OpenJDK 21'}
                           </span>
                           <span className="text-[11px] text-slate-400 flex items-center gap-1">
                             <Sparkles className="w-3 h-3 text-amber-400" /> {q.testCases?.length || 1}{' '}

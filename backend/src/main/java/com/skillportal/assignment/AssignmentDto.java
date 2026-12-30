@@ -192,6 +192,7 @@ public class AssignmentDto {
         private String outputFormat;
         private String constraints;
         private String starterCodeJava;
+        private String starterCodePython;
         private String starterCodeJs;
         private List<TestCaseItem> testCases;
 
@@ -209,6 +210,9 @@ public class AssignmentDto {
 
         public String getStarterCodeJava() { return starterCodeJava; }
         public void setStarterCodeJava(String starterCodeJava) { this.starterCodeJava = starterCodeJava; }
+
+        public String getStarterCodePython() { return starterCodePython; }
+        public void setStarterCodePython(String starterCodePython) { this.starterCodePython = starterCodePython; }
 
         public String getStarterCodeJs() { return starterCodeJs; }
         public void setStarterCodeJs(String starterCodeJs) { this.starterCodeJs = starterCodeJs; }
@@ -241,6 +245,7 @@ public class AssignmentDto {
         private String outputFormat;
         private String constraints;
         private String starterCodeJava;
+        private String starterCodePython;
         private List<TestCaseItem> testCases;
 
         public String getTitle() { return title; }
@@ -266,6 +271,9 @@ public class AssignmentDto {
 
         public String getStarterCodeJava() { return starterCodeJava; }
         public void setStarterCodeJava(String starterCodeJava) { this.starterCodeJava = starterCodeJava; }
+
+        public String getStarterCodePython() { return starterCodePython; }
+        public void setStarterCodePython(String starterCodePython) { this.starterCodePython = starterCodePython; }
 
         public List<TestCaseItem> getTestCases() { return testCases; }
         public void setTestCases(List<TestCaseItem> testCases) { this.testCases = testCases; }

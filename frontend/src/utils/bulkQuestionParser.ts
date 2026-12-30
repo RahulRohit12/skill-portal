@@ -583,8 +583,8 @@ function parseMarkdownCodingProblemSet(rawInput: string): QuestionCreateRequest[
     const rawTitle = cleanMarkdownText(m[2]).replace(/^[-–:\s]+/, '').trim();
     if (!rawTitle) continue;
 
-    // Require at least Problem statement OR Sample test cases OR Constraints so random list lines aren't captured
-    if (!/(Problem\s*statement|Sample\s*test\s*cases|Constraints|Input\s*format)/i.test(chunk)) {
+    // Require at least Problem statement/description OR Sample test cases OR Constraints so random list lines aren't captured
+    if (!/(Problem\s*(?:statement|description)|Test\s*cases|Sample\s*test\s*cases|Constraints|Input\s*format|Expected\s*output)/i.test(chunk)) {
       continue;
     }
 
@@ -595,42 +595,71 @@ function parseMarkdownCodingProblemSet(rawInput: string): QuestionCreateRequest[
 
     const extractSection = (labelPattern: string): string => {
       const re = new RegExp(
-        `\\*{0,2}(?:${labelPattern})\\s*:\\*{0,2}\\s*([\\s\\S]*?)(?=\\n\\*{0,2}(?:Problem\\s*statement|Input\\s*format|Output\\s*format|Constraints|Sample\\s*test\\s*cases|Note)\\s*:\\*{0,2}|\\n#{1,4}\\s|$)`,
+        `\\*{0,2}(?:${labelPattern})\\s*:\\*{0,2}\\s*([\\s\\S]*?)(?=\\n\\*{0,2}(?:Problem\\s*(?:statement|description)|Input(?:\\s*format)?|Expected\\s*output|Output(?:\\s*format)?|Constraints|Test\\s*cases|Sample\\s*test\\s*cases|Concept|Note)\\s*:\\*{0,2}|\\n#{1,4}\\s|$)`,
         'i'
       );
       const found = chunk.match(re);
       return found ? cleanMarkdownText(found[1]) : '';
     };
 
-    const statement = extractSection('Problem\\s*statement|Statement|Description') || rawTitle;
-    const inputFormat = extractSection('Input\\s*format') || 'Line 1: N (size), Line 2: N integers (see sample test cases).';
+    const statement = extractSection('Problem\\s*(?:statement|description)|Statement|Description') || rawTitle;
+    const inputFormat = extractSection('Input\\s*format') || 'Read input from standard input (see sample test cases).';
     const outputFormat = extractSection('Output\\s*format') || 'Print the expected output as shown in sample test cases.';
     const constraints = extractSection('Constraints|Limits') || '1 <= N <= 10^5';
 
-    // Parse Markdown table rows: | 1 | `5`<br>`10 20...` | `Largest = 40`... |
+    // Parse BOTH Markdown table rows AND bullet test cases (`- Input: ... -> Output: ...` or `→`)
     const testCases: TestCaseItem[] = [];
     const lines = chunk.split('\n');
     for (const rawLine of lines) {
       const line = rawLine.trim();
-      if (!line.startsWith('|')) continue;
-      const cells = line
-        .split('|')
-        .slice(1, -1)
-        .map((c) => c.trim());
-      if (cells.length < 2) continue;
+      if (line.startsWith('|')) {
+        const cells = line
+          .split('|')
+          .slice(1, -1)
+          .map((c) => c.trim());
+        if (cells.length < 2) continue;
 
-      const joinedLower = cells.join(' ').toLowerCase();
-      if (joinedLower.includes('input') && joinedLower.includes('output')) continue;
-      if (/^[-\s:|]+$/.test(cells.join(''))) continue;
+        const joinedLower = cells.join(' ').toLowerCase();
+        if (joinedLower.includes('input') && joinedLower.includes('output')) continue;
+        if (/^[-\s:|]+$/.test(cells.join(''))) continue;
 
-      const tcInput = cells.length >= 3 ? cleanTableCell(cells[1]) : cleanTableCell(cells[0]);
-      const tcOutput = cells.length >= 3 ? cleanTableCell(cells[2]) : cleanTableCell(cells[1]);
-      if (tcInput || tcOutput) {
-        testCases.push({
-          inputData: tcInput,
-          expectedOutput: tcOutput,
-          hidden: testCases.length >= 2,
-        });
+        const tcInput = cells.length >= 3 ? cleanTableCell(cells[1]) : cleanTableCell(cells[0]);
+        const tcOutput = cells.length >= 3 ? cleanTableCell(cells[2]) : cleanTableCell(cells[1]);
+        if (tcInput || tcOutput) {
+          testCases.push({
+            inputData: tcInput,
+            expectedOutput: tcOutput,
+            hidden: testCases.length >= 2,
+          });
+        }
+        continue;
+      }
+
+      if (/^[-*•]\s*Input\s*:/i.test(line)) {
+        const stripped = line.replace(/^[-*•]\s*Input\s*:\s*/i, '');
+        const arrowSplit = stripped.split(/\s*(?:→|=>|->)\s*/);
+        if (arrowSplit.length >= 2) {
+          const tcInput = cleanMarkdownText(arrowSplit[0]).replace(/^`|`$/g, '').trim();
+          const tcOutput = cleanMarkdownText(arrowSplit.slice(1).join(' -> '))
+            .replace(/^(?:Expected\s*)?Output\s*:\s*/i, '')
+            .replace(/^`|`$/g, '')
+            .trim();
+          if (tcInput || tcOutput) {
+            testCases.push({
+              inputData: tcInput,
+              expectedOutput: tcOutput,
+              hidden: testCases.length >= 2,
+            });
+          }
+        }
+      }
+    }
+
+    if (testCases.length === 0) {
+      const inlineIn = extractSection('Input').replace(/^`|`$/g, '').trim();
+      const inlineOut = extractSection('Expected\\s*output|Output').replace(/^`|`$/g, '').trim();
+      if (inlineIn || inlineOut) {
+        testCases.push({ inputData: inlineIn || 'hello', expectedOutput: inlineOut || inlineIn, hidden: false });
       }
     }
 
@@ -770,6 +799,55 @@ MCQ_SINGLE,What is JVM?,Java Virtual Machine executes bytecode,EASY,5,Java Varia
 MCQ_SINGLE,Default value of int field in Java?,Instance variable default value,EASY,5,0,null,1,undefined,A,
 CODING,Sum of Two Numbers,Read A and B and print A + B,EASY,10,Two space-separated integers,Print single integer sum,4 6,10,12 8,20
 CODING,Maximum of Two Numbers,Print the larger integer between A and B,EASY,10,Two integers A and B,Larger integer,9 3,9,10 25,25`;
+
+export type QuestionDomainKey = 'ALL' | 'JAVA' | 'PYTHON' | 'HTML_CSS' | 'SQL' | 'WEB_JS';
+
+export function suggestDomainFromTitle(title?: string | null): QuestionDomainKey {
+  const t = (title || '').toLowerCase();
+  if (!t) return 'ALL';
+  if (t.includes('html') || t.includes('css')) return 'HTML_CSS';
+  if (t.includes('sql') || t.includes('mysql') || t.includes('database')) return 'SQL';
+  if (t.includes('python') || t.includes('django') || t.includes('data science')) return 'PYTHON';
+  if (t.includes('javascript') || t.includes('react') || t.includes('web api')) return 'WEB_JS';
+  if (t.includes('java') || t.includes('spring') || t.includes('hibernate')) return 'JAVA';
+  return 'ALL';
+}
+
+export function matchesQuestionDomain(
+  q: { title?: string; tags?: string; description?: string },
+  domain: QuestionDomainKey
+): boolean {
+  if (domain === 'ALL') return true;
+  const hay = `${q.tags || ''} ${q.title || ''} ${q.description || ''}`.toLowerCase();
+  switch (domain) {
+    case 'HTML_CSS':
+      return /\b(html|html5|css|css3|flexbox|grid|navbar|weblab|semantic|stylesheet)\b/i.test(hay);
+    case 'SQL':
+      return /\b(sql|mysql|select|join|group by|having|database|normalization|table|query)\b/i.test(hay) &&
+        !/\b(html|css)\b/i.test(q.tags || '');
+    case 'PYTHON':
+      return /\b(python|django|drf|pandas|numpy|flask|comprehension|generator|slugify|tuple|counter)\b/i.test(hay) ||
+        /\bprogramming\b/i.test(q.tags || '');
+    case 'JAVA':
+      return /\b(java|jvm|jdk|spring|hibernate|servlet|jsp|scanner|array|string|loop|conditionals|programming)\b/i.test(hay) &&
+        !/\b(django|drf|html5 web lab|css3)\b/i.test(hay);
+    case 'WEB_JS':
+      return /\b(javascript|js|react|dom|promise|async|await|fetch|es6|api)\b/i.test(hay);
+    default:
+      return true;
+  }
+}
+
+export function detectPrimaryDomainBadge(q: { title?: string; tags?: string }): string | null {
+  const hay = `${q.tags || ''} ${q.title || ''}`.toLowerCase();
+  if (/\b(html|css|weblab|flexbox)\b/i.test(hay)) return 'HTML/CSS';
+  if (/\b(sql|mysql|database)\b/i.test(hay)) return 'SQL';
+  if (/\b(python|django|drf)\b/i.test(hay)) return 'Python';
+  if (/\b(javascript|react|dom)\b/i.test(hay)) return 'JavaScript';
+  if (/\b(java|spring|hibernate|jvm)\b/i.test(hay)) return 'Java';
+  if (/\bprogramming\b/i.test(hay)) return 'Java / Python';
+  return null;
+}
 
 export const AI_PROMPT_50_QUESTIONS = `Generate 50 Java Full Stack questions in clean numbered format so I can import them at once:
 For each MCQ question use EXACTLY:

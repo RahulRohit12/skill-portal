@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Search, Code2, Database, Globe, FileCode2, Layers, Cpu, Server, Terminal } from 'lucide-react';
 import api from '../api/client';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { useAuth } from '../context/AuthContext';
 
 interface AssignmentItem {
   id: number;
@@ -15,7 +16,7 @@ interface AssignmentItem {
   progressPercentage: number;
   solvedCount: number;
   remainingCount: number;
-  iconType: 'java' | 'code' | 'sql' | 'html' | 'css' | 'spring' | 'dsa' | 'default';
+  iconType: 'java' | 'python' | 'code' | 'sql' | 'html' | 'css' | 'spring' | 'dsa' | 'default';
   status: 'IN_PROGRESS' | 'COMPLETED' | 'NOT_STARTED';
 }
 
@@ -52,13 +53,13 @@ const DEFAULT_ASSIGNMENTS: AssignmentItem[] = [
     id: 3,
     title: 'Programming',
     difficulty: 'Intermediate',
-    modulesCount: 16,
-    questionsCount: 253,
-    marksObtained: 2060,
-    totalMarks: 2550,
-    progressPercentage: 88,
-    solvedCount: 222,
-    remainingCount: 31,
+    modulesCount: 7,
+    questionsCount: 110,
+    marksObtained: 70,
+    totalMarks: 1485,
+    progressPercentage: 6,
+    solvedCount: 7,
+    remainingCount: 103,
     iconType: 'code',
     status: 'IN_PROGRESS',
   },
@@ -146,19 +147,58 @@ const DEFAULT_ASSIGNMENTS: AssignmentItem[] = [
     iconType: 'code',
     status: 'IN_PROGRESS',
   },
+  {
+    id: 10,
+    title: 'Python & Django Lab',
+    difficulty: 'Intermediate',
+    modulesCount: 3,
+    questionsCount: 10,
+    marksObtained: 0,
+    totalMarks: 125,
+    progressPercentage: 0,
+    solvedCount: 0,
+    remainingCount: 10,
+    iconType: 'python',
+    status: 'IN_PROGRESS',
+  },
 ];
 
+function isAssignmentAllowedForTrack(title: string, courseTitles: string[]): boolean {
+  if (courseTitles.length === 0) return true;
+  const normalizedCourses = courseTitles.map((c) => c.toLowerCase());
+  const hasJava = normalizedCourses.some((c) => c.includes('java') && !c.includes('script'));
+  const hasPython = normalizedCourses.some(
+    (c) => c.includes('python') || c.includes('django') || c.includes('data science')
+  );
+  const lower = (title || '').toLowerCase();
+  const isJavaExclusive =
+    (lower.includes('java') && !lower.includes('script')) || lower.includes('spring');
+  const isPythonExclusive = lower.includes('python') || lower.includes('django');
+
+  if (isJavaExclusive && !hasJava) return false;
+  if (isPythonExclusive && !hasPython) return false;
+  return true;
+}
+
 export const AssignmentsPage: React.FC = () => {
+  const { user } = useAuth();
+  const isAdminOrInstructor = user?.role === 'ROLE_ADMIN' || user?.role === 'ROLE_INSTRUCTOR';
   const [assignments, setAssignments] = useState<AssignmentItem[]>(DEFAULT_ASSIGNMENTS);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'all' | 'in_progress' | 'completed'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
-    // Attempt fetching real assignments from backend API
-    api.get('/assignments')
-      .then((res) => {
-        const rawList = res.data?.data;
+    Promise.all([
+      api.get('/assignments').catch(() => null),
+      !isAdminOrInstructor ? api.get('/courses').catch(() => null) : Promise.resolve(null),
+    ])
+      .then(([res, coursesRes]) => {
+        const courseTitles: string[] = Array.isArray(coursesRes?.data?.data)
+          ? coursesRes.data.data.map((c: any) => String(c.title || ''))
+          : [];
+
+        const rawList = res?.data?.data;
         if (Array.isArray(rawList) && rawList.length > 0) {
           const mapped: AssignmentItem[] = rawList.map((item: any, idx: number) => {
             const diff: 'Beginner' | 'Intermediate' | 'Advanced' =
@@ -168,17 +208,10 @@ export const AssignmentsPage: React.FC = () => {
                 ? 'Advanced'
                 : 'Intermediate';
 
-            const iconMap: Record<string, AssignmentItem['iconType']> = {
-              java: 'java',
-              sql: 'sql',
-              html: 'html',
-              css: 'css',
-              spring: 'spring',
-              dsa: 'dsa',
-            };
             const lowerTitle = (item.title || '').toLowerCase();
             let matchedIcon: AssignmentItem['iconType'] = 'code';
             if (lowerTitle.includes('java') && !lowerTitle.includes('script')) matchedIcon = 'java';
+            else if (lowerTitle.includes('python') || lowerTitle.includes('django')) matchedIcon = 'python';
             else if (lowerTitle.includes('sql')) matchedIcon = 'sql';
             else if (lowerTitle.includes('html')) matchedIcon = 'html';
             else if (lowerTitle.includes('css')) matchedIcon = 'css';
@@ -204,21 +237,29 @@ export const AssignmentsPage: React.FC = () => {
             };
           });
 
-          // Merge to ensure we have all reference assignments
+          // Merge fallback list filtered strictly by student's domain/track
           const combined = [...mapped];
           DEFAULT_ASSIGNMENTS.forEach((def) => {
             if (!combined.some((c) => c.title.toLowerCase() === def.title.toLowerCase())) {
               combined.push(def);
             }
           });
-          setAssignments(combined);
+          setAssignments(
+            isAdminOrInstructor
+              ? combined
+              : combined.filter((a) => isAssignmentAllowedForTrack(a.title, courseTitles))
+          );
+        } else if (!isAdminOrInstructor && courseTitles.length > 0) {
+          setAssignments(
+            DEFAULT_ASSIGNMENTS.filter((a) => isAssignmentAllowedForTrack(a.title, courseTitles))
+          );
+        } else if (!isAdminOrInstructor) {
+          // Default fallback still keeps domain tracks isolated conservatively (hide Python-specific when Java default)
+          setAssignments(DEFAULT_ASSIGNMENTS.filter((a) => a.id !== 10));
         }
       })
-      .catch((err) => {
-        console.warn('Using default reference assignments list', err);
-      })
       .finally(() => setLoading(false));
-  }, []);
+  }, [isAdminOrInstructor]);
 
   const filteredAssignments = assignments.filter((a) => {
     const matchesSearch =
@@ -247,6 +288,12 @@ export const AssignmentsPage: React.FC = () => {
         return (
           <div className="w-10 h-10 rounded-xl bg-[#141822] border border-[#232938] flex items-center justify-center text-rose-400 font-black text-sm">
             ☕
+          </div>
+        );
+      case 'python':
+        return (
+          <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300 font-black text-xs">
+            Py
           </div>
         );
       case 'sql':
@@ -322,8 +369,8 @@ export const AssignmentsPage: React.FC = () => {
               <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
               <span className="text-xs font-medium text-slate-400">Questions attempted</span>
             </div>
-            <div className="mt-2 text-2xl font-black text-white">477</div>
-            <div className="text-xs text-slate-500 mt-1">29% of all questions</div>
+            <div className="mt-2 text-2xl font-black text-white">{totalSolved}</div>
+            <div className="text-xs text-slate-500 mt-1">{overallPercentage}% of all questions</div>
           </div>
 
           {/* Col 4: Marks Earned */}

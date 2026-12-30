@@ -1,6 +1,6 @@
-// High-Speed Native OpenJDK 21 Execution Service
-// Primary: Skillex Backend Native JDK 21 Engine (/coding/execute - single-compile multi-case runner)
-// Fallback: Multi-compiler Wandbox cloud fallback (OpenJDK 22 / OpenJDK 21)
+// High-Speed Native OpenJDK 21 & Python 3 Execution Service
+// Primary: Skillex Backend Native Engine (/coding/execute - single-compile multi-case runner for Java 21 & Python 3)
+// Fallback: Multi-compiler Wandbox cloud fallback (OpenJDK 22/21 & CPython 3.12/3.10)
 
 import api from '../api/client';
 
@@ -55,10 +55,17 @@ function normalizeOutput(text: string | undefined | null): string {
   return text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
 }
 
-async function executeViaWandbox(code: string, stdin: string): Promise<SingleRunResult> {
+async function executeViaWandbox(
+  code: string,
+  stdin: string,
+  language: 'java' | 'python' = 'java'
+): Promise<SingleRunResult> {
   const startTime = Date.now();
-  const sanitizedCode = prepareJavaCode(code);
-  const compilers = ['openjdk-jdk-22+36', 'openjdk-jdk-21+35'];
+  const isPython = language === 'python';
+  const sanitizedCode = isPython ? code.trim() : prepareJavaCode(code);
+  const compilers = isPython
+    ? ['cpython-3.12.7', 'cpython-3.10.15']
+    : ['openjdk-jdk-22+36', 'openjdk-jdk-21+35'];
   let lastError = 'Compiler service temporarily unavailable';
 
   for (const compiler of compilers) {
@@ -118,16 +125,20 @@ async function executeViaWandbox(code: string, stdin: string): Promise<SingleRun
 }
 
 /**
- * Executes a single Java program run with given STDIN input
+ * Executes a single Java or Python 3 program run with given STDIN input
  */
-export async function executeJavaCode(code: string, stdin: string): Promise<SingleRunResult> {
+export async function executeCode(
+  code: string,
+  stdin: string,
+  language: 'java' | 'python' = 'java'
+): Promise<SingleRunResult> {
   const startTime = Date.now();
   try {
     const res = await api.post(
       '/coding/execute',
       {
         code,
-        language: 'java',
+        language,
         maxMarks: 10,
         testCases: [
           {
@@ -167,19 +178,27 @@ export async function executeJavaCode(code: string, stdin: string): Promise<Sing
       };
     }
   } catch (err) {
-    console.warn('Backend runner unavailable, trying cloud OpenJDK fallback:', err);
+    console.warn(`Backend ${language} runner unavailable, trying cloud fallback:`, err);
   }
 
-  return executeViaWandbox(code, stdin);
+  return executeViaWandbox(code, stdin, language);
 }
 
 /**
- * Evaluates Java code against multiple test cases in ONE backend compile+execute call (with cloud fallback)
+ * Backward-compatible single Java run helper
+ */
+export async function executeJavaCode(code: string, stdin: string): Promise<SingleRunResult> {
+  return executeCode(code, stdin, 'java');
+}
+
+/**
+ * Evaluates Java or Python 3 code against multiple test cases in ONE backend call (with cloud fallback)
  */
 export async function evaluateAllTestCases(
   code: string,
   testCases: TestCaseItem[],
-  maxMarks: number = 10
+  maxMarks: number = 10,
+  language: 'java' | 'python' = 'java'
 ): Promise<EvaluationResult> {
   const startTime = Date.now();
 
@@ -188,7 +207,7 @@ export async function evaluateAllTestCases(
       '/coding/execute',
       {
         code,
-        language: 'java',
+        language,
         maxMarks,
         testCases: testCases.map((tc, idx) => ({
           id: typeof tc.id === 'number' ? tc.id : idx + 1,
@@ -233,7 +252,7 @@ export async function evaluateAllTestCases(
 
   for (let i = 0; i < testCases.length; i++) {
     const tc = testCases[i];
-    const execRes = await executeViaWandbox(code, tc.inputData);
+    const execRes = await executeViaWandbox(code, tc.inputData, language);
 
     if (execRes.compileError && !execRes.stdout) {
       hasCompileError = true;
