@@ -34,6 +34,7 @@ import {
   LiveInterviewerViewport,
   type LiveInterviewerHandle,
 } from '../components/interview/LiveInterviewerViewport';
+import { unlockSharedAudioContext } from '../utils/audioUnlock';
 
 type Stage = 'upload' | 'confirm' | 'lobby' | 'call' | 'report';
 type ExperienceLevel = 'New to the field' | 'Experienced' | 'Senior' | 'Lead';
@@ -720,7 +721,7 @@ export const MockInterviewPage: React.FC = () => {
         try {
           interviewerSpeakingRef.current = true;
           setInterviewerSpeaking(true);
-          await avatarHandleRef.current.speakAudio(audioBytes);
+          await avatarHandleRef.current.speakAudio(audioBytes, segment);
           playedAnyAudio = true;
           if (runId !== speechRunIdRef.current) return;
         } catch {
@@ -751,7 +752,10 @@ export const MockInterviewPage: React.FC = () => {
         onEndCallback?.();
         return;
       }
-      window.speechSynthesis.cancel();
+      const wasSpeaking = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+      if (wasSpeaking) {
+        window.speechSynthesis.cancel();
+      }
       const genderRegex =
         persona.id === 'maya'
           ? /neerja|veena|sangeeta|heera|lekha|aria|jenny|zira|samantha|victoria|female/i
@@ -789,7 +793,6 @@ export const MockInterviewPage: React.FC = () => {
         }, 200);
       };
 
-      // Safety timeout guarantees mic ALWAYS re-opens on Question 2+ even if browser drops onend
       const estWords = Math.max(4, combinedText.split(/\s+/).length);
       speechKeepAliveRef.current = window.setTimeout(finishOsSpeech, estWords * 550 + 3000);
 
@@ -810,11 +813,14 @@ export const MockInterviewPage: React.FC = () => {
       interviewerSpeakingRef.current = true;
       setInterviewerSpeaking(true);
       avatarHandleRef.current?.startTextLipSync(combinedText);
-      // 65ms delay after cancel() prevents Chrome from silently dropping Question 2 utterances
-      window.setTimeout(() => {
-        if (runId !== speechRunIdRef.current) return;
+      if (wasSpeaking) {
+        window.setTimeout(() => {
+          if (runId !== speechRunIdRef.current) return;
+          window.speechSynthesis.speak(utt);
+        }, 50);
+      } else {
         window.speechSynthesis.speak(utt);
-      }, 65);
+      }
     } catch {
       if (runId === speechRunIdRef.current) {
         avatarHandleRef.current?.stopLipSync();
@@ -1414,6 +1420,8 @@ JSON only: {"reaction":"max 12w natural human Indian conversational reaction","s
   };
 
   const handleJoinInterview = async () => {
+    // Unlock Web Audio + SpeechSynthesis synchronously during user gesture
+    unlockSharedAudioContext();
     setStage('call');
     setSecondsLeft(durationMins * 60);
     setElapsedSeconds(0);
@@ -1440,6 +1448,7 @@ JSON only: {"reaction":"max 12w natural human Indian conversational reaction","s
 
   const handleSubmitAnswer = async () => {
     if (evaluating) return;
+    unlockSharedAudioContext();
     stopRecognition();
     stopSpeaking();
 
@@ -2019,9 +2028,10 @@ JSON only: {"reaction":"max 12w natural human Indian conversational reaction","s
                 <span>Ensure quiet surroundings for clear voice recognition</span>
                 <button
                   type="button"
-                  onClick={() =>
-                    speakInterviewer(`Hello ${candidateFirst}, audio and speaker check looks great!`)
-                  }
+                  onClick={() => {
+                    unlockSharedAudioContext();
+                    speakInterviewer(`Hello ${candidateFirst}, audio and speaker check looks great!`);
+                  }}
                   className="px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-zinc-700 dark:text-zinc-200 font-medium inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Volume2 className="w-3.5 h-3.5" />
@@ -2574,7 +2584,10 @@ JSON only: {"reaction":"max 12w natural human Indian conversational reaction","s
 
                 <button
                   type="button"
-                  onClick={() => speakInterviewer(currentQuestion)}
+                  onClick={() => {
+                    unlockSharedAudioContext();
+                    speakInterviewer(currentQuestion);
+                  }}
                   className="px-3 py-2 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-xs font-medium text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />

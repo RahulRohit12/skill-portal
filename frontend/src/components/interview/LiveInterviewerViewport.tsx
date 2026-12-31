@@ -6,12 +6,13 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import femaleAvatarUrl from '@interviewflowai/talking-avatar/avatars/female.glb?url';
 import maleAvatarUrl from '@interviewflowai/talking-avatar/avatars/male.glb?url';
+import { getSharedAudioContext } from '../../utils/audioUnlock';
 
 export interface LiveInterviewerHandle {
   startTextLipSync: (text: string) => void;
   syncCharIndex: (charIndex: number) => void;
   stopLipSync: () => void;
-  speakAudio: (audioBytes: ArrayBuffer) => Promise<void>;
+  speakAudio: (audioBytes: ArrayBuffer, spokenTextHint?: string) => Promise<void>;
   stopAudio: () => void;
 }
 
@@ -276,12 +277,16 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
       source: AudioBufferSourceNode | null;
       analyser: AnalyserNode | null;
       freqData: Uint8Array<ArrayBuffer> | null;
+      htmlAudio: HTMLAudioElement | null;
+      htmlBlobUrl: string | null;
       token: number;
     }>({
       ctx: null,
       source: null,
       analyser: null,
       freqData: null,
+      htmlAudio: null,
+      htmlBlobUrl: null,
       token: 0,
     });
 
@@ -316,6 +321,19 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
         } catch {}
         ac.source = null;
       }
+      if (ac.htmlAudio) {
+        try {
+          ac.htmlAudio.pause();
+          ac.htmlAudio.src = '';
+        } catch {}
+        ac.htmlAudio = null;
+      }
+      if (ac.htmlBlobUrl) {
+        try {
+          URL.revokeObjectURL(ac.htmlBlobUrl);
+        } catch {}
+        ac.htmlBlobUrl = null;
+      }
       ac.analyser = null;
       stateRef.current.audioPlaying = false;
     };
@@ -347,54 +365,101 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
           st.cursorIdx = 0;
           stopAudioPlayback();
         },
-        speakAudio: async (audioBytes: ArrayBuffer) => {
+        speakAudio: async (audioBytes: ArrayBuffer, spokenTextHint?: string) => {
           stopAudioPlayback();
           const st = stateRef.current;
           st.textLipSyncActive = false;
 
           const ac = audioControlRef.current;
           const myToken = ++ac.token;
-          const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-          if (!ac.ctx) ac.ctx = new AudioCtx({ latencyHint: 'interactive' });
-          if (ac.ctx.state !== 'running') await ac.ctx.resume();
+          const ctx = getSharedAudioContext();
+          ac.ctx = ctx;
 
-          const decoded = await ac.ctx.decodeAudioData(audioBytes.slice(0));
-          if (myToken !== ac.token) return;
+          if (ctx.state !== 'running') {
+            try {
+              await ctx.resume();
+            } catch {}
+          }
 
-          const src = ac.ctx.createBufferSource();
-          src.buffer = decoded;
-          const analyser = ac.ctx.createAnalyser();
-          analyser.fftSize = 256;
-          analyser.smoothingTimeConstant = 0.55;
-          src.connect(analyser);
-          analyser.connect(ac.ctx.destination);
+          // Play via Web Audio analyser when AudioContext is running (pre-unlocked on click)
+          if (ctx.state === 'running') {
+            const decoded = await ctx.decodeAudioData(audioBytes.slice(0));
+            if (myToken !== ac.token) return;
 
-          ac.source = src;
-          ac.analyser = analyser;
-          ac.freqData = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
-          st.audioPlaying = true;
+            const src = ctx.createBufferSource();
+            src.buffer = decoded;
+            const analyser = ctx.createAnalyser();
+            analyser.fftSize = 256;
+            analyser.smoothingTimeConstant = 0.55;
+            src.connect(analyser);
+            analyser.connect(ctx.destination);
 
-          await new Promise<void>((resolve) => {
+            ac.source = src;
+            ac.analyser = analyser;
+            ac.freqData = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
+            st.audioPlaying = true;
+
+            await new Promise<void>((resolve) => {
+              let done = false;
+              const finish = () => {
+                if (done) return;
+                done = true;
+                window.clearTimeout(safetyTimer);
+                if (ac.source === src) {
+                  ac.source = null;
+                  ac.analyser = null;
+                  st.audioPlaying = false;
+                }
+                resolve();
+              };
+              const safetyMs = Math.max(2500, Math.ceil((decoded.duration || 4) * 1000) + 1800);
+              const safetyTimer = window.setTimeout(finish, safetyMs);
+              src.onended = finish;
+              try {
+                src.start();
+              } catch {
+                finish();
+              }
+            });
+            return;
+          }
+
+          // Backup HTML5 Audio playback + text phoneme lip-sync if AudioContext stayed suspended
+          const view = new Uint8Array(audioBytes);
+          const isWav = view[0] === 0x52 && view[1] === 0x49 && view[2] === 0x46 && view[3] === 0x46;
+          const blob = new Blob([audioBytes], { type: isWav ? 'audio/wav' : 'audio/mpeg' });
+          const url = URL.createObjectURL(blob);
+          const el = new Audio(url);
+          el.volume = 1;
+          ac.htmlAudio = el;
+          ac.htmlBlobUrl = url;
+
+          if (spokenTextHint) {
+            st.timeline = buildPhonemeTimeline(spokenTextHint);
+            st.cursorIdx = 0;
+            st.cursorElapsedMs = 0;
+            st.textLipSyncActive = st.timeline.length > 0;
+          }
+
+          await new Promise<void>((resolve, reject) => {
             let done = false;
-            const finish = () => {
+            const cleanup = (failed = false) => {
               if (done) return;
               done = true;
               window.clearTimeout(safetyTimer);
-              if (ac.source === src) {
-                ac.source = null;
-                ac.analyser = null;
-                st.audioPlaying = false;
+              st.textLipSyncActive = false;
+              if (ac.htmlAudio === el) ac.htmlAudio = null;
+              if (ac.htmlBlobUrl === url) {
+                URL.revokeObjectURL(url);
+                ac.htmlBlobUrl = null;
               }
-              resolve();
+              if (failed) reject(new Error('HTMLAudio playback blocked'));
+              else resolve();
             };
-            const safetyMs = Math.max(2500, Math.ceil((decoded.duration || 4) * 1000) + 1800);
-            const safetyTimer = window.setTimeout(finish, safetyMs);
-            src.onended = finish;
-            try {
-              src.start();
-            } catch {
-              finish();
-            }
+            const safetyTimer = window.setTimeout(() => cleanup(false), 14000);
+            el.onended = () => cleanup(false);
+            el.onerror = () => cleanup(true);
+            el.play().catch(() => cleanup(true));
           });
         },
         stopAudio: () => {
@@ -725,10 +790,7 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
         cancelAnimationFrame(rafId);
         resizeObs.disconnect();
         stopAudioPlayback();
-        if (audioControlRef.current.ctx) {
-          audioControlRef.current.ctx.close().catch(() => {});
-          audioControlRef.current.ctx = null;
-        }
+        audioControlRef.current.ctx = null;
         if (modelRoot) disposeSceneObject(modelRoot);
         envTex.dispose();
         pmrem.dispose();
