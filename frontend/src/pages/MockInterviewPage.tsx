@@ -24,12 +24,16 @@ import {
   MessageSquare,
   UserCheck,
   Briefcase,
+  Code2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/client';
 import { extractTextFromFile } from '../services/pdfParserService';
 import { SkillXCapLoader } from '../components/common/LoadingSpinner';
-import { LiveInterviewerViewport } from '../components/interview/LiveInterviewerViewport';
+import {
+  LiveInterviewerViewport,
+  type LiveInterviewerHandle,
+} from '../components/interview/LiveInterviewerViewport';
 
 type Stage = 'upload' | 'confirm' | 'lobby' | 'call' | 'report';
 type ExperienceLevel = 'New to the field' | 'Experienced' | 'Senior' | 'Lead';
@@ -51,6 +55,32 @@ interface QaTurn {
   score: number;
   strength: string;
   fix: string;
+  category: string;
+  submittedCode?: string;
+}
+
+function wrapPcmAsWavBrowser(pcmBytes: Uint8Array, sampleRate = 24000): ArrayBuffer {
+  const dataLen = pcmBytes.byteLength;
+  const buffer = new ArrayBuffer(44 + dataLen);
+  const view = new DataView(buffer);
+  const writeStr = (offset: number, s: string) => {
+    for (let i = 0; i < s.length; i++) view.setUint8(offset + i, s.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + dataLen, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, dataLen, true);
+  new Uint8Array(buffer, 44).set(pcmBytes);
+  return buffer;
 }
 
 const INTERVIEWERS: InterviewerPersona[] = [
@@ -210,8 +240,11 @@ export const MockInterviewPage: React.FC = () => {
   const [answerDraft, setAnswerDraft] = useState('');
   const [evaluating, setEvaluating] = useState(false);
   const [turns, setTurns] = useState<QaTurn[]>([]);
+  const [showCodePad, setShowCodePad] = useState(false);
+  const [codeLang, setCodeLang] = useState<'java' | 'sql'>('java');
+  const [codeDraft, setCodeDraft] = useState('');
 
-  const totalQuestions = durationMins <= 5 ? 3 : durationMins <= 10 ? 5 : 7;
+  const totalQuestions = durationMins <= 5 ? 5 : durationMins <= 10 ? 7 : 10;
   const persona = useMemo(
     () => INTERVIEWERS.find((p) => p.id === selectedPersonaId) || INTERVIEWERS[0],
     [selectedPersonaId]
@@ -227,11 +260,18 @@ export const MockInterviewPage: React.FC = () => {
   const silenceTimerRef = useRef<number | null>(null);
   const autoSendIntervalRef = useRef<number | null>(null);
   const draftRef = useRef<string>('');
+  const codeDraftRef = useRef<string>('');
+  const avatarHandleRef = useRef<LiveInterviewerHandle>(null);
+  const speechRunIdRef = useRef<number>(0);
   const submitLatestRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     draftRef.current = answerDraft;
   }, [answerDraft]);
+
+  useEffect(() => {
+    codeDraftRef.current = codeDraft;
+  }, [codeDraft]);
 
   // Check if backend Render server has GEMINI_API_KEY configured
   useEffect(() => {
@@ -309,41 +349,138 @@ export const MockInterviewPage: React.FC = () => {
   };
 
   const stopSpeaking = () => {
+    speechRunIdRef.current += 1;
+    try {
+      avatarHandleRef.current?.stopAudio();
+    } catch {}
     try {
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     } catch {}
     setInterviewerSpeaking(false);
   };
 
-  const speakInterviewer = (text: string, onEndCallback?: () => void) => {
+  const fetchTtsAudioBytes = async (spokenText: string): Promise<ArrayBuffer | null> => {
+    try {
+      const resp = await api.post(
+        '/ai/tts',
+        { text: spokenText, persona: persona.id, apiKey: apiKey.trim() },
+        { responseType: 'arraybuffer', timeout: 15000 }
+      );
+      if (resp.data && (resp.data as ArrayBuffer).byteLength > 256) {
+        return resp.data as ArrayBuffer;
+      }
+    } catch {}
+
+    // Client-side direct Gemini neural TTS fallback if user entered a local API key
+    if (apiKey.trim()) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey.trim()}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: spokenText.slice(0, 800) }] }],
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: {
+                      voiceName: persona.id === 'aarav' ? 'Charon' : 'Kore',
+                    },
+                  },
+                },
+              },
+            }),
+          }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const inlineData = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+          const b64 = inlineData?.data as string | undefined;
+          if (b64) {
+            const raw = atob(b64);
+            const bytes = new Uint8Array(raw.length);
+            for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+            const mime = String(inlineData?.mimeType || '');
+            const rateMatch = mime.match(/rate=(\d+)/);
+            const rate = rateMatch ? Number(rateMatch[1]) : 24000;
+            return mime.includes('wav') ? bytes.buffer : wrapPcmAsWavBrowser(bytes, rate);
+          }
+        }
+      } catch {}
+    }
+
+    return null;
+  };
+
+  const speakInterviewer = async (text: string, onEndCallback?: () => void) => {
+    const cleanText = text.trim();
+    if (!cleanText) {
+      onEndCallback?.();
+      return;
+    }
+
+    stopSpeaking();
+    const runId = ++speechRunIdRef.current;
+
+    // Primary: Play neural studio voice directly through 3D WebGL CNN lip-sync avatar
+    if (avatarHandleRef.current) {
+      const audioBytes = await fetchTtsAudioBytes(cleanText);
+      if (runId !== speechRunIdRef.current) return;
+      if (audioBytes) {
+        try {
+          setInterviewerSpeaking(true);
+          await avatarHandleRef.current.speakAudio(audioBytes);
+          if (runId !== speechRunIdRef.current) return;
+          setInterviewerSpeaking(false);
+          onEndCallback?.();
+          return;
+        } catch {
+          if (runId !== speechRunIdRef.current) return;
+          setInterviewerSpeaking(false);
+        }
+      }
+    }
+
+    // Secondary: Browser Web Speech API fallback (for offline / speaker test in lobby)
     try {
       if (!('speechSynthesis' in window)) {
         onEndCallback?.();
         return;
       }
       window.speechSynthesis.cancel();
-      const utt = new SpeechSynthesisUtterance(text);
+      const utt = new SpeechSynthesisUtterance(cleanText);
       const voices = window.speechSynthesis.getVoices();
       const picked =
+        voices.find((v) => v.lang.startsWith('en-IN') && persona.voiceHint.test(v.name)) ||
         voices.find((v) => v.lang.startsWith('en') && persona.voiceHint.test(v.name)) ||
         voices.find((v) => v.lang.startsWith('en'));
       if (picked) utt.voice = picked;
       utt.rate = 1.02;
       utt.pitch = persona.pitch;
-      utt.onstart = () => setInterviewerSpeaking(true);
-      utt.onboundary = () => setWordPulseCount((c) => c + 1);
+      utt.onstart = () => {
+        if (runId === speechRunIdRef.current) setInterviewerSpeaking(true);
+      };
+      utt.onboundary = () => {
+        if (runId === speechRunIdRef.current) setWordPulseCount((c) => c + 1);
+      };
       utt.onend = () => {
+        if (runId !== speechRunIdRef.current) return;
         setInterviewerSpeaking(false);
         onEndCallback?.();
       };
       utt.onerror = () => {
+        if (runId !== speechRunIdRef.current) return;
         setInterviewerSpeaking(false);
         onEndCallback?.();
       };
       window.speechSynthesis.speak(utt);
     } catch {
-      setInterviewerSpeaking(false);
-      onEndCallback?.();
+      if (runId === speechRunIdRef.current) {
+        setInterviewerSpeaking(false);
+        onEndCallback?.();
+      }
     }
   };
 
@@ -560,79 +697,192 @@ Projects:
     processResumeContent(profileResume, 'SkillX Profile');
   };
 
-  // Fast Gemini Conversational Interviewer Step
+  // Authentic Indian IT Interviewer Turn Engine (conversational, adaptive, grounded in resume)
   const generateNextInterviewerTurn = async (
     prevQuestion: string | null,
     candidateAnswer: string | null,
-    nextIdx: number
-  ): Promise<{ reaction: string; question: string; score: number; strength: string; fix: string }> => {
-    const primarySkill = skills[(nextIdx - 1) % Math.max(1, skills.length)] || 'Java';
-    const primaryRole = roles[0] || 'Software Developer';
+    nextIdx: number,
+    historyTurns: QaTurn[]
+  ): Promise<{
+    reaction: string;
+    question: string;
+    score: number;
+    strength: string;
+    fix: string;
+    category: string;
+    needsCodePad?: boolean;
+  }> => {
+    const primarySkill = skills[(nextIdx - 2) % Math.max(1, skills.length)] || 'Java';
+    const primaryRole = roles[0] || 'Software Engineer';
     const projectRef = projectHighlights[0] || `your recent ${primarySkill} project`;
+    const isFinalQ = nextIdx >= totalQuestions;
 
-    // Local rapid fallback bank
     const buildLocalFallback = () => {
-      const questions = [
-        `Hi ${candidateFirst}! Thanks for joining. Looking at your resume for ${primaryRole}, walk me through ${projectRef} and the biggest technical challenge you solved.`,
-        `Good context! Focusing on ${primarySkill}, how do you structure clean, maintainable code and handle edge cases or failures in production?`,
-        `Let's go a bit deeper on ${skills[1] || 'SQL databases'}: how would you optimize slow queries or prevent data inconsistency during concurrent requests?`,
-        `Suppose you shipped a feature for ${primaryRole} and a bug appeared in production under heavy load. How would you debug and resolve it step by step?`,
-        `As we wrap up, why are you excited about this ${primaryRole} role, and what strength from your projects will help our team most?`,
-      ];
+      if (!prevQuestion) {
+        return {
+          reaction: '',
+          question: 'Good morning! Welcome to the interview. How are you doing today?',
+          score: 80,
+          strength: 'Opening greeting',
+          fix: '',
+          category: 'HR & Communication',
+          needsCodePad: false,
+        };
+      }
+
       const wordCount = (candidateAnswer || '').trim().split(/\s+/).filter(Boolean).length;
-      const sc = candidateAnswer ? Math.min(94, Math.max(68, 66 + Math.min(26, wordCount))) : 80;
+      const saidDontKnow = /don'?t know|not sure|no idea|skipped|pass/i.test(candidateAnswer || '');
+      const sc = saidDontKnow
+        ? 48
+        : candidateAnswer
+        ? Math.min(93, Math.max(54, 52 + Math.min(36, wordCount * 2)))
+        : 65;
+
+      const stageQuestions: Array<{ q: string; cat: string; code?: boolean }> = [
+        {
+          q: `That's good to hear. I'm ${persona.name}, ${persona.role}, and today I'll assess your core fundamentals, problem-solving, and projects. Could you briefly introduce yourself and walk me through your background?`,
+          cat: 'HR & Communication',
+        },
+        {
+          q: `Thanks ${candidateFirst}. Let's dive into ${skills[0] || 'Core Java'} — why is String immutable in Java, and what is the difference between String, StringBuilder, and StringBuffer?`,
+          cat: 'Core Technical',
+        },
+        {
+          q: `Good. Now open the Code / SQL Pad and write a small snippet: reverse a string or find the second largest distinct element in an integer array without sorting. Walk me through your time and space complexity.`,
+          cat: 'Coding & DSA',
+          code: true,
+        },
+        {
+          q: `Looking at your resume (${projectRef}), tell me the complete flow from frontend to backend to database, and what happens if two users update the same record concurrently?`,
+          cat: 'Project & Scenarios',
+        },
+        {
+          q: `Let's check ${skills.find((s) => /sql|mysql/i.test(s)) || 'SQL'}: what is the difference between WHERE and HAVING, and can you write an SQL query in the Code Pad to find the second highest salary?`,
+          cat: 'SQL & Database',
+          code: true,
+        },
+        {
+          q: `Suppose an API in your project starts returning a 500 error in production under load. Step by step, how would you debug and prevent it?`,
+          cat: 'Project & Scenarios',
+        },
+        {
+          q: `Finally ${candidateFirst}, are you comfortable relocating or working from the office, and do you have any questions for me?`,
+          cat: 'HR & Communication',
+        },
+      ];
+
+      const picked = isFinalQ
+        ? stageQuestions[stageQuestions.length - 1]
+        : stageQuestions[Math.min(stageQuestions.length - 2, Math.max(0, nextIdx - 2))];
+
+      const prevCat =
+        nextIdx <= 2
+          ? 'HR & Communication'
+          : stageQuestions[Math.min(stageQuestions.length - 1, Math.max(0, nextIdx - 3))].cat;
+
       return {
-        reaction: candidateAnswer
-          ? wordCount >= 18
-            ? 'Great breakdown—clear explanation and good technical ownership.'
-            : 'Thanks for sharing that. Try adding one concrete example or metric next time.'
-          : '',
-        question: questions[Math.min(questions.length - 1, nextIdx - 1)],
+        reaction: saidDontKnow
+          ? "That's completely alright if you're unsure—try thinking through the underlying principle."
+          : wordCount >= 18
+          ? 'Fair enough, let me note that down and probe a little deeper.'
+          : 'Okay—keep your explanations slightly more structured with a concrete example.',
+        question: picked.q,
         score: sc,
-        strength: wordCount >= 15 ? 'Clear structure and relevant technical vocabulary.' : 'Concise response.',
-        fix: wordCount >= 15 ? 'Add measurable impact or latency/scale numbers where possible.' : 'Elaborate with architecture details and trade-offs.',
+        strength: saidDontKnow
+          ? 'Honest about knowledge boundary rather than guessing.'
+          : wordCount >= 15
+          ? 'Structured answer with relevant technical context.'
+          : 'Concise direct reply.',
+        fix: saidDontKnow
+          ? 'Revise this core concept with hands-on implementation before your drive.'
+          : wordCount >= 15
+          ? 'Mention trade-offs, edge cases, and complexity clearly.'
+          : 'Expand beyond a 1-line summary using practical examples from your projects.',
+        category: prevCat,
+        needsCodePad: Boolean(picked.code),
       };
     };
+
+    // Always open naturally with the authentic Indian IT panel greeting
+    if (!prevQuestion) {
+      return {
+        reaction: '',
+        question: 'Good morning! Welcome to the interview. How are you doing today?',
+        score: 80,
+        strength: 'Opening greeting',
+        fix: '',
+        category: 'HR & Communication',
+        needsCodePad: false,
+      };
+    }
 
     if (!apiKey.trim() && !serverKeyConfigured) {
       return buildLocalFallback();
     }
 
-    const systemCtx = `You are ${persona.name} (${persona.role}), conducting a real-time live video interview with ${candidateFirst} for "${primaryRole}" (${level}).
-Candidate Skills: ${skills.join(', ')}
-Resume Highlights: ${projectHighlights.join(' | ')}
-Resume Snippet: ${resumeText.slice(0, 1200)}
-Round Focus: ${focusType}
-Turn: Question ${nextIdx} of ${totalQuestions}
+    const transcriptText = historyTurns
+      .slice(-5)
+      .map((t, i) => `Turn ${i + 1} [${t.category}]: Q="${t.question}" | A="${t.answer}" (Score ${t.score})`)
+      .join('\n');
 
-${
-  prevQuestion
-    ? `Previous Question: "${prevQuestion}"
-Candidate's Spoken Answer: "${candidateAnswer}"
-Respond strictly in valid JSON:
-{"reaction":"1 crisp conversational sentence reacting directly to their answer","score":70-96,"strength":"1 short phrase on what was good","fix":"1 short actionable fix","question":"Your next concise, natural interview question referencing their resume/skills or a smart follow-up (max 28 words)"}`
-    : `Respond strictly in valid JSON:
-{"reaction":"","score":80,"strength":"","fix":"","question":"A warm, natural 1-2 sentence opening greeting to ${candidateFirst} plus Question 1 tailored directly to their resume highlights (${projectRef})"}`
+    const roundGuidance =
+      nextIdx === 2
+        ? `Candidate just answered your greeting. Briefly respond warmly, introduce yourself as ${persona.name} (${persona.role}), state you will assess their ${skills.slice(0, 3).join(', ')} fundamentals and projects, and ask them to introduce themselves.`
+        : isFinalQ
+        ? `This is the FINAL question (turn ${nextIdx} of ${totalQuestions}). Ask a realistic Indian IT closing HR question (relocation/office/joining readiness + "Do you have any questions for us?").`
+        : focusType === 'Behavioral & HR'
+        ? `Keep questioning naturally across HR, team conflict, strengths/weaknesses, project ownership, and company readiness.`
+        : `Conduct an adaptive Indian IT technical & project interview grounded STRICTLY in the candidate's declared skills (${skills.join(', ')}) and resume. Ask ONE sharp follow-up OR transition smoothly across Core Fundamentals/OOP -> Coding/DSA -> SQL/Database -> Project Architecture & Real-World Production Scenarios (never assume frameworks they didn't list). If asking to write Java code or an SQL query, set "needsCodePad": true.`;
+
+    const systemCtx = `You are ${persona.name} (${persona.role}), a realistic Senior Technical Interviewer / HR Manager at an Indian IT company interviewing ${candidateFirst} for "${primaryRole}" (${level}).
+Be professional, realistic corporate Indian English, and objective—do NOT flatter wrong or shallow answers. Challenge incomplete answers with practical follow-ups; accept "I don't know" gracefully.
+Declared Skills (ONLY probe these): ${skills.join(', ')}
+Resume Highlights: ${projectHighlights.join(' | ')}
+Resume Text Snippet: ${resumeText.slice(0, 1400)}
+Interview Focus: ${focusType}
+Current Progress: Generating Question ${nextIdx} of ${totalQuestions}
+
+Recent Conversation History:
+${transcriptText || 'Turn 1: Good morning! Welcome to the interview. How are you doing today?'}
+
+Latest Asked Question: "${prevQuestion}"
+Candidate's Latest Answer: "${candidateAnswer}"
+
+Instruction for Next Step: ${roundGuidance}
+
+Evaluate the candidate's LATEST answer honestly (0-100; incomplete=45-65, average=66-78, strong=79-95) and produce the single next spoken interviewer question.
+Respond STRICTLY in valid JSON:
+{
+  "reaction": "1 short crisp spoken reaction evaluating or acknowledging their latest answer",
+  "score": 78,
+  "category": "HR & Communication|Core Technical|Coding & DSA|SQL & Database|Project & Scenarios",
+  "strength": "1 concise strength in their latest answer",
+  "fix": "1 concrete mistake or improvement tip (or empty string if greeting reply)",
+  "needsCodePad": false,
+  "question": "Your single natural spoken next question (max 34 words)"
 }`;
 
-    // Try backend Gemini proxy first if serverKeyConfigured, or direct client Gemini call
+    const parseJsonReply = (rawOut: string) => {
+      const match = rawOut.match(/\{[\s\S]*\}/);
+      if (!match) return null;
+      const parsed = JSON.parse(match[0]);
+      if (!parsed.question) return null;
+      return {
+        reaction: parsed.reaction || '',
+        question: parsed.question,
+        score: Math.max(25, Math.min(98, Number(parsed.score) || 75)),
+        strength: parsed.strength || 'Clear response.',
+        fix: parsed.fix || 'Add a concrete example from your code or project.',
+        category: parsed.category || 'Core Technical',
+        needsCodePad: Boolean(parsed.needsCodePad),
+      };
+    };
+
     if (serverKeyConfigured && !apiKey.trim()) {
       try {
         const res = await api.post('/ai/gemini', { prompt: systemCtx });
-        const rawOut = res.data?.data?.text || '';
-        const match = rawOut.match(/\{[\s\S]*\}/);
-        if (match) {
-          const parsed = JSON.parse(match[0]);
-          if (parsed.question) {
-            return {
-              reaction: parsed.reaction || '',
-              question: parsed.question,
-              score: Number(parsed.score) || 82,
-              strength: parsed.strength || 'Clear explanation.',
-              fix: parsed.fix || 'Include a concrete code or metric example.',
-            };
-          }
-        }
+        const parsed = parseJsonReply(res.data?.data?.text || '');
+        if (parsed) return parsed;
       } catch {
         return buildLocalFallback();
       }
@@ -649,20 +899,8 @@ Respond strictly in valid JSON:
           }
         );
         const data = await res.json();
-        const rawOut = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const match = rawOut.match(/\{[\s\S]*\}/);
-        if (res.ok && match) {
-          const parsed = JSON.parse(match[0]);
-          if (parsed.question) {
-            return {
-              reaction: parsed.reaction || '',
-              question: parsed.question,
-              score: Number(parsed.score) || 82,
-              strength: parsed.strength || 'Clear explanation.',
-              fix: parsed.fix || 'Include a concrete code or metric example.',
-            };
-          }
-        }
+        const parsed = res.ok ? parseJsonReply(data?.candidates?.[0]?.content?.parts?.[0]?.text || '') : null;
+        if (parsed) return parsed;
       } catch {
         continue;
       }
@@ -678,10 +916,12 @@ Respond strictly in valid JSON:
     setTurns([]);
     setQuestionIndex(1);
     setAnswerDraft('');
+    setCodeDraft('');
+    setShowCodePad(false);
     setInterviewerReaction('');
     setEvaluating(true);
 
-    const firstTurn = await generateNextInterviewerTurn(null, null, 1);
+    const firstTurn = await generateNextInterviewerTurn(null, null, 1, []);
     setCurrentQuestion(firstTurn.question);
     setEvaluating(false);
     speakInterviewer(firstTurn.question, () => {
@@ -694,35 +934,46 @@ Respond strictly in valid JSON:
     stopRecognition();
     stopSpeaking();
 
-    const finalAns = draftRef.current.trim() || answerDraft.trim() || '(No verbal answer recorded)';
+    const writtenCode = codeDraftRef.current.trim();
+    const spokenPart = draftRef.current.trim() || answerDraft.trim();
+    const combinedAnswer = writtenCode
+      ? `${spokenPart || 'Submitted implementation in code pad.'}\n\n[${codeLang.toUpperCase()} Code Submitted]:\n${writtenCode}`
+      : spokenPart || '(No verbal answer recorded)';
+
     setEvaluating(true);
     setNodTrigger((n) => n + 1);
 
     const isLast = questionIndex >= totalQuestions;
     const evalRes = await generateNextInterviewerTurn(
       currentQuestion,
-      finalAns,
-      isLast ? totalQuestions : questionIndex + 1
+      combinedAnswer,
+      isLast ? totalQuestions : questionIndex + 1,
+      turns
     );
 
     const updatedTurns: QaTurn[] = [
       ...turns,
       {
         question: currentQuestion,
-        answer: finalAns,
+        answer: spokenPart || '(Submitted code solution)',
         reaction: evalRes.reaction,
         score: evalRes.score,
         strength: evalRes.strength,
         fix: evalRes.fix,
+        category: evalRes.category,
+        submittedCode: writtenCode || undefined,
       },
     ];
     setTurns(updatedTurns);
     setAnswerDraft('');
     draftRef.current = '';
+    setCodeDraft('');
+    codeDraftRef.current = '';
     setEvaluating(false);
 
     if (isLast) {
-      const closing = `${evalRes.reaction} That completes our ${totalQuestions} questions today. Great job ${candidateFirst}—preparing your detailed scorecard now!`;
+      setShowCodePad(false);
+      const closing = `${evalRes.reaction} Thank you for your time today, ${candidateFirst}. It was nice interacting with you—we will evaluate your performance and generate your detailed scorecard right now.`;
       setInterviewerReaction(evalRes.reaction);
       speakInterviewer(closing, () => {
         finishInterview();
@@ -731,6 +982,14 @@ Respond strictly in valid JSON:
       setQuestionIndex((i) => i + 1);
       setInterviewerReaction(evalRes.reaction);
       setCurrentQuestion(evalRes.question);
+      if (evalRes.needsCodePad) {
+        if (/\bsql\b|select\s+|query|table|salary/i.test(evalRes.question)) {
+          setCodeLang('sql');
+        } else {
+          setCodeLang('java');
+        }
+        setShowCodePad(true);
+      }
       const spoken = evalRes.reaction ? `${evalRes.reaction} ${evalRes.question}` : evalRes.question;
       speakInterviewer(spoken, () => {
         if (!micMuted) startRecognition();
@@ -1213,9 +1472,9 @@ Respond strictly in valid JSON:
                 </span>
                 <div className="grid grid-cols-3 gap-2">
                   {[
-                    { m: 5, qs: '3 questions' },
-                    { m: 10, qs: '5 questions' },
-                    { m: 15, qs: '7 questions' },
+                    { m: 5, qs: '5 exchanges' },
+                    { m: 10, qs: '7 exchanges' },
+                    { m: 15, qs: '10 exchanges' },
                   ].map((d) => (
                     <button
                       key={d.m}
@@ -1351,12 +1610,14 @@ Respond strictly in valid JSON:
 
           {/* Video Stage */}
           <div className="relative aspect-video min-h-[380px] rounded-2xl overflow-hidden bg-[#09090b] border border-zinc-300 dark:border-[#26262a] shadow-2xl">
-            {/* Real-Time Canvas Interviewer with Lip Movement, Eye Blinks & Head Nod */}
+            {/* Real-Time 3D WebGL Talking Interviewer Model (CNN Audio Visemes + Natural Blinks) */}
             <LiveInterviewerViewport
+              ref={avatarHandleRef}
               personaId={persona.id}
               imageUrl={persona.imageUrl}
               speaking={interviewerSpeaking}
               listening={isListening}
+              thinking={evaluating}
               wordPulseCount={wordPulseCount}
               nodTrigger={nodTrigger}
             />
@@ -1461,6 +1722,56 @@ Respond strictly in valid JSON:
             </div>
           </div>
 
+          {/* Live Coding / SQL Scratchpad (collapsible when interviewer asks code/query) */}
+          {showCodePad && (
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#141416] border border-blue-500/35 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Code2 className="w-4 h-4 text-blue-500" />
+                  <span className="text-xs font-semibold text-zinc-900 dark:text-white">
+                    Live Coding &amp; SQL Pad (evaluated with your answer)
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {(['java', 'sql'] as const).map((lang) => (
+                    <button
+                      key={lang}
+                      type="button"
+                      onClick={() => setCodeLang(lang)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold uppercase cursor-pointer ${
+                        codeLang === lang
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-zinc-100 dark:bg-[#1b1b1e] text-zinc-600 dark:text-zinc-400'
+                      }`}
+                    >
+                      {lang}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setShowCodePad(false)}
+                    className="p-1 rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
+                    title="Hide Code Pad"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+              <textarea
+                rows={7}
+                spellCheck={false}
+                value={codeDraft}
+                onChange={(e) => setCodeDraft(e.target.value)}
+                placeholder={
+                  codeLang === 'java'
+                    ? '// Write your Java solution here (clean method + time/space complexity)...\npublic static int[] twoSum(int[] nums, int target) {\n    \n}'
+                    : '-- Write your SQL query here...\nSELECT MAX(salary) FROM employees WHERE salary < (SELECT MAX(salary) FROM employees);'
+                }
+                className="w-full p-3.5 rounded-xl bg-zinc-950 text-emerald-300 font-mono text-xs border border-zinc-800 outline-none focus:border-blue-500 resize-y leading-relaxed"
+              />
+            </div>
+          )}
+
           {/* Live Answer Input + Call Controls Dock */}
           <div className="p-4 rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] space-y-3">
             <div className="flex flex-col sm:flex-row gap-2.5">
@@ -1527,6 +1838,19 @@ Respond strictly in valid JSON:
 
                 <button
                   type="button"
+                  onClick={() => setShowCodePad((v) => !v)}
+                  className={`px-3 py-2 rounded-xl text-xs font-medium border flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    showCodePad
+                      ? 'bg-blue-600 border-blue-500 text-white'
+                      : 'bg-zinc-100 dark:bg-[#1b1b1e] border-zinc-200 dark:border-[#2a2a30] text-zinc-700 dark:text-zinc-300'
+                  }`}
+                >
+                  <Code2 className="w-3.5 h-3.5" />
+                  <span>{showCodePad ? 'Hide Code Pad' : 'Code / SQL Pad'}</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => speakInterviewer(currentQuestion)}
                   className="px-3 py-2 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-xs font-medium text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 cursor-pointer"
                 >
@@ -1558,89 +1882,203 @@ Respond strictly in valid JSON:
       )}
 
       {/* ==================== STAGE 5: PERFORMANCE SCORECARD ==================== */}
-      {stage === 'report' && (
-        <div className="space-y-5">
-          <div className="p-6 rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-[11px] font-semibold border border-emerald-500/30">
-                <Award className="w-3.5 h-3.5" />
-                <span>Mock Interview Completed</span>
-              </div>
-              <h1 className="text-2xl font-bold text-zinc-900 dark:text-white">
-                Performance Feedback Report
-              </h1>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                {roles[0]} · Interviewed by {persona.name} · {formatTimer(elapsedSeconds)}
-              </p>
-            </div>
+      {stage === 'report' && (() => {
+        const finalScore = overallScore || 0;
+        const verdict =
+          finalScore >= 80 ? 'Strong' : finalScore >= 62 ? 'Average' : 'Needs Improvement';
+        const verdictCls =
+          verdict === 'Strong'
+            ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
+            : verdict === 'Average'
+            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35'
+            : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35';
 
-            <div className="flex items-center gap-3">
-              <div className="px-5 py-3 rounded-2xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-center">
-                <div className="text-[10px] uppercase text-zinc-500 dark:text-zinc-400 font-semibold">
-                  Readiness Score
-                </div>
-                <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                  {overallScore || 82}%
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setStage('lobby')}
-                className="px-4 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer"
-              >
-                Practice Again
-              </button>
-            </div>
-          </div>
+        const categoryGroups = Array.from(
+          turns.reduce((map, t) => {
+            const k = t.category || 'Core Technical';
+            const arr = map.get(k) || [];
+            arr.push(t.score);
+            map.set(k, arr);
+            return map;
+          }, new Map<string, number[]>())
+        ).map(([cat, scores]) => ({
+          cat,
+          avg: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length),
+          count: scores.length,
+        }));
 
-          <div className="space-y-3">
-            {turns.length === 0 ? (
-              <div className="p-8 text-center rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] text-xs text-zinc-500">
-                Session ended before submitting an answer. Click Practice Again to complete a full round.
+        const strongPoints = turns.filter((t) => t.score >= 76 && t.strength).map((t) => t.strength);
+        const weakPoints = turns.filter((t) => t.fix && t.fix.trim()).map((t) => t.fix);
+
+        return (
+          <div className="space-y-5">
+            <div className="p-6 rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-zinc-100 dark:bg-[#1b1b1e] text-zinc-700 dark:text-zinc-300 text-[11px] font-semibold border border-zinc-200 dark:border-[#2a2a30]">
+                    <Award className="w-3.5 h-3.5 text-amber-500" />
+                    <span>Interview Evaluation</span>
+                  </div>
+                  {turns.length > 0 && (
+                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${verdictCls}`}>
+                      Verdict: {verdict}
+                    </span>
+                  )}
+                </div>
+                <h1 className="text-2xl font-bold text-zinc-900 dark:text-white">
+                  Performance Feedback Report
+                </h1>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  {roles[0]} · Panelist: {persona.name} · Duration: {formatTimer(elapsedSeconds)}
+                </p>
               </div>
-            ) : (
-              turns.map((t, idx) => (
-                <div
-                  key={idx}
-                  className="p-5 rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] space-y-3 text-xs"
+
+              <div className="flex items-center gap-3">
+                <div className="px-5 py-3 rounded-2xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-center">
+                  <div className="text-[10px] uppercase text-zinc-500 dark:text-zinc-400 font-semibold">
+                    Overall Score
+                  </div>
+                  <div className="text-2xl font-bold text-zinc-900 dark:text-white tabular-nums">
+                    {turns.length > 0 ? `${finalScore} / 100` : '--'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setStage('lobby')}
+                  className="px-4 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold cursor-pointer"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <span className="text-[10px] font-semibold uppercase text-zinc-500 dark:text-zinc-400">
-                        Question {idx + 1}
-                      </span>
-                      <h3 className="text-sm font-semibold text-zinc-900 dark:text-white mt-0.5">
-                        {t.question}
-                      </h3>
-                    </div>
-                    <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold tabular-nums shrink-0">
-                      {t.score}%
-                    </span>
-                  </div>
+                  Practice Again
+                </button>
+              </div>
+            </div>
 
-                  <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#18181b] border border-zinc-200 dark:border-[#26262a] text-zinc-700 dark:text-zinc-300">
-                    <span className="font-semibold text-zinc-900 dark:text-white block mb-1">
-                      Your Response:
-                    </span>
-                    {t.answer}
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-800 dark:text-emerald-300">
-                      <span className="font-semibold block mb-0.5">What worked well</span>
-                      {t.strength}
-                    </div>
-                    <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-800 dark:text-amber-300">
-                      <span className="font-semibold block mb-0.5">What to fix next time</span>
-                      {t.fix}
-                    </div>
+            {turns.length > 0 && (
+              <>
+                {/* Category Score Bars */}
+                <div className="p-5 rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] space-y-3">
+                  <h2 className="text-sm font-semibold text-zinc-900 dark:text-white">
+                    Category Breakdown
+                  </h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {categoryGroups.map((g) => (
+                      <div
+                        key={g.cat}
+                        className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#18181b] border border-zinc-200 dark:border-[#26262a] space-y-2"
+                      >
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-medium text-zinc-800 dark:text-zinc-200 truncate">
+                            {g.cat}
+                          </span>
+                          <span className="font-bold text-zinc-900 dark:text-white tabular-nums">
+                            {g.avg}/100
+                          </span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${
+                              g.avg >= 80
+                                ? 'bg-emerald-500'
+                                : g.avg >= 62
+                                ? 'bg-amber-500'
+                                : 'bg-rose-500'
+                            }`}
+                            style={{ width: `${g.avg}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 </div>
-              ))
+
+                {/* Strong & Weak Summary */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                  <div className="p-5 rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] space-y-2">
+                    <h3 className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                      Strong Areas
+                    </h3>
+                    <ul className="space-y-1.5 list-disc pl-4 text-zinc-700 dark:text-zinc-300">
+                      {(strongPoints.length > 0
+                        ? strongPoints
+                        : ['Completed responses and participated in the live call.']
+                      ).map((pt, i) => (
+                        <li key={i}>{pt}</li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="p-5 rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] space-y-2">
+                    <h3 className="text-sm font-semibold text-amber-700 dark:text-amber-400">
+                      Recommended Focus &amp; Fixes
+                    </h3>
+                    <ul className="space-y-1.5 list-disc pl-4 text-zinc-700 dark:text-zinc-300">
+                      {(weakPoints.length > 0
+                        ? weakPoints
+                        : ['Keep practicing concise STAR project explanations and time/space analysis.']
+                      ).map((pt, i) => (
+                        <li key={i}>{pt}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </>
             )}
+
+            <div className="space-y-3">
+              {turns.length === 0 ? (
+                <div className="p-8 text-center rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] text-xs text-zinc-500">
+                  Session ended before submitting an answer. Click Practice Again to complete a round.
+                </div>
+              ) : (
+                turns.map((t, idx) => (
+                  <div
+                    key={idx}
+                    className="p-5 rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] space-y-3 text-xs"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <span className="text-[10px] font-semibold uppercase text-zinc-500 dark:text-zinc-400">
+                          Question {idx + 1} · {t.category}
+                        </span>
+                        <h3 className="text-sm font-semibold text-zinc-900 dark:text-white mt-0.5">
+                          {t.question}
+                        </h3>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-[#1b1b1e] text-zinc-900 dark:text-white font-bold tabular-nums shrink-0 border border-zinc-200 dark:border-[#2a2a30]">
+                        {t.score}/100
+                      </span>
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#18181b] border border-zinc-200 dark:border-[#26262a] text-zinc-700 dark:text-zinc-300 space-y-2">
+                      <div>
+                        <span className="font-semibold text-zinc-900 dark:text-white block mb-1">
+                          Your Response:
+                        </span>
+                        {t.answer}
+                      </div>
+                      {t.submittedCode && (
+                        <pre className="p-2.5 rounded-lg bg-zinc-950 text-emerald-300 font-mono text-[11px] overflow-x-auto border border-zinc-800">
+                          {t.submittedCode}
+                        </pre>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-800 dark:text-emerald-300">
+                        <span className="font-semibold block mb-0.5">What worked well</span>
+                        {t.strength}
+                      </div>
+                      <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-800 dark:text-amber-300">
+                        <span className="font-semibold block mb-0.5">Correction / Next Step</span>
+                        {t.fix || 'Keep this clarity and pace consistent.'}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 };
