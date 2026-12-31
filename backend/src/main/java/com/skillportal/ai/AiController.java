@@ -189,6 +189,7 @@ public class AiController {
                     return ResponseEntity.ok()
                             .contentType(MediaType.parseMediaType("audio/mpeg"))
                             .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                            .header("X-TTS-Provider", "elevenlabs")
                             .body(elevenResp.body());
                 }
             } catch (Exception ignored) {
@@ -204,55 +205,64 @@ public class AiController {
                     "Read aloud smoothly in a warm, natural conversational Indian English accent, approachable corporate tone: \""
                             + clippedText.replace("\"", "'")
                             + "\"";
-            try {
-                String payload = objectMapper.writeValueAsString(Map.of(
-                        "contents", List.of(Map.of(
-                                "role", "user",
-                                "parts", List.of(Map.of("text", directorScript))
-                        )),
-                        "generationConfig", Map.of(
-                                "responseModalities", List.of("AUDIO"),
-                                "temperature", 0.4,
-                                "speechConfig", Map.of(
-                                        "voiceConfig", Map.of(
-                                                "prebuiltVoiceConfig", Map.of("voiceName", voiceName)
-                                        )
-                                )
-                        )
-                ));
-
-                HttpRequest req = HttpRequest.newBuilder()
-                        .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/"
-                                + "gemini-2.5-flash-preview-tts:generateContent?key=" + keyToUse))
-                        .timeout(Duration.ofSeconds(10))
-                        .header("Content-Type", "application/json")
-                        .POST(HttpRequest.BodyPublishers.ofString(payload))
-                        .build();
-
-                HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
-                if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
-                    JsonNode inlineData = objectMapper.readTree(resp.body())
-                            .path("candidates").path(0)
-                            .path("content").path("parts").path(0)
-                            .path("inlineData");
-                    String base64 = inlineData.path("data").asText("");
-                    if (!base64.isEmpty()) {
-                        String mime = inlineData.path("mimeType").asText("audio/L16;rate=24000");
-                        int sampleRate = 24000;
-                        Matcher m = Pattern.compile("rate=(\\d+)").matcher(mime);
-                        if (m.find()) {
-                            sampleRate = Integer.parseInt(m.group(1));
-                        }
-                        byte[] pcm = Base64.getDecoder().decode(base64);
-                        byte[] wav = mime.contains("wav") ? pcm : wrapPcmAsWav(pcm, sampleRate, 1, 16);
-                        return ResponseEntity.ok()
-                                .header(HttpHeaders.CONTENT_TYPE, "audio/wav")
-                                .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                                .body(wav);
+            for (boolean useMinimalCfg : new boolean[]{false, true}) {
+                try {
+                    String textForModel = useMinimalCfg ? clippedText : directorScript;
+                    Map<String, Object> genCfg = new HashMap<>();
+                    genCfg.put("responseModalities", List.of("AUDIO"));
+                    if (!useMinimalCfg) {
+                        genCfg.put("temperature", 0.4);
                     }
+                    genCfg.put("speechConfig", Map.of(
+                            "voiceConfig", Map.of(
+                                    "prebuiltVoiceConfig", Map.of("voiceName", voiceName)
+                            )
+                    ));
+
+                    String payload = objectMapper.writeValueAsString(Map.of(
+                            "contents", List.of(Map.of(
+                                    "role", "user",
+                                    "parts", List.of(Map.of("text", textForModel))
+                            )),
+                            "generationConfig", genCfg
+                    ));
+
+                    HttpRequest req = HttpRequest.newBuilder()
+                            .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/"
+                                    + "gemini-2.5-flash-preview-tts:generateContent?key=" + keyToUse))
+                            .timeout(Duration.ofSeconds(10))
+                            .header("Content-Type", "application/json")
+                            .POST(HttpRequest.BodyPublishers.ofString(payload))
+                            .build();
+
+                    HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+                    if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                        JsonNode inlineData = objectMapper.readTree(resp.body())
+                                .path("candidates").path(0)
+                                .path("content").path("parts").path(0)
+                                .path("inlineData");
+                        String base64 = inlineData.path("data").asText("");
+                        if (!base64.isEmpty()) {
+                            String mime = inlineData.path("mimeType").asText("audio/L16;rate=24000");
+                            int sampleRate = 24000;
+                            Matcher m = Pattern.compile("rate=(\\d+)").matcher(mime);
+                            if (m.find()) {
+                                sampleRate = Integer.parseInt(m.group(1));
+                            }
+                            byte[] pcm = Base64.getDecoder().decode(base64);
+                            byte[] wav = mime.contains("wav") ? pcm : wrapPcmAsWav(pcm, sampleRate, 1, 16);
+                            return ResponseEntity.ok()
+                                    .header(HttpHeaders.CONTENT_TYPE, "audio/wav")
+                                    .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                                    .header("X-TTS-Provider", useMinimalCfg ? "gemini-tts-plain" : "gemini-tts-indian")
+                                    .body(wav);
+                        }
+                    } else if (resp.statusCode() != 400) {
+                        break;
+                    }
+                } catch (Exception ignored) {
+                    if (useMinimalCfg) break;
                 }
-            } catch (Exception ignored) {
-                // Fall through cleanly to Google en-IN TTS
             }
         }
 
@@ -282,6 +292,7 @@ public class AiController {
                 return ResponseEntity.ok()
                         .contentType(MediaType.parseMediaType("audio/mpeg"))
                         .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                        .header("X-TTS-Provider", "google-en-in")
                         .body(mp3Bytes);
             }
         } catch (Exception ignored) {

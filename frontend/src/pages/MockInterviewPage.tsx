@@ -34,7 +34,7 @@ import {
   LiveInterviewerViewport,
   type LiveInterviewerHandle,
 } from '../components/interview/LiveInterviewerViewport';
-import { unlockSharedAudioContext } from '../utils/audioUnlock';
+import { unlockSharedAudioContext, playAudioViaSharedContext } from '../utils/audioUnlock';
 
 type Stage = 'upload' | 'confirm' | 'lobby' | 'call' | 'report';
 type ExperienceLevel = 'New to the field' | 'Experienced' | 'Senior' | 'Lead';
@@ -687,15 +687,10 @@ export const MockInterviewPage: React.FC = () => {
       /en[-_]?in|neerja|prabhat|rishi|veena|sangeeta|heera|ravi|lekha|india/i.test(v.lang + ' ' + v.name)
     );
 
-    // Use Cloud audio when:
-    // 1) User toggled HD/Studio audio
-    // 2) ElevenLabs (Bunty / Monika) is active
-    // 3) Device browser has no native en-IN voice (e.g. Windows Chrome only has US voices) -> auto en-IN ~250ms!
     const useCloudAudio =
-      avatarHandleRef.current &&
-      (voiceModeRef.current === 'hd' || hasElevenLabs || !hasNativeIndianVoice);
+      voiceModeRef.current === 'hd' || hasElevenLabs || !hasNativeIndianVoice;
 
-    if (useCloudAudio && avatarHandleRef.current) {
+    if (useCloudAudio) {
       const cloudMode: 'hd' | 'indian-fast' =
         voiceModeRef.current === 'hd' || hasElevenLabs ? 'hd' : 'indian-fast';
       const greetingExact = 'Good morning! Welcome to the interview. How are you doing today?';
@@ -721,7 +716,11 @@ export const MockInterviewPage: React.FC = () => {
         try {
           interviewerSpeakingRef.current = true;
           setInterviewerSpeaking(true);
-          await avatarHandleRef.current.speakAudio(audioBytes, segment);
+          if (avatarHandleRef.current) {
+            await avatarHandleRef.current.speakAudio(audioBytes, segment);
+          } else {
+            await playAudioViaSharedContext(audioBytes);
+          }
           playedAnyAudio = true;
           if (runId !== speechRunIdRef.current) return;
         } catch {
@@ -777,6 +776,7 @@ export const MockInterviewPage: React.FC = () => {
       utt.pitch = isNeuralVoice ? 1.0 : persona.id === 'maya' ? 1.03 : 0.95;
 
       let finished = false;
+      let retriedDefaultVoice = false;
       const finishOsSpeech = () => {
         if (finished) return;
         finished = true;
@@ -796,19 +796,36 @@ export const MockInterviewPage: React.FC = () => {
       const estWords = Math.max(4, combinedText.split(/\s+/).length);
       speechKeepAliveRef.current = window.setTimeout(finishOsSpeech, estWords * 550 + 3000);
 
-      utt.onstart = () => {
-        if (runId !== speechRunIdRef.current) return;
-        interviewerSpeakingRef.current = true;
-        setInterviewerSpeaking(true);
-        avatarHandleRef.current?.startTextLipSync(combinedText);
+      const attachUtteranceHandlers = (u: SpeechSynthesisUtterance) => {
+        u.onstart = () => {
+          if (runId !== speechRunIdRef.current) return;
+          interviewerSpeakingRef.current = true;
+          setInterviewerSpeaking(true);
+          avatarHandleRef.current?.startTextLipSync(combinedText);
+        };
+        u.onboundary = (ev: SpeechSynthesisEvent) => {
+          if (runId !== speechRunIdRef.current) return;
+          setWordPulseCount((c) => c + 1);
+          avatarHandleRef.current?.syncCharIndex(ev.charIndex);
+        };
+        u.onend = finishOsSpeech;
+        u.onerror = () => {
+          // If a selected remote OS voice fails, retry once cleanly with system default voice
+          if (!retriedDefaultVoice && u.voice && runId === speechRunIdRef.current) {
+            retriedDefaultVoice = true;
+            const fallbackUtt = new SpeechSynthesisUtterance(combinedText);
+            fallbackUtt.lang = 'en-IN';
+            fallbackUtt.rate = 0.98;
+            attachUtteranceHandlers(fallbackUtt);
+            try {
+              window.speechSynthesis.speak(fallbackUtt);
+              return;
+            } catch {}
+          }
+          finishOsSpeech();
+        };
       };
-      utt.onboundary = (ev: SpeechSynthesisEvent) => {
-        if (runId !== speechRunIdRef.current) return;
-        setWordPulseCount((c) => c + 1);
-        avatarHandleRef.current?.syncCharIndex(ev.charIndex);
-      };
-      utt.onend = finishOsSpeech;
-      utt.onerror = finishOsSpeech;
+      attachUtteranceHandlers(utt);
 
       interviewerSpeakingRef.current = true;
       setInterviewerSpeaking(true);
@@ -1441,6 +1458,8 @@ JSON only: {"reaction":"max 12w natural human Indian conversational reaction","s
     setCurrentQuestion(firstTurn.question);
     setLiveFeed([{ role: 'interviewer', text: firstTurn.question, tag: 'Opening' }]);
     setEvaluating(false);
+    // Allow React 1 frame to mount <LiveInterviewerViewport ref={avatarHandleRef} /> before speaking
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     speakInterviewer(firstTurn.question, () => {
       if (!micMutedRef.current) startRecognition(false);
     });
