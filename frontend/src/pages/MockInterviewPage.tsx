@@ -88,46 +88,46 @@ interface CurriculumStageMeta {
 const CURRICULUM_STAGES: CurriculumStageMeta[] = [
   {
     stage: 1,
-    title: 'Introduction & Basic Java',
+    title: 'Java Basics & Execution',
     category: 'HR & Communication',
-    topics: 'Self-introduction, JDK/JRE/JVM architecture, variables, data types, operators, conditionals, loops',
+    topics: 'Self-introduction, Java features & data types, combined JDK vs JRE vs JVM + platform independence & bytecode execution, classes/objects/constructors',
   },
   {
     stage: 2,
-    title: 'Core Java Fundamentals',
+    title: 'OOP Concepts & Design',
     category: 'Core Technical',
-    topics: 'Classes & objects, constructors, static & final keywords, String immutability vs StringBuilder, arrays, access modifiers',
+    topics: 'Four pillars of OOP with real-world examples, encapsulation, inheritance -> multiple class inheritance -> Diamond Problem & interfaces, overloading vs overriding, abstract class vs interface',
   },
   {
     stage: 3,
-    title: 'OOP Concepts & Design',
+    title: 'Core Java & Strings',
     category: 'Core Technical',
-    topics: 'Encapsulation, Inheritance, Polymorphism, Abstraction, Interfaces vs Abstract classes, overloading/overriding, real-world banking/ecommerce scenarios',
+    topics: '== vs .equals(), hashCode-equals contract, String immutability + String vs StringBuilder vs StringBuffer, arrays, static vs final keywords',
   },
   {
     stage: 4,
-    title: 'Advanced Java & Collections',
+    title: 'Exceptions, Collections & Threads',
     category: 'Core Technical',
-    topics: 'Exception handling (try-catch-finally, throw/throws, custom exceptions), ArrayList vs LinkedList, HashMap internals, multithreading, JDBC architecture & steps',
+    topics: 'Exception handling (try-catch-finally, multiple catch blocks, throw vs throws), ArrayList vs LinkedList, HashMap internal working & collisions, multithreading lifecycle',
   },
   {
     stage: 5,
-    title: 'SQL & Database Systems',
+    title: 'JDBC & SQL Databases',
     category: 'SQL & Database',
-    topics: 'SELECT/WHERE/ORDER BY/GROUP BY/HAVING, INNER/LEFT JOIN, subqueries, aggregate functions, PK/FK constraints, normalization, indexes, SQL query coding',
+    topics: 'JDBC architecture & PreparedStatement SQL-injection prevention, SQL SELECT/WHERE/ORDER BY/GROUP BY/HAVING, INNER/LEFT JOINs, subqueries, keys & SQL coding',
     codeEncouraged: true,
   },
   {
     stage: 6,
-    title: 'Frameworks & Project Architecture',
+    title: 'Hibernate, Spring Boot & Projects',
     category: 'Project & Scenarios',
-    topics: 'Hibernate/ORM, Spring Boot REST APIs, Dependency Injection, MVC architecture, candidate resume project end-to-end flow, individual contribution & bottlenecks',
+    topics: 'Hibernate/ORM basics, Spring Boot REST APIs & Dependency Injection/IoC, candidate resume project end-to-end architecture, individual contribution & bottlenecks',
   },
   {
     stage: 7,
-    title: 'Practical Coding & Scenarios',
+    title: 'Practical Coding & Production Scenarios',
     category: 'Coding & DSA',
-    topics: 'Array/String Java coding, output prediction, debugging slow DB queries or HTTP 500 errors, edge-case handling & complexity trade-offs',
+    topics: 'Array/String Java coding, edge cases & complexity trade-offs, debugging slow DB queries or HTTP 500 errors cleanly',
     codeEncouraged: true,
   },
 ];
@@ -398,6 +398,13 @@ export const MockInterviewPage: React.FC = () => {
   const [showTranscript, setShowTranscript] = useState(true);
   const [lastLatencyMs, setLastLatencyMs] = useState<number | null>(null);
   const [activeVoiceLabel, setActiveVoiceLabel] = useState<string>('Indian Neural');
+  const [micRms, setMicRms] = useState<number>(0);
+  const [noiseFloorRmsState, setNoiseFloorRmsState] = useState<number>(0.008);
+  const [speechDetected, setSpeechDetected] = useState<boolean>(false);
+  const [silenceElapsedMs, setSilenceElapsedMs] = useState<number>(0);
+  const [vadStatus, setVadStatus] = useState<
+    'IDLE' | 'LISTENING' | 'SPEAKING' | 'SILENCE_COUNTDOWN' | 'FINALIZING' | 'SUBMITTING' | 'AI_SPEAKING' | 'PAUSED'
+  >('IDLE');
   const [liveFeed, setLiveFeed] = useState<Array<{ role: 'interviewer' | 'candidate' | 'note'; text: string; tag?: string }>>([]);
 
   const totalQuestions = durationMins <= 10 ? 8 : durationMins <= 15 ? 12 : durationMins <= 20 ? 16 : 24;
@@ -426,9 +433,16 @@ export const MockInterviewPage: React.FC = () => {
   const autoSendVoiceRef = useRef<boolean>(true);
   const voiceModeRef = useRef<'hd' | 'realtime'>('hd');
   const micLevelRef = useRef<number>(0);
-  const noiseFloorRef = useRef<number>(6);
+  const micRmsRef = useRef<number>(0);
+  const noiseFloorRef = useRef<number>(0.008);
+  const speechDetectedRef = useRef<boolean>(false);
+  const isVocalizingRef = useRef<boolean>(false);
+  const vadBelowOffsetSinceRef = useRef<number>(0);
   const lastSpeechActivityAtRef = useRef<number>(0);
+  const lastTranscriptChangeAtRef = useRef<number>(0);
   const vadActiveSpeechMsRef = useRef<number>(0);
+  const elevatedNoiseSinceRef = useRef<number>(0);
+  const finalizingVadRef = useRef<boolean>(false);
   const hasInterimSpeechRef = useRef<boolean>(false);
   const lastWaveUiPushRef = useRef<number>(0);
   const recognitionTokenRef = useRef<number>(0);
@@ -456,6 +470,8 @@ export const MockInterviewPage: React.FC = () => {
   const ttsAbortRef = useRef<AbortController | null>(null);
   const currentStageRef = useRef<number>(1);
   const difficultyTierRef = useRef<DifficultyTier>('Beginner');
+  const followUpDepthRef = useRef<number>(0);
+  const activeConceptRef = useRef<string>('');
   const voicesCacheRef = useRef<SpeechSynthesisVoice[]>([]);
   const speechKeepAliveRef = useRef<number | null>(null);
   const elevenKeyRef = useRef<string>('');
@@ -532,75 +548,140 @@ export const MockInterviewPage: React.FC = () => {
     difficultyTierRef.current = difficultyTier;
   }, [difficultyTier]);
 
-  // Self-healing SpeechRecognition watchdog + Adaptive 2.5s VAD Auto-Submit + Spacebar barge-in
+  // Self-healing SpeechRecognition watchdog + True RMS Hysteresis 2.5s VAD Auto-Submit + Spacebar barge-in
   useEffect(() => {
     if (stage !== 'call') return;
-    const watchdog = window.setInterval(() => {
+
+    const triggerFinalizeAndSubmit = () => {
       if (
-        !shouldListenRef.current ||
-        micMutedRef.current ||
-        pausedRef.current ||
-        interviewerSpeakingRef.current ||
+        finalizingVadRef.current ||
+        submittingRef.current ||
         evaluatingRef.current ||
-        submittingRef.current
+        interviewerSpeakingRef.current ||
+        pausedRef.current
       ) {
+        return;
+      }
+      finalizingVadRef.current = true;
+      shouldListenRef.current = false;
+      setVadStatus('FINALIZING');
+      setAutoSendCountdown(null);
+
+      // Flush any Chrome SpeechRecognition interim tail synchronously within max 220ms
+      const activeRec = recognitionRef.current;
+      if (activeRec && sttModeRef.current === 'browser') {
+        try {
+          activeRec.onend = null;
+          activeRec.stop();
+        } catch {}
+        recognitionRef.current = null;
+      }
+
+      window.setTimeout(() => {
+        try {
+          if (stageRef.current !== 'call' || pausedRef.current || submittingRef.current) return;
+          const hasText = draftRef.current.trim().length > 0;
+          const hasCode = codeDraftRef.current.trim().length > 0;
+          const hasValidBackupAudio =
+            sttModeRef.current === 'audio-backup' &&
+            speechDetectedRef.current &&
+            vadActiveSpeechMsRef.current >= 320;
+          if (hasText || hasCode || hasValidBackupAudio) {
+            setVadStatus('SUBMITTING');
+            submitLatestRef.current();
+          } else {
+            // Never submit empty noise
+            speechDetectedRef.current = false;
+            setSpeechDetected(false);
+            lastSpeechActivityAtRef.current = 0;
+            lastTranscriptChangeAtRef.current = 0;
+            vadActiveSpeechMsRef.current = 0;
+            setSilenceElapsedMs(0);
+            if (!micMutedRef.current && !pausedRef.current) {
+              shouldListenRef.current = true;
+              setVadStatus('LISTENING');
+              if (sttModeRef.current === 'browser') startRecognition(true);
+            } else {
+              setVadStatus('IDLE');
+            }
+          }
+        } finally {
+          finalizingVadRef.current = false;
+        }
+      }, activeRec ? 220 : 10);
+    };
+
+    const watchdog = window.setInterval(() => {
+      if (pausedRef.current) {
+        setVadStatus('PAUSED');
+        setSilenceElapsedMs(0);
+        return;
+      }
+      if (interviewerSpeakingRef.current) {
+        setVadStatus('AI_SPEAKING');
+        setSilenceElapsedMs(0);
+        return;
+      }
+      if (submittingRef.current || evaluatingRef.current) {
+        setVadStatus('SUBMITTING');
+        return;
+      }
+      if (finalizingVadRef.current) {
+        setVadStatus('FINALIZING');
+        return;
+      }
+      if (!shouldListenRef.current || micMutedRef.current) {
+        setVadStatus('IDLE');
+        setSilenceElapsedMs(0);
         return;
       }
 
       const now = Date.now();
-      const silenceMs = lastSpeechActivityAtRef.current > 0 ? now - lastSpeechActivityAtRef.current : 0;
       const targetSilenceMs = listenPatienceRef.current === 'patient' ? 4000 : 2500;
-
-      // Track live active voice activity in Audio AI mode
-      if (sttModeRef.current === 'audio-backup') {
-        const speechThreshold = Math.max(8, noiseFloorRef.current * 1.65 + 5);
-        if (micLevelRef.current > speechThreshold) {
-          backupVoiceSeenRef.current = true;
-          vadActiveSpeechMsRef.current += 160;
-        }
-        if (
-          autoSendVoiceRef.current &&
-          backupVoiceSeenRef.current &&
-          vadActiveSpeechMsRef.current >= 480 &&
-          lastSpeechActivityAtRef.current > 0
-        ) {
-          const remainingMs = Math.max(0, targetSilenceMs - silenceMs);
-          if (silenceMs >= 700 && remainingMs > 0) {
-            setAutoSendCountdown(Math.max(1, Math.ceil(remainingMs / 1000)));
-          } else if (silenceMs < 650) {
-            setAutoSendCountdown(null);
-          }
-          if (silenceMs >= targetSilenceMs) {
-            setAutoSendCountdown(null);
-            submitLatestRef.current();
-          }
-        }
-        return;
-      }
-
-      // Unified 2.5s VAD auto-submit check for Browser SpeechRecognition
       const draftWords = draftRef.current.trim().split(/\s+/).filter(Boolean).length;
-      if (
-        autoSendVoiceRef.current &&
-        draftWords >= 2 &&
-        !hasInterimSpeechRef.current &&
-        lastSpeechActivityAtRef.current > 0
-      ) {
-        const speechThreshold = Math.max(9, noiseFloorRef.current * 1.7 + 6);
-        if (micLevelRef.current > speechThreshold) {
-          // Candidate still vocalizing/breathing actively—pause countdown cleanly
-          lastSpeechActivityAtRef.current = now;
-          setAutoSendCountdown(null);
-        } else {
-          const remainingMs = Math.max(0, targetSilenceMs - silenceMs);
-          if (silenceMs >= 700 && remainingMs > 0) {
-            setAutoSendCountdown(Math.max(1, Math.ceil(remainingMs / 1000)));
-          } else if (silenceMs >= targetSilenceMs) {
-            setAutoSendCountdown(null);
-            submitLatestRef.current();
+      const hasValidCandidateSpeech =
+        draftWords >= 1 ||
+        (sttModeRef.current === 'audio-backup' && speechDetectedRef.current && vadActiveSpeechMsRef.current >= 320);
+
+      if (!hasValidCandidateSpeech) {
+        setVadStatus(isVocalizingRef.current ? 'SPEAKING' : 'LISTENING');
+        setSilenceElapsedMs(0);
+        setAutoSendCountdown(null);
+      } else if (isVocalizingRef.current) {
+        // Candidate is actively speaking right now — reset countdown immediately!
+        lastSpeechActivityAtRef.current = now;
+        setVadStatus('SPEAKING');
+        setSilenceElapsedMs(0);
+        setAutoSendCountdown(null);
+      } else {
+        const latestActivity = Math.max(
+          lastSpeechActivityAtRef.current,
+          lastTranscriptChangeAtRef.current
+        );
+        const silenceMs = latestActivity > 0 ? Math.max(0, now - latestActivity) : 0;
+        setSilenceElapsedMs(silenceMs);
+
+        if (autoSendVoiceRef.current && latestActivity > 0) {
+          if (silenceMs >= targetSilenceMs) {
+            triggerFinalizeAndSubmit();
             return;
           }
+          if (silenceMs >= 650) {
+            setVadStatus('SILENCE_COUNTDOWN');
+            setAutoSendCountdown(Math.max(1, Math.ceil((targetSilenceMs - silenceMs) / 1000)));
+          } else {
+            setVadStatus('LISTENING');
+            setAutoSendCountdown(null);
+          }
+        } else {
+          setVadStatus('LISTENING');
+          setAutoSendCountdown(null);
         }
+      }
+
+      // Audio-backup fallback skips SpeechRecognition health checks
+      if (sttModeRef.current === 'audio-backup') {
+        return;
       }
 
       if (!isArmingRecRef.current && !recognitionRef.current && emptyEndStreakRef.current < 4) {
@@ -610,13 +691,13 @@ export const MockInterviewPage: React.FC = () => {
 
       if (
         recognitionRef.current &&
-        micLevelRef.current > Math.max(9, noiseFloorRef.current * 1.7 + 5) &&
+        isVocalizingRef.current &&
         !recSoundDetectedRef.current &&
         !draftRef.current.trim()
       ) {
         silentSpeechTicksRef.current += 1;
 
-        if (silentSpeechTicksRef.current === 8 && !triedLangFallbackRef.current && speechLangRef.current === 'en-IN') {
+        if (silentSpeechTicksRef.current === 14 && !triedLangFallbackRef.current && speechLangRef.current === 'en-IN') {
           triedLangFallbackRef.current = true;
           setSpeechLang('en-US');
           speechLangRef.current = 'en-US';
@@ -625,7 +706,7 @@ export const MockInterviewPage: React.FC = () => {
           return;
         }
 
-        if (silentSpeechTicksRef.current >= 18) {
+        if (silentSpeechTicksRef.current >= 32 && vadActiveSpeechMsRef.current >= 1500) {
           silentSpeechTicksRef.current = 0;
           const canTranscribeAudio = Boolean(
             aiConfigRef.current.groqKey.trim() ||
@@ -639,25 +720,14 @@ export const MockInterviewPage: React.FC = () => {
             setMicWarning('Browser speech stayed silent — switched to Audio AI Transcription.');
             startRecognition(true);
           } else {
-            if (rafRef.current) {
-              cancelAnimationFrame(rafRef.current);
-              rafRef.current = 0;
-            }
-            if (audioCtxRef.current) {
-              audioCtxRef.current.close().catch(() => {});
-              audioCtxRef.current = null;
-            }
-            if (streamRef.current) {
-              streamRef.current.getAudioTracks().forEach((t) => t.stop());
-            }
-            setMicWarning('Freed exclusive mic lock for Browser Speech — keep speaking.');
+            setMicWarning('Restarting browser speech listener while preserving VAD RMS...');
             startRecognition(true);
           }
         }
       } else if (recSoundDetectedRef.current || draftRef.current.trim()) {
         silentSpeechTicksRef.current = 0;
       }
-    }, 160);
+    }, 80);
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Space') {
@@ -695,9 +765,16 @@ export const MockInterviewPage: React.FC = () => {
     };
   }, []);
 
-  // Pre-warm Turn 1 greeting audio only when HD Server Audio is explicitly chosen
+  // Only pre-warm Turn 1 when dedicated zero-drop voice (ElevenLabs/Sarvam) is connected
+  // so free Gemini TTS burst RPM is preserved for live responses.
   useEffect(() => {
-    if (stage !== 'lobby' || voiceMode !== 'hd') return;
+    const hasDedicatedTts = Boolean(
+      elevenLabsKey.trim() ||
+        elevenServerRef.current ||
+        aiConfig.sarvamKey.trim() ||
+        serverProviders.sarvam
+    );
+    if (stage !== 'lobby' || voiceMode !== 'hd' || !hasDedicatedTts) return;
     const greeting = 'Good morning! Welcome to the interview. How are you doing today?';
     if (
       preloadedGreetingRef.current?.persona === selectedPersonaId &&
@@ -1009,6 +1086,8 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
     }
 
     stopSpeaking();
+    // Strictly stop candidate mic capture & VAD while AI is speaking so AI voice never triggers candidate STT
+    stopRecognition();
     const runId = ++speechRunIdRef.current;
 
     const voices =
@@ -1019,27 +1098,26 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
         : [];
 
     const hasElevenLabs = Boolean(elevenKeyRef.current.trim() || elevenServerRef.current);
+    const hasSarvam = Boolean(aiConfigRef.current.sarvamKey.trim() || serverProviders.sarvam);
+    const hasGeminiTts = Boolean(aiConfigRef.current.geminiKey.trim() || serverProviders.gemini);
     const hasStudioNeuralCloud = Boolean(
       hasElevenLabs ||
-        aiConfigRef.current.sarvamKey.trim() ||
-        aiConfigRef.current.geminiKey.trim() ||
+        hasSarvam ||
+        hasGeminiTts ||
         aiConfigRef.current.groqKey.trim() ||
-        serverProviders.sarvam ||
-        serverProviders.gemini ||
         serverProviders.groq
     );
     const hasNaturalIndianOsVoice = voices.some((v) =>
       /en[-_]?in/i.test(v.lang) && /natural|online|google|rishi|veena/i.test(v.name)
     );
 
-    // Prefer Neural Studio Cloud audio (or Browser Natural Indian Neural en-IN when no studio key is present);
-    // Keep ONE unified turn buffer (up to 900 chars) so prosody & identity never change mid-sentence.
+    // Avoid mid-interview voice drops:
+    // - Use dedicated ElevenLabs/Sarvam always;
+    // - If no dedicated TTS key AND browser has a zero-quota Natural Indian voice (Neerja/Prabhat Online, Rishi, Veena), lock to it for all 30 minutes;
+    // - Otherwise use Gemini Neural TTS / consistent server en-IN stream.
     const useCloudAudio =
       voiceModeRef.current === 'hd' &&
-      (hasElevenLabs ||
-        Boolean(aiConfigRef.current.sarvamKey.trim() || serverProviders.sarvam) ||
-        Boolean(aiConfigRef.current.geminiKey.trim() || serverProviders.gemini) ||
-        !hasNaturalIndianOsVoice);
+      (hasElevenLabs || hasSarvam || !hasNaturalIndianOsVoice || stickyTtsProviderRef.current === 'gemini-tts-indian');
 
     if (useCloudAudio) {
       const cloudMode: 'hd' | 'indian-fast' = hasStudioNeuralCloud ? 'hd' : 'indian-fast';
@@ -1221,17 +1299,14 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
           const firstUtt = makeUtterance(picked);
           // Start lip timeline immediately so 3D lips move smoothly even if browser delays onstart
           avatarHandleRef.current?.startTextLipSync(sentence);
-          if (isFirst && wasSpeaking) {
-            window.setTimeout(() => {
-              if (runId !== speechRunIdRef.current) {
-                finishOne();
-                return;
-              }
-              window.speechSynthesis.speak(firstUtt);
-            }, 50);
-          } else {
+          // Consistent 65ms settle gap after cancel/previous utterance prevents Chrome cloud voices from choking mid-session
+          window.setTimeout(() => {
+            if (runId !== speechRunIdRef.current) {
+              finishOne();
+              return;
+            }
             window.speechSynthesis.speak(firstUtt);
-          }
+          }, isFirst && wasSpeaking ? 85 : 55);
         });
 
       for (let i = 0; i < osSentences.length; i++) {
@@ -1462,43 +1537,120 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
     try {
       const ctx = new AudioCtx();
       audioCtxRef.current = ctx;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
       const src = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
-      analyser.fftSize = 128;
-      analyser.smoothingTimeConstant = 0.65;
+      analyser.fftSize = 256;
+      analyser.smoothingTimeConstant = 0.55;
       src.connect(analyser);
-      const buf = new Uint8Array(analyser.frequencyBinCount);
+      const freqBuf = new Uint8Array(analyser.frequencyBinCount);
+      const timeBuf = new Float32Array(analyser.fftSize);
       const binHz = ctx.sampleRate / analyser.fftSize;
       const vLo = Math.max(1, Math.floor(260 / binHz));
-      const vHi = Math.min(buf.length - 1, Math.ceil(3600 / binHz));
+      const vHi = Math.min(freqBuf.length - 1, Math.ceil(3600 / binHz));
+      let prevFrameMs = performance.now();
 
       const tick = () => {
-        analyser.getByteFrequencyData(buf);
-        let voiceSum = 0;
-        const bars: number[] = [];
-        for (let i = vLo; i <= vHi; i++) voiceSum += buf[i];
-        const voiceAvg = voiceSum / Math.max(1, vHi - vLo + 1);
-        const lv = Math.min(100, Math.round((voiceAvg / 95) * 100));
+        const frameNow = performance.now();
+        const dtMs = Math.min(80, Math.max(5, frameNow - prevFrameMs));
+        prevFrameMs = frameNow;
+
+        // 1. Real Time-Domain Audio RMS calculation (0.000 - 1.000)
+        analyser.getFloatTimeDomainData(timeBuf);
+        let sumSq = 0;
+        for (let i = 0; i < timeBuf.length; i++) {
+          const sample = timeBuf[i];
+          sumSq += sample * sample;
+        }
+        const rms = Math.sqrt(sumSq / Math.max(1, timeBuf.length));
+        micRmsRef.current = rms;
+
+        // 2. Voice-band FFT spectrum for live waveform
+        analyser.getByteFrequencyData(freqBuf);
+        const lv = Math.min(100, Math.round(rms * 420));
         micLevelRef.current = lv;
 
-        // Calibrate ambient room noise floor gently when idle or softly breathing
-        if (lv < noiseFloorRef.current * 1.4 + 4) {
-          noiseFloorRef.current = noiseFloorRef.current * 0.96 + lv * 0.04;
-        }
-        const speechThreshold = Math.max(8, noiseFloorRef.current * 1.65 + 5);
-        if (lv > speechThreshold && shouldListenRef.current && !micMutedRef.current && !pausedRef.current && !interviewerSpeakingRef.current) {
-          lastSpeechActivityAtRef.current = Date.now();
+        const nowEpoch = Date.now();
+        const canVad =
+          shouldListenRef.current &&
+          !micMutedRef.current &&
+          !pausedRef.current &&
+          !interviewerSpeakingRef.current &&
+          !evaluatingRef.current &&
+          !submittingRef.current &&
+          !finalizingVadRef.current;
+
+        if (canVad) {
+          const onsetThreshold = Math.max(0.015, noiseFloorRef.current * 2.2 + 0.006);
+          const offsetThreshold = Math.max(0.009, noiseFloorRef.current * 1.55 + 0.003);
+
+          if (!isVocalizingRef.current) {
+            if (rms >= onsetThreshold) {
+              isVocalizingRef.current = true;
+              speechDetectedRef.current = true;
+              backupVoiceSeenRef.current = true;
+              vadBelowOffsetSinceRef.current = 0;
+              lastSpeechActivityAtRef.current = nowEpoch;
+              elevatedNoiseSinceRef.current = 0;
+            } else {
+              // Fast adaptive quiet ambient noise floor tracking
+              noiseFloorRef.current = Math.min(
+                0.032,
+                Math.max(0.002, noiseFloorRef.current * 0.94 + Math.min(rms, 0.032) * 0.06)
+              );
+              elevatedNoiseSinceRef.current = 0;
+            }
+          } else {
+            if (rms >= offsetThreshold) {
+              // Protect against constant fan/AGC noise locking VAD forever when no SpeechRecognition words change
+              if (!elevatedNoiseSinceRef.current) {
+                elevatedNoiseSinceRef.current = nowEpoch;
+              }
+              const msSinceTranscript =
+                lastTranscriptChangeAtRef.current > 0
+                  ? nowEpoch - lastTranscriptChangeAtRef.current
+                  : nowEpoch - elevatedNoiseSinceRef.current;
+              if (sttModeRef.current === 'browser' && draftRef.current.trim().length > 0 && msSinceTranscript > 2800 && rms < onsetThreshold * 1.35) {
+                // Laptop AGC/fan baseline shifted while silent -> recalibrate floor & drop vocalizing cleanly
+                noiseFloorRef.current = Math.min(0.035, Math.max(noiseFloorRef.current, rms * 0.92));
+                isVocalizingRef.current = false;
+                vadBelowOffsetSinceRef.current = 0;
+              } else {
+                vadBelowOffsetSinceRef.current = 0;
+                lastSpeechActivityAtRef.current = nowEpoch;
+                vadActiveSpeechMsRef.current += dtMs;
+              }
+            } else {
+              if (!vadBelowOffsetSinceRef.current) {
+                vadBelowOffsetSinceRef.current = nowEpoch;
+              }
+              if (nowEpoch - vadBelowOffsetSinceRef.current >= 180) {
+                isVocalizingRef.current = false;
+                // Anchor silence countdown precisely at speech offset time so 2.5s feels exact!
+                lastSpeechActivityAtRef.current = vadBelowOffsetSinceRef.current;
+                vadBelowOffsetSinceRef.current = 0;
+              }
+            }
+          }
+        } else {
+          isVocalizingRef.current = false;
+          vadBelowOffsetSinceRef.current = 0;
         }
 
+        const bars: number[] = [];
         for (let b = 0; b < 24; b++) {
-          const binIdx = Math.min(buf.length - 1, vLo + Math.floor((b / 24) * Math.max(1, vHi - vLo)));
-          bars.push(Math.max(4, Math.min(28, Math.round((buf[binIdx] / 180) * 26))));
+          const binIdx = Math.min(freqBuf.length - 1, vLo + Math.floor((b / 24) * Math.max(1, vHi - vLo)));
+          bars.push(Math.max(4, Math.min(28, Math.round((freqBuf[binIdx] / 170) * 26))));
         }
 
-        const nowMs = performance.now();
-        if (nowMs - lastWaveUiPushRef.current > 65) {
-          lastWaveUiPushRef.current = nowMs;
+        if (frameNow - lastWaveUiPushRef.current > 75) {
+          lastWaveUiPushRef.current = frameNow;
           setMicLevel(lv);
+          setMicRms(Number(rms.toFixed(3)));
+          setNoiseFloorRmsState(Number(noiseFloorRef.current.toFixed(3)));
+          setSpeechDetected(speechDetectedRef.current);
           setMicSpectrum(bars);
         }
         rafRef.current = requestAnimationFrame(tick);
@@ -1587,17 +1739,14 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
         recSoundDetectedRef.current = false;
         const preSessionText = draftRef.current.trim();
 
-        const scheduleAutoSend = (currentText: string, hasInterim: boolean) => {
+        const scheduleAutoSend = (_currentText: string, hasInterim: boolean) => {
+          const now = Date.now();
           hasInterimSpeechRef.current = hasInterim;
-          lastSpeechActivityAtRef.current = Date.now();
-          if (hasInterim || !autoSendVoiceRef.current) {
-            clearAutoSendTimers();
-            return;
-          }
-          const words = currentText.trim().split(/\s+/).filter(Boolean).length;
-          if (words < 2) {
-            clearAutoSendTimers();
-          }
+          speechDetectedRef.current = true;
+          lastSpeechActivityAtRef.current = now;
+          lastTranscriptChangeAtRef.current = now;
+          setSpeechDetected(true);
+          clearAutoSendTimers();
         };
 
         rec.onstart = () => {
@@ -1982,6 +2131,38 @@ Projects:
         ? Math.min(94, Math.max(54, 52 + Math.min(36, wordCount * 2)))
         : 64;
 
+      // Topic cross-questioning chains for authentic Java technical interview progression
+      const lowerPrev = prevQuestion.toLowerCase();
+      let crossUp: { q: string; cat: string; code?: boolean } | null = null;
+      if (followUpDepthRef.current < 2) {
+        if (/inheritance|acquire properties/i.test(lowerPrev) && !/diamond/i.test(lowerPrev)) {
+          crossUp = /two classes|multiple inheritance/i.test(lowerPrev)
+            ? {
+                q: 'Exactly! Have you heard about the diamond problem—how does Java handle that ambiguity using interfaces?',
+                cat: 'Core Technical',
+              }
+            : {
+                q: "Nice! That's the idea. Why do we actually need inheritance, and can one Java class extend two classes simultaneously?",
+                cat: 'Core Technical',
+              };
+        } else if (/jdk|jre|jvm/i.test(lowerPrev) && !/bytecode|platform/i.test(lowerAns)) {
+          crossUp = {
+            q: 'Good attempt! Let us explore that—how exactly does bytecode inside the JVM make Java platform-independent?',
+            cat: 'Core Technical',
+          };
+        } else if (/==.*equals|equals.*==/i.test(lowerPrev) && !/hashcode/i.test(lowerPrev)) {
+          crossUp = {
+            q: 'That makes sense. Now what happens in a HashMap if you override equals() on a custom class without overriding hashCode()?',
+            cat: 'Core Technical',
+          };
+        } else if (/hashmap/i.test(lowerPrev) && !/collision|tree/i.test(lowerPrev)) {
+          crossUp = {
+            q: "Interesting. What happens inside HashMap when two different keys produce the same bucket index, and how did Java 8 optimize it?",
+            cat: 'Core Technical',
+          };
+        }
+      }
+
       const stageBank: Record<number, Array<{ q: string; cat: string; code?: boolean }>> = {
         1: [
           {
@@ -1989,102 +2170,177 @@ Projects:
             cat: 'HR & Communication',
           },
           {
-            q: `Thanks ${candidateFirst}. Let's start with Java basics—how are JDK, JRE, and JVM different from each other?`,
+            q: `Thanks ${candidateFirst}. Let's start with Java fundamentals—how do JDK, JRE, and JVM work together, and how do they achieve platform independence?`,
+            cat: 'Core Technical',
+          },
+          {
+            q: 'In Java basics, how do primitive data types differ from reference types, and why do classes use constructors when initializing objects?',
+            cat: 'Core Technical',
+          },
+          {
+            q: 'Could you highlight the core features of Java that make it preferred for enterprise backend applications over C or C++?',
             cat: 'Core Technical',
           },
         ],
         2: [
           {
-            q: 'In Core Java, why is String immutable, and when would you prefer StringBuilder over String?',
+            q: 'Let us cover OOP concepts—what is inheritance in Java, and why do we use it instead of just copying code?',
             cat: 'Core Technical',
           },
           {
-            q: 'What is the practical difference between static and final keywords when designing utility classes?',
+            q: 'Explain encapsulation and abstraction with a practical real-world banking or e-commerce example rather than textbook lines.',
+            cat: 'Core Technical',
+          },
+          {
+            q: 'How do method overloading and overriding differ at compile time versus runtime polymorphism?',
+            cat: 'Core Technical',
+          },
+          {
+            q: 'When designing a payment module, would you choose an abstract class or an interface—and why?',
             cat: 'Core Technical',
           },
         ],
         3: [
           {
-            q: 'Can you explain encapsulation with a real-time banking example rather than just the textbook definition?',
+            q: 'In Core Java, what is the difference between == and .equals(), and why did Java designers make String immutable?',
             cat: 'Core Technical',
           },
           {
-            q: 'How do method overloading and overriding differ, and why does Java restrict multiple inheritance using classes?',
+            q: 'When building multi-threaded code vs heavy string concatenation, how would you choose between String, StringBuilder, and StringBuffer?',
+            cat: 'Core Technical',
+          },
+          {
+            q: 'What is the practical difference between the static and final keywords on variables, methods, and classes?',
+            cat: 'Core Technical',
+          },
+          {
+            q: 'Why does HashMap rely on both equals() and hashCode(), and how do arrays and strings handle memory in heap vs stack?',
             cat: 'Core Technical',
           },
         ],
         4: [
           {
-            q: 'How does HashMap work internally in Java, and what happens when two keys share the same hash code?',
+            q: 'Explain exception handling in Java—how do multiple catch blocks order exceptions, and what is the difference between throw and throws?',
             cat: 'Core Technical',
           },
           {
-            q: 'How do you handle exceptions cleanly with try-catch-finally, and how does PreparedStatement prevent SQL injection in JDBC?',
+            q: 'How does HashMap work internally in Java compared to storing objects in an ArrayList or LinkedList?',
+            cat: 'Core Technical',
+          },
+          {
+            q: 'How do ArrayList and LinkedList differ in internal structure, random lookup speed, and mid-list insertions?',
+            cat: 'Core Technical',
+          },
+          {
+            q: 'How do you create a thread using Runnable versus extending Thread, and when do you need synchronization?',
             cat: 'Core Technical',
           },
         ],
         5: [
           {
-            q: 'In SQL, what is the difference between WHERE and HAVING, and why does order of clauses matter with GROUP BY?',
+            q: 'In JDBC and SQL—how does PreparedStatement prevent SQL injection, and when do you use WHERE vs HAVING with GROUP BY?',
             cat: 'SQL & Database',
           },
           {
-            q: 'Open the Code Pad and write a SQL query to find the second-highest salary from an Employees table.',
+            q: 'Open the Code Pad and write a SQL query using a JOIN or subquery to find the second-highest salary from an Employees table.',
             cat: 'SQL & Database',
             code: true,
+          },
+          {
+            q: 'Explain the practical difference between INNER JOIN and LEFT JOIN, and why database indexes speed up lookups but slow down writes.',
+            cat: 'SQL & Database',
+          },
+          {
+            q: 'Why is database normalization important, and how do DELETE, TRUNCATE, and DROP behave differently inside transactions?',
+            cat: 'SQL & Database',
           },
         ],
         6: [
           {
-            q: `Coming to your project (${projectRef}), walk me through the end-to-end flow from UI to database—and what was your individual contribution?`,
+            q: `Coming to your project (${projectRef}), walk me through the end-to-end flow from frontend to database—and what was your individual contribution?`,
             cat: 'Project & Scenarios',
           },
           {
-            q: 'How does Dependency Injection work in Spring, and why do teams use an ORM like Hibernate alongside SQL?',
+            q: 'How does Dependency Injection work in Spring Boot, and how does Hibernate simplify database mapping compared to plain JDBC?',
+            cat: 'Project & Scenarios',
+          },
+          {
+            q: `In ${projectRef}, what was the toughest technical challenge you solved and how did you handle errors or validation?`,
+            cat: 'Project & Scenarios',
+          },
+          {
+            q: 'How does a Spring Boot REST controller process an HTTP request from JSON deserialization to database persistence?',
             cat: 'Project & Scenarios',
           },
         ],
         7: [
           {
-            q: 'Open the Code Pad and write a Java method to find the second-largest distinct element in an array in a single traversal.',
+            q: 'Open the Code Pad and write a Java method to find the second-largest distinct element in an integer array without sorting.',
             cat: 'Coding & DSA',
             code: true,
           },
           {
-            q: 'Suppose a production API suddenly starts throwing 500 errors or slowing down under traffic. Step by step, how would you debug it?',
+            q: 'Suppose a Spring Boot or JDBC endpoint suddenly starts returning HTTP 500 or slowing down under load. Step by step, how would you debug it?',
+            cat: 'Project & Scenarios',
+          },
+          {
+            q: 'Open the Code Pad and write a Java method to find the first non-repeating character in a string in linear time.',
+            cat: 'Coding & DSA',
+            code: true,
+          },
+          {
+            q: 'If two concurrent requests update the same bank account balance simultaneously in MySQL, how would you prevent lost updates?',
             cat: 'Project & Scenarios',
           },
         ],
       };
 
       const askedSet = new Set(historyTurns.map((h) => h.question));
-      const pool = stageBank[plannedStageNum] || stageBank[2];
-      const unasked = pool.find((item) => !askedSet.has(item.q)) || pool[nextIdx % pool.length];
+      if (prevQuestion) askedSet.add(prevQuestion);
+      const orderedCandidates: Array<{ q: string; cat: string; code?: boolean }> = [];
+      for (let s = plannedStageNum; s <= 7; s++) {
+        orderedCandidates.push(...(stageBank[s] || []));
+      }
+      for (let s = 1; s < plannedStageNum; s++) {
+        orderedCandidates.push(...(stageBank[s] || []));
+      }
+      const unasked =
+        orderedCandidates.find((item) => !askedSet.has(item.q)) ||
+        orderedCandidates[nextIdx % Math.max(1, orderedCandidates.length)];
       const closingQ = {
         q: `Alright ${candidateFirst}, before we wrap up—are you comfortable relocating or working from the office, and do you have any questions for me?`,
         cat: 'HR & Communication',
         code: false,
       };
-      const picked = isFinalQ ? closingQ : unasked;
+      const picked = isFinalQ ? closingQ : crossUp && !askedSet.has(crossUp.q) ? crossUp : unasked;
+      followUpDepthRef.current = crossUp && picked === crossUp ? followUpDepthRef.current + 1 : 0;
+
+      const calibratedScore = saidDontKnow
+        ? 38
+        : wordCount < 6
+        ? 54
+        : Math.min(92, Math.max(58, 54 + Math.min(34, wordCount * 2)));
 
       return {
         reaction: saidDontKnow
-          ? "Alright, no problem at all—in Java that concept handles safety and structure under the hood. Let's try an easier one."
-          : sc >= 78
-          ? 'That is right, good clarity there. Let us take this a step further.'
-          : 'Okay, you have the right idea. Let us look at the next part together.',
+          ? "You're alright, let's break it down simply—under the hood Java separates concerns cleanly here so code stays safe and reusable."
+          : calibratedScore >= 78
+          ? crossUp
+            ? 'Oh, nice! Let us explore one deeper angle right on that.'
+            : 'That is accurate. Let me give you a connected follow-up.'
+          : "Good attempt! You're on the right track—there is one more practical detail worth connecting.",
         question: picked.q,
-        score: sc,
+        score: calibratedScore,
         strength: saidDontKnow
           ? 'Honest about knowledge boundary rather than guessing blindly.'
           : wordCount >= 14
           ? 'Clear explanation covering core fundamentals.'
-          : 'Direct response; can add concrete real-world examples.',
+          : 'Direct response; expand with concrete examples and trade-offs.',
         fix: saidDontKnow
-          ? 'Revise this topic with one small hands-on code snippet before your next round.'
-          : sc >= 78
-          ? 'Mention edge cases, complexity, or production trade-offs to stand out further.'
-          : 'Elaborate with "why" and a quick practical Java/SQL example.',
+          ? 'Revise this topic with one hands-on Java example before your drive.'
+          : calibratedScore >= 78
+          ? 'Keep connecting "why" and complexity/edge cases clearly.'
+          : 'Explain both what happens internally and why Java designed it that way.',
         category: picked.cat,
         stageNum: plannedStageNum,
         difficulty: nextDifficulty,
@@ -2123,20 +2379,21 @@ Projects:
 
     const roundGuidance =
       nextIdx === 2
-        ? `Candidate replied to your greeting. Warmly introduce yourself in 1 sentence (${persona.name}, ${persona.role}), mention we will progress from Java basics up through OOP, SQL & coding, and ask them to introduce themselves.`
+        ? `Candidate replied to your greeting. Warmly introduce yourself in 1 sentence (${persona.name}, ${persona.role}), mention we will start from Java fundamentals and work through OOP, Core Java, SQL, and projects, and ask them to introduce themselves.`
         : isFinalQ
         ? `FINAL exchange (${nextIdx}/${totalQuestions}): shift smoothly to a friendly Indian IT HR closing (work mode / location comfort + if they have any questions for you).`
         : focusType === 'Behavioral & HR'
         ? `Keep a warm HR hiring manager focus while exploring ownership, teamwork, and previous answers.`
-        : `CURRICULUM STAGE ${stageMeta.stage}/7 (${stageMeta.title}) | TARGET DIFFICULTY: ${nextDifficulty}.
+        : `CURRICULUM STAGE ${stageMeta.stage}/7 (${stageMeta.title}) | TARGET DIFFICULTY: ${nextDifficulty} | CURRENT TOPIC CROSS-QUESTION DEPTH: ${followUpDepthRef.current}/2.
 Stage Topics: ${stageMeta.topics}.
-Adaptive Rule:
-- Evaluate Candidate Answer carefully first!
-- If strong (>=78), briefly affirm & ask a deeper "Why / How / Scenario" follow-up in Stage ${stageMeta.stage} (or smoothly transition if this stage already has 2+ questions).
-- If partially right (55-77), acknowledge what was right and ask a guiding follow-up to help them connect the missing piece.
-- If wrong or "I don't know", give a calm 1-sentence clarification without lecturing, and ask a slightly simpler confidence-builder question.
-- Ground technical/project probes in declared skills (${skills.join(', ')}) and projects (${projectHighlights.slice(0, 2).join('; ')}).
-- NEVER repeat any question or topic already covered in Session Memory below!
+Natural Cross-Questioning & Honest Evaluation Rules:
+- Evaluate Candidate Answer strictly on technical correctness—no fake praise or inflated scores (wrong/"I don't know": 30-48, partial/vague: 52-74, solid: 76-90, deep with trade-offs: 91-97).
+- NEVER jump straight to an unrelated topic if depth < 2! Stay on their answer:
+  * If CORRECT: acknowledge naturally (vary phrasing like "Oh, nice! Why is that?", "Exactly! Let me give you a practical scenario.", "That's interesting. What happens if...") and ask a deeper WHY/HOW/EDGE-CASE cross-question (e.g., Inheritance -> why multiple class inheritance fails -> Diamond Problem -> interfaces; == vs .equals -> String pool -> hashCode contract; JDK/JRE/JVM -> platform independence).
+  * If PARTIAL: point out the exact missing concept ("You're almost there—think about...") and ask a guiding cross-question.
+  * If WRONG or UNKNOWN: calmly explain the real concept in 1-2 plain sentences and check understanding with a simpler connected question.
+- Combine related concepts meaningfully (e.g., JDK vs JRE vs JVM + platform independence in one question) rather than separate trivial definitions.
+- Probe declared skills (${skills.join(', ')}) and projects (${projectHighlights.slice(0, 2).join('; ')}). NEVER repeat questions from Session Memory.
 - Ask ONLY ONE concise question at a time. Set "needsCodePad":true if asking to write Java or SQL.`;
 
     const hasAudio = Boolean(capturedAudio && capturedAudio.base64);
@@ -2220,6 +2477,18 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
     submittingRef.current = false;
     setIsPaused(false);
     pausedRef.current = false;
+    // Reset all VAD & audio tracking refs cleanly on join
+    speechDetectedRef.current = false;
+    isVocalizingRef.current = false;
+    vadBelowOffsetSinceRef.current = 0;
+    lastSpeechActivityAtRef.current = 0;
+    lastTranscriptChangeAtRef.current = 0;
+    vadActiveSpeechMsRef.current = 0;
+    finalizingVadRef.current = false;
+    followUpDepthRef.current = 0;
+    setSpeechDetected(false);
+    setSilenceElapsedMs(0);
+    setVadStatus('AI_SPEAKING');
     setStage('call');
     setSecondsLeft(durationMins * 60);
     setElapsedSeconds(0);
@@ -2335,8 +2604,16 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
       setAnswerDraft('');
       draftRef.current = '';
       hasInterimSpeechRef.current = false;
+      speechDetectedRef.current = false;
+      isVocalizingRef.current = false;
+      vadBelowOffsetSinceRef.current = 0;
       lastSpeechActivityAtRef.current = 0;
+      lastTranscriptChangeAtRef.current = 0;
       vadActiveSpeechMsRef.current = 0;
+      finalizingVadRef.current = false;
+      setSpeechDetected(false);
+      setSilenceElapsedMs(0);
+      setAutoSendCountdown(null);
       if (!isClarification) {
         setCodeDraft('');
         codeDraftRef.current = '';
@@ -3434,6 +3711,28 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
               {micWarning && (
                 <span className="text-amber-600 dark:text-amber-400 font-medium">{micWarning}</span>
               )}
+            </div>
+
+            {/* Live Mic & VAD Telemetry Debug Strip */}
+            <div
+              data-testid="vad-telemetry-bar"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 py-1.5 rounded-xl bg-zinc-50 dark:bg-[#18181b] border border-zinc-200 dark:border-[#24242a] text-[10px] font-mono text-zinc-600 dark:text-zinc-400"
+            >
+              <span data-testid="vad-mic-status">
+                Mic: <strong className="text-zinc-900 dark:text-zinc-200">{isListening ? 'ACTIVE' : interviewerSpeaking ? 'LOCKED(AI)' : isPaused ? 'PAUSED' : 'IDLE'}</strong>
+              </span>
+              <span data-testid="vad-rms">
+                RMS: <strong className="text-zinc-900 dark:text-zinc-200">{micRms.toFixed(3)}</strong> (Floor {noiseFloorRmsState.toFixed(3)})
+              </span>
+              <span data-testid="vad-speech-detected">
+                Speech: <strong className={speechDetected ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-500'}>{speechDetected ? 'YES' : 'NO'}</strong>
+              </span>
+              <span data-testid="vad-silence-timer">
+                Silence: <strong className="text-zinc-900 dark:text-zinc-200">{(silenceElapsedMs / 1000).toFixed(1)}s / {(listenPatience === 'patient' ? 4.0 : 2.5).toFixed(1)}s</strong>
+              </span>
+              <span data-testid="vad-status-pill">
+                Auto-Submit: <strong className={vadStatus === 'SILENCE_COUNTDOWN' || vadStatus === 'SUBMITTING' || vadStatus === 'FINALIZING' ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-900 dark:text-zinc-200'}>{autoSendVoice ? vadStatus : 'OFF'}</strong>
+              </span>
             </div>
 
             <div className="flex flex-col sm:flex-row gap-2.5">
