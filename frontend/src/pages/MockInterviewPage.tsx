@@ -1024,6 +1024,8 @@ export const MockInterviewPage: React.FC = () => {
               ? 'Sarvam Indian Neural'
               : providerHdr === 'deepgram-aura'
               ? 'Deepgram Aura-2'
+              : providerHdr === 'edge-neural-en-in'
+              ? 'Edge Neural IndE (Free)'
               : providerHdr === 'gemini-tts-indian'
               ? 'Gemini Neural IndE'
               : providerHdr === 'google-en-in'
@@ -1148,14 +1150,21 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
       voiceModeRef.current === 'hd' &&
       (hasDedicatedStudioVoice ||
         !hasNaturalIndianBrowserVoice ||
-        ['google-en-in', 'gemini-tts-indian', 'sarvam-en-in', 'elevenlabs'].includes(stickyTtsProviderRef.current));
+        ['google-en-in', 'edge-neural-en-in', 'gemini-tts-indian', 'sarvam-en-in', 'elevenlabs'].includes(
+          stickyTtsProviderRef.current
+        ));
 
     if (useCloudAudio) {
       const cloudMode: 'hd' | 'indian-fast' = hasStudioNeuralCloud ? 'hd' : 'indian-fast';
       const greetingExact = 'Good morning! Welcome to the interview. How are you doing today?';
       const mergedTurn = parts.join(' ');
-      const fastPipelinedProvider = Boolean(hasSarvam || hasElevenLabs || !hasStudioNeuralCloud);
-      const sentenceQueue = splitSpeechSentences(mergedTurn, fastPipelinedProvider ? 280 : 900);
+      const fastPipelinedProvider = Boolean(
+        hasSarvam ||
+          hasElevenLabs ||
+          !hasStudioNeuralCloud ||
+          stickyTtsProviderRef.current === 'edge-neural-en-in'
+      );
+      const sentenceQueue = splitSpeechSentences(mergedTurn, fastPipelinedProvider ? 320 : 900);
 
       const loadSegment = (seg: string): Promise<ArrayBuffer | null> =>
         seg === greetingExact &&

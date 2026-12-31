@@ -10,20 +10,28 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.core.io.ClassPathResource;
 
 @RestController
 @RequestMapping("/api/v1/ai")
@@ -778,7 +786,14 @@ public class AiController {
             }
         }
 
-        // Tier 2.5: Deepgram Aura-2 (US/Neutral English — run before Gemini only if strictIndianAccent is off or explicitly selected)
+        // Tier 2.5: Open-Source Edge Neural Indian English (ZERO API key, ZERO payment/card, unlimited en-IN neural)
+        boolean tryEdgeIndian = preferredProvider.isEmpty() || "edge-neural-en-in".equals(preferredProvider);
+        if (tryEdgeIndian) {
+            ResponseEntity<byte[]> edgeRes = callEdgeNeuralIndianTts(clippedText, persona, fallbackReason);
+            if (edgeRes != null) return edgeRes;
+        }
+
+        // Tier 2.8: Deepgram Aura-2 (US/Neutral English — run before Gemini only if strictIndianAccent is off or explicitly selected)
         boolean allowDeepgramBeforeIndian = !strictIndianAccent
                 || "deepgram-aura".equals(preferredProvider)
                 || "deepgram".equals(preferredProvider);
@@ -961,6 +976,107 @@ public class AiController {
         return ResponseEntity.status(503)
                 .header("X-TTS-Fallback-Reason", fallbackReason.toString())
                 .build();
+    }
+
+    private volatile Path cachedEdgeScriptPath;
+
+    private Path getOrExtractEdgeScript() {
+        try {
+            Path cur = cachedEdgeScriptPath;
+            if (cur != null && Files.exists(cur)) return cur;
+            Path target = Path.of(System.getProperty("java.io.tmpdir"), "skillx_edge_tts_synth.py");
+            ClassPathResource res = new ClassPathResource("edge_tts_synth.py");
+            if (res.exists()) {
+                try (InputStream in = res.getInputStream()) {
+                    Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+                cachedEdgeScriptPath = target;
+                return target;
+            }
+            for (String rel : new String[]{
+                    "src/main/resources/edge_tts_synth.py",
+                    "backend/src/main/resources/edge_tts_synth.py",
+                    "skill-portal/backend/src/main/resources/edge_tts_synth.py"
+            }) {
+                Path devPath = Path.of(rel);
+                if (Files.exists(devPath)) {
+                    cachedEdgeScriptPath = devPath;
+                    return devPath;
+                }
+            }
+            if (Files.exists(target)) {
+                cachedEdgeScriptPath = target;
+                return target;
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    private ResponseEntity<byte[]> callEdgeNeuralIndianTts(
+            String clippedText, String persona, StringBuilder fallbackReason) {
+        Path script = getOrExtractEdgeScript();
+        if (script == null) {
+            fallbackReason.append("edge-script-missing;");
+            return null;
+        }
+        String cleanText = clippedText
+                .replace("...", ",")
+                .replaceAll("(?i)\\bS-Q-L\\b", "SQL")
+                .replaceAll("(?i)\\bJ-D-B-C\\b", "JDBC")
+                .replaceAll("(?i)\\bO-O-P\\b", "OOP")
+                .replaceAll("(?i)\\bJ-V-M\\b", "JVM")
+                .replaceAll("(?i)\\bJ-R-E\\b", "JRE")
+                .replaceAll("(?i)\\bJ-D-K\\b", "JDK")
+                .replaceAll("(?i)\\bA-P-I(s?)\\b", "API$1")
+                .replaceAll("\\s+", " ")
+                .trim();
+        String voice = "aarav".equals(persona) ? "en-IN-PrabhatNeural" : "en-IN-NeerjaExpressiveNeural";
+
+        for (String pyBin : new String[]{"python3", "python"}) {
+            Process proc = null;
+            try {
+                ProcessBuilder pb = new ProcessBuilder(pyBin, script.toAbsolutePath().toString(), voice, "-4%");
+                pb.redirectError(ProcessBuilder.Redirect.DISCARD);
+                proc = pb.start();
+                try (OutputStream stdin = proc.getOutputStream()) {
+                    stdin.write(cleanText.getBytes(StandardCharsets.UTF_8));
+                    stdin.flush();
+                }
+                final Process running = proc;
+                CompletableFuture<byte[]> audioFuture = CompletableFuture.supplyAsync(() -> {
+                    try (InputStream out = running.getInputStream()) {
+                        return out.readAllBytes();
+                    } catch (Exception e) {
+                        return new byte[0];
+                    }
+                });
+                boolean finished = proc.waitFor(9, TimeUnit.SECONDS);
+                if (!finished) {
+                    proc.destroyForcibly();
+                    fallbackReason.append("edge-timeout-").append(pyBin).append(";");
+                    continue;
+                }
+                byte[] mp3 = audioFuture.get(2, TimeUnit.SECONDS);
+                if (proc.exitValue() == 0 && mp3.length > 512) {
+                    return ResponseEntity.ok()
+                            .contentType(MediaType.parseMediaType("audio/mpeg"))
+                            .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                            .header("X-TTS-Provider", "edge-neural-en-in")
+                            .header("X-TTS-Fallback-Reason", fallbackReason.toString())
+                            .body(mp3);
+                }
+                fallbackReason.append("edge-exit-").append(pyBin).append("-").append(proc.exitValue()).append(";");
+                continue;
+            } catch (java.io.IOException notFoundOrSpawnErr) {
+                if (proc != null) proc.destroyForcibly();
+                fallbackReason.append("edge-io-").append(pyBin).append(";");
+            } catch (Exception ex) {
+                if (proc != null) proc.destroyForcibly();
+                fallbackReason.append("edge-err-").append(pyBin).append(";");
+            }
+        }
+        fallbackReason.append("edge-no-python;");
+        return null;
     }
 
     private ResponseEntity<byte[]> callDeepgramTts(

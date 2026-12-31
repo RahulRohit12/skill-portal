@@ -8,7 +8,7 @@ RUN mvn clean package -DskipTests
 
 # Run Stage
 FROM eclipse-temurin:21-jdk-alpine
-RUN apk add --no-cache python3
+RUN apk add --no-cache python3 py3-pip && pip3 install --no-cache-dir --break-system-packages edge-tts
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 EXPOSE 8080
