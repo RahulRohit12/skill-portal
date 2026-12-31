@@ -609,3 +609,74 @@ export async function callUnifiedAi(req: UnifiedAiRequest): Promise<UnifiedAiRes
 
   throw new Error(lastErrorMsg || 'No configured AI provider succeeded.');
 }
+
+/**
+ * Standalone audio-to-text transcription helper (Groq Whisper Turbo -> Gemini 2.5 Flash Lite -> Backend).
+ * Fires when browser Web SpeechRecognition is blocked ('network' / Brave / Edge) or stalled on mic contention.
+ */
+export async function transcribeAudioChunk(
+  audioBase64: string,
+  mimeType: string,
+  config: AiProviderConfig
+): Promise<string> {
+  if (!audioBase64) return '';
+
+  // Direct fast Groq Whisper first if user provided a Groq key
+  if (config.groqKey.trim()) {
+    const direct = await directGroqWhisper(audioBase64, mimeType, config.groqKey.trim());
+    if (direct) return direct;
+  }
+
+  // Direct fast Gemini multimodal audio transcription if user provided a Gemini key
+  if (config.geminiKey.trim()) {
+    try {
+      const r = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${config.geminiKey.trim()}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  {
+                    text: 'Transcribe the speaker English words verbatim. Keep Java, SQL, MySQL, JDBC, JVM, Spring Boot, Hibernate, OOP exact. Output ONLY spoken words.',
+                  },
+                  { inlineData: { mimeType, data: audioBase64 } },
+                ],
+              },
+            ],
+            generationConfig: {
+              temperature: 0.1,
+              maxOutputTokens: 200,
+              thinkingConfig: { thinkingBudget: 0 },
+            },
+          }),
+        }
+      );
+      if (r.ok) {
+        const j = await r.json();
+        const t = String(j?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+        if (t) return t;
+      }
+    } catch {}
+  }
+
+  // Backend proxy fallback (supports server-configured keys cleanly)
+  try {
+    const res = await api.post(
+      '/ai/transcribe',
+      {
+        audioBase64,
+        audioMimeType: mimeType,
+        groqKey: config.groqKey.trim(),
+        geminiKey: config.geminiKey.trim(),
+      },
+      { timeout: 9000 }
+    );
+    const t = String(res.data?.data?.text || '').trim();
+    if (t) return t;
+  } catch {}
+
+  return '';
+}

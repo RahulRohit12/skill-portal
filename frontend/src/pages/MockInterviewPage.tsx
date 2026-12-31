@@ -41,6 +41,7 @@ import {
   loadAiProviderConfig,
   saveAiProviderConfig,
   callUnifiedAi,
+  transcribeAudioChunk,
   hasAnyKeyConfigured,
   countConfiguredProviders,
   formatSpeechForNaturalIndianVoice,
@@ -327,6 +328,8 @@ export const MockInterviewPage: React.FC = () => {
   const [voiceMode, setVoiceMode] = useState<'hd' | 'realtime'>('hd');
   const [speechPace, setSpeechPace] = useState<'calm' | 'natural' | 'brisk'>('calm');
   const [speechLang, setSpeechLang] = useState<'en-IN' | 'en-US'>('en-IN');
+  const [sttMode, setSttMode] = useState<'browser' | 'audio-backup'>('browser');
+  const [sttTranscribing, setSttTranscribing] = useState(false);
   const [micWarning, setMicWarning] = useState<string | null>(null);
   const [showTranscript, setShowTranscript] = useState(true);
   const [lastLatencyMs, setLastLatencyMs] = useState<number | null>(null);
@@ -362,6 +365,13 @@ export const MockInterviewPage: React.FC = () => {
   const speechLangRef = useRef<'en-IN' | 'en-US'>('en-IN');
   const speechPaceRef = useRef<'calm' | 'natural' | 'brisk'>('calm');
   const listenPatienceRef = useRef<'patient' | 'standard'>('patient');
+  const sttModeRef = useRef<'browser' | 'audio-backup'>('browser');
+  const recSoundDetectedRef = useRef<boolean>(false);
+  const silentSpeechTicksRef = useRef<number>(0);
+  const triedLangFallbackRef = useRef<boolean>(false);
+  const emptyEndStreakRef = useRef<number>(0);
+  const backupFlushTimerRef = useRef<number | null>(null);
+  const backupVoiceSeenRef = useRef<boolean>(false);
   const aiConfigRef = useRef<AiProviderConfig>(aiConfig);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -415,6 +425,10 @@ export const MockInterviewPage: React.FC = () => {
   }, [listenPatience]);
 
   useEffect(() => {
+    sttModeRef.current = sttMode;
+  }, [sttMode]);
+
+  useEffect(() => {
     aiConfigRef.current = aiConfig;
     elevenKeyRef.current = aiConfig.elevenLabsKey;
     elevenVoiceRef.current = aiConfig.elevenVoiceId;
@@ -428,21 +442,80 @@ export const MockInterviewPage: React.FC = () => {
     interviewerSpeakingRef.current = interviewerSpeaking;
   }, [interviewerSpeaking]);
 
-  // Self-healing SpeechRecognition watchdog + Spacebar barge-in during live call
+  // Self-healing SpeechRecognition watchdog + Silent-Mic failover + Spacebar barge-in
   useEffect(() => {
     if (stage !== 'call') return;
     const watchdog = window.setInterval(() => {
       if (
-        shouldListenRef.current &&
-        !micMutedRef.current &&
-        !interviewerSpeakingRef.current &&
-        !evaluatingRef.current &&
-        !isArmingRecRef.current &&
-        !recognitionRef.current
+        !shouldListenRef.current ||
+        micMutedRef.current ||
+        interviewerSpeakingRef.current ||
+        evaluatingRef.current
       ) {
-        startRecognition(true);
+        return;
       }
-    }, 1500);
+
+      if (sttModeRef.current === 'audio-backup') {
+        if (micLevelRef.current > 7) backupVoiceSeenRef.current = true;
+        return;
+      }
+
+      if (!isArmingRecRef.current && !recognitionRef.current && emptyEndStreakRef.current < 4) {
+        startRecognition(true);
+        return;
+      }
+
+      if (
+        recognitionRef.current &&
+        micLevelRef.current > 9 &&
+        !recSoundDetectedRef.current &&
+        !draftRef.current.trim()
+      ) {
+        silentSpeechTicksRef.current += 1;
+
+        if (silentSpeechTicksRef.current === 3 && !triedLangFallbackRef.current && speechLangRef.current === 'en-IN') {
+          triedLangFallbackRef.current = true;
+          setSpeechLang('en-US');
+          speechLangRef.current = 'en-US';
+          setMicWarning('Voice heard — switching detector to en-US...');
+          startRecognition(true);
+          return;
+        }
+
+        if (silentSpeechTicksRef.current >= 6) {
+          silentSpeechTicksRef.current = 0;
+          const canTranscribeAudio = Boolean(
+            aiConfigRef.current.groqKey.trim() ||
+              aiConfigRef.current.geminiKey.trim() ||
+              serverProviders.groq ||
+              serverProviders.gemini
+          );
+          if (canTranscribeAudio) {
+            setSttMode('audio-backup');
+            sttModeRef.current = 'audio-backup';
+            setMicWarning('Browser speech stayed silent — switched to Audio AI Transcription.');
+            startRecognition(true);
+          } else {
+            // Release duplicate WebAudio mic tap so Windows Chrome SpeechRecognition gets sole mic access
+            if (rafRef.current) {
+              cancelAnimationFrame(rafRef.current);
+              rafRef.current = 0;
+            }
+            if (audioCtxRef.current) {
+              audioCtxRef.current.close().catch(() => {});
+              audioCtxRef.current = null;
+            }
+            if (streamRef.current) {
+              streamRef.current.getAudioTracks().forEach((t) => t.stop());
+            }
+            setMicWarning('Freed exclusive mic lock for Browser Speech — keep speaking.');
+            startRecognition(true);
+          }
+        }
+      } else if (recSoundDetectedRef.current || draftRef.current.trim()) {
+        silentSpeechTicksRef.current = 0;
+      }
+    }, 500);
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Space') {
@@ -459,7 +532,7 @@ export const MockInterviewPage: React.FC = () => {
       window.clearInterval(watchdog);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [stage]);
+  }, [stage, serverProviders]);
 
   useEffect(() => {
     elevenServerRef.current = elevenLabsConfigured;
@@ -1008,11 +1081,20 @@ export const MockInterviewPage: React.FC = () => {
     }
   };
 
+  const stopAudioBackupLoop = () => {
+    if (backupFlushTimerRef.current) {
+      window.clearInterval(backupFlushTimerRef.current);
+      backupFlushTimerRef.current = null;
+    }
+    backupVoiceSeenRef.current = false;
+  };
+
   const stopRecognition = () => {
     shouldListenRef.current = false;
     isArmingRecRef.current = false;
     recognitionTokenRef.current += 1;
     clearAutoSendTimers();
+    stopAudioBackupLoop();
     const prevRec = recognitionRef.current;
     recognitionRef.current = null;
     if (prevRec) {
@@ -1026,8 +1108,61 @@ export const MockInterviewPage: React.FC = () => {
     setIsListening(false);
   };
 
+  const startAudioBackupListening = async () => {
+    stopAudioBackupLoop();
+    const prevRec = recognitionRef.current;
+    recognitionRef.current = null;
+    if (prevRec) {
+      try {
+        prevRec.onresult = null;
+        prevRec.onerror = null;
+        prevRec.onend = null;
+        prevRec.abort ? prevRec.abort() : prevRec.stop();
+      } catch {}
+    }
+
+    await ensureAudioMicMeter();
+    startTurnRecorder();
+    shouldListenRef.current = true;
+    setIsListening(true);
+
+    backupFlushTimerRef.current = window.setInterval(async () => {
+      if (
+        !shouldListenRef.current ||
+        micMutedRef.current ||
+        interviewerSpeakingRef.current ||
+        evaluatingRef.current ||
+        sttModeRef.current !== 'audio-backup'
+      ) {
+        return;
+      }
+      if (!backupVoiceSeenRef.current) return;
+      backupVoiceSeenRef.current = false;
+
+      const clip = await stopTurnRecorderBase64();
+      if (shouldListenRef.current && stageRef.current === 'call' && !micMutedRef.current && sttModeRef.current === 'audio-backup') {
+        startTurnRecorder();
+      }
+      if (!clip) return;
+
+      setSttTranscribing(true);
+      const chunkText = await transcribeAudioChunk(clip.base64, clip.mimeType, aiConfigRef.current);
+      setSttTranscribing(false);
+
+      if (chunkText && stageRef.current === 'call') {
+        const merged = normalizeTechTranscript(
+          [draftRef.current.trim(), chunkText.trim()].filter(Boolean).join(' ')
+        );
+        setAnswerDraft(merged);
+        draftRef.current = merged;
+        setNodTrigger((n) => n + 1);
+      }
+    }, 3400);
+  };
+
   const ensureAudioMicMeter = async () => {
-    if (streamRef.current || !navigator.mediaDevices?.getUserMedia) return;
+    const hasLiveAudio = Boolean(streamRef.current?.getAudioTracks().some((t) => t.readyState === 'live'));
+    if (hasLiveAudio || !navigator.mediaDevices?.getUserMedia) return;
     try {
       const audioStream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -1036,13 +1171,16 @@ export const MockInterviewPage: React.FC = () => {
           autoGainControl: true,
         },
       });
-      streamRef.current = audioStream;
+      if (streamRef.current) {
+        audioStream.getAudioTracks().forEach((tr) => streamRef.current!.addTrack(tr));
+      } else {
+        streamRef.current = audioStream;
+        setCamMuted(true);
+      }
       setMediaEnabled(true);
-      setCamMuted(true);
       setMicMuted(false);
-      setMicWarning(null);
-      attachMicMeter(audioStream);
-      if (shouldListenRef.current && stageRef.current === 'call' && !micMutedRef.current) {
+      attachMicMeter(streamRef.current);
+      if (shouldListenRef.current && stageRef.current === 'call' && !micMutedRef.current && sttModeRef.current === 'audio-backup') {
         startTurnRecorder();
       }
     } catch {
@@ -1079,26 +1217,57 @@ export const MockInterviewPage: React.FC = () => {
   };
 
   const startRecognition = (isAutoRestart = false) => {
-    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRec) {
-      setMicWarning('Live voice recognition requires Chrome or Edge. You can type or code directly below.');
-      return;
-    }
     if (micMutedRef.current) return;
 
     if (interviewerSpeakingRef.current || !isAutoRestart) {
       stopSpeaking();
     }
-    ensureAudioMicMeter();
-    startTurnRecorder();
+
+    if (sttModeRef.current === 'audio-backup') {
+      startAudioBackupListening();
+      return;
+    }
+
+    const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      const canTranscribeAudio = Boolean(
+        aiConfigRef.current.groqKey.trim() ||
+          aiConfigRef.current.geminiKey.trim() ||
+          serverProviders.groq ||
+          serverProviders.gemini
+      );
+      if (canTranscribeAudio) {
+        setSttMode('audio-backup');
+        sttModeRef.current = 'audio-backup';
+        setMicWarning('Using Audio AI Transcription (SpeechRecognition unavailable in this browser).');
+        startAudioBackupListening();
+      } else {
+        setMicWarning('Live browser speech requires Chrome/Edge (or link a free Groq/Gemini key for Audio STT).');
+      }
+      return;
+    }
+
+    // Never run MediaRecorder alongside Web SpeechRecognition (prevents Windows WASAPI mic capture lock)
+    stopAudioBackupLoop();
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      try {
+        mediaRecorderRef.current.stop();
+      } catch {}
+      mediaRecorderRef.current = null;
+    }
+
+    if (!isAutoRestart) {
+      emptyEndStreakRef.current = 0;
+      silentSpeechTicksRef.current = 0;
+      triedLangFallbackRef.current = false;
+    }
 
     shouldListenRef.current = true;
     isArmingRecRef.current = true;
-    setMicWarning(null);
+    if (!isAutoRestart) setMicWarning(null);
     const token = ++recognitionTokenRef.current;
     clearAutoSendTimers();
 
-    // Release any previous SpeechRecognition cleanly before acquiring mic handle again
     const oldRec = recognitionRef.current;
     recognitionRef.current = null;
     if (oldRec) {
@@ -1110,10 +1279,10 @@ export const MockInterviewPage: React.FC = () => {
       } catch {}
     }
 
-    // Minimal settle delay (25ms on seamless continuation, 110ms on explicit switch) eliminates missed speech gaps
-    const settleMs = isAutoRestart ? 25 : 110;
+    // Safe Chromium settle gap (160ms on restart, 200ms after TTS stop) prevents mic handle contention
+    const settleMs = isAutoRestart ? 160 : 200;
     window.setTimeout(() => {
-      if (token !== recognitionTokenRef.current || !shouldListenRef.current || micMutedRef.current) {
+      if (token !== recognitionTokenRef.current || !shouldListenRef.current || micMutedRef.current || sttModeRef.current !== 'browser') {
         isArmingRecRef.current = false;
         return;
       }
@@ -1122,9 +1291,10 @@ export const MockInterviewPage: React.FC = () => {
         const rec = new SpeechRec();
         rec.continuous = true;
         rec.interimResults = true;
-        rec.maxAlternatives = 3;
+        rec.maxAlternatives = 1;
         rec.lang = speechLangRef.current;
-        let baseText = draftRef.current ? draftRef.current + ' ' : '';
+        recSoundDetectedRef.current = false;
+        const preSessionText = draftRef.current.trim();
 
         const scheduleAutoSend = (currentText: string, hasInterim: boolean) => {
           clearAutoSendTimers();
@@ -1154,50 +1324,116 @@ export const MockInterviewPage: React.FC = () => {
         rec.onstart = () => {
           if (token === recognitionTokenRef.current) {
             setIsListening(true);
-            setMicWarning(null);
+          }
+        };
+        rec.onaudiostart = () => {
+          if (token === recognitionTokenRef.current) {
+            silentSpeechTicksRef.current = 0;
+          }
+        };
+        rec.onsoundstart = () => {
+          if (token === recognitionTokenRef.current) {
+            recSoundDetectedRef.current = true;
+            silentSpeechTicksRef.current = 0;
+          }
+        };
+        rec.onspeechstart = () => {
+          if (token === recognitionTokenRef.current) {
+            recSoundDetectedRef.current = true;
+            silentSpeechTicksRef.current = 0;
           }
         };
         rec.onresult = (event: any) => {
           if (token !== recognitionTokenRef.current) return;
-          let finalSeg = '';
-          let interimSeg = '';
-          for (let i = event.resultIndex; i < event.results.length; i++) {
-            const piece = pickBestAlternative(event.results[i]);
-            if (event.results[i].isFinal) finalSeg += piece + ' ';
-            else interimSeg += piece;
+          recSoundDetectedRef.current = true;
+          emptyEndStreakRef.current = 0;
+          silentSpeechTicksRef.current = 0;
+          setMicWarning(null);
+
+          let sessionFinal = '';
+          let sessionInterim = '';
+          for (let i = 0; i < event.results.length; i++) {
+            const piece = pickBestAlternative(event.results[i]).trim();
+            if (!piece) continue;
+            if (event.results[i].isFinal) sessionFinal += piece + ' ';
+            else sessionInterim += piece + ' ';
           }
-          if (finalSeg) baseText += finalSeg;
-          const updated = normalizeTechTranscript(baseText + interimSeg);
+          if (!sessionFinal.trim() && !sessionInterim.trim()) return;
+
+          const combined = [preSessionText, sessionFinal.trim(), sessionInterim.trim()]
+            .filter(Boolean)
+            .join(' ');
+          const updated = normalizeTechTranscript(combined);
           setAnswerDraft(updated);
           draftRef.current = updated;
           setNodTrigger((n) => n + 1);
-          scheduleAutoSend(updated, interimSeg.trim().length > 0);
+          scheduleAutoSend(updated, sessionInterim.trim().length > 0);
         };
         rec.onerror = (ev: any) => {
           if (token !== recognitionTokenRef.current) return;
+          const errCode = String(ev?.error || '');
           setIsListening(false);
-          if (ev?.error === 'not-allowed' || ev?.error === 'service-not-allowed') {
+          if (errCode === 'not-allowed') {
             shouldListenRef.current = false;
             setMicWarning('Microphone permission blocked. Allow mic access in browser bar or type below.');
-          } else if (ev?.error === 'audio-capture') {
-            setMicWarning('No active microphone detected. Check your mic input device or type below.');
+          } else if (errCode === 'language-not-supported' && speechLangRef.current === 'en-IN') {
+            speechLangRef.current = 'en-US';
+            setSpeechLang('en-US');
+            setMicWarning('Switched speech accent to en-US for browser compatibility.');
+          } else if (errCode === 'network' || errCode === 'service-not-allowed') {
+            const canTranscribeAudio = Boolean(
+              aiConfigRef.current.groqKey.trim() ||
+                aiConfigRef.current.geminiKey.trim() ||
+                serverProviders.groq ||
+                serverProviders.gemini
+            );
+            if (canTranscribeAudio) {
+              setSttMode('audio-backup');
+              sttModeRef.current = 'audio-backup';
+              setMicWarning(`Browser STT (${errCode}) offline — switched to Audio AI Transcription.`);
+              startAudioBackupListening();
+            } else {
+              shouldListenRef.current = false;
+              setMicWarning(`Browser speech unreachable (${errCode}). Check connection/Chrome or add a free Groq/Gemini key.`);
+            }
+          } else if (errCode === 'audio-capture') {
+            setMicWarning('Mic capture conflict detected — releasing extra mic tap and retrying...');
+            if (streamRef.current) {
+              streamRef.current.getAudioTracks().forEach((t) => t.stop());
+            }
           }
         };
         rec.onend = () => {
           if (token !== recognitionTokenRef.current) return;
           recognitionRef.current = null;
           setIsListening(false);
-          if (shouldListenRef.current && stageRef.current === 'call' && !micMutedRef.current) {
+          if (!recSoundDetectedRef.current) {
+            emptyEndStreakRef.current += 1;
+          } else {
+            emptyEndStreakRef.current = 0;
+          }
+          if (
+            shouldListenRef.current &&
+            stageRef.current === 'call' &&
+            !micMutedRef.current &&
+            sttModeRef.current === 'browser'
+          ) {
+            if (emptyEndStreakRef.current >= 5) {
+              setMicWarning('Browser speech stopped hearing audio — tap "STT: Audio AI" or "Speak Answer" to retry.');
+              return;
+            }
+            const restartDelay = emptyEndStreakRef.current >= 2 ? 750 : 280;
             window.setTimeout(() => {
               if (
                 token === recognitionTokenRef.current &&
                 shouldListenRef.current &&
                 stageRef.current === 'call' &&
-                !micMutedRef.current
+                !micMutedRef.current &&
+                sttModeRef.current === 'browser'
               ) {
                 startRecognition(true);
               }
-            }, 40);
+            }, restartDelay);
           }
         };
         recognitionRef.current = rec;
@@ -1210,7 +1446,7 @@ export const MockInterviewPage: React.FC = () => {
             if (token === recognitionTokenRef.current && shouldListenRef.current) {
               startRecognition(true);
             }
-          }, 250);
+          }, 350);
         }
       }
     }, settleMs);
@@ -1617,12 +1853,22 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
   const handleSubmitAnswer = async () => {
     if (evaluating) return;
     unlockSharedAudioContext();
+    const wasAudioBackup = sttModeRef.current === 'audio-backup';
     stopRecognition();
     stopSpeaking();
 
     const capturedAudio = await stopTurnRecorderBase64();
+    let spokenRaw = draftRef.current.trim() || answerDraft.trim();
+    if (wasAudioBackup && capturedAudio) {
+      setSttTranscribing(true);
+      const tailText = await transcribeAudioChunk(capturedAudio.base64, capturedAudio.mimeType, aiConfigRef.current);
+      setSttTranscribing(false);
+      if (tailText) {
+        spokenRaw = [spokenRaw, tailText].filter(Boolean).join(' ');
+      }
+    }
     const writtenCode = codeDraftRef.current.trim();
-    const spokenPart = normalizeTechTranscript(draftRef.current.trim() || answerDraft.trim());
+    const spokenPart = normalizeTechTranscript(spokenRaw);
     const combinedAnswer = writtenCode
       ? `${spokenPart || 'Submitted implementation in code pad.'}\n\n[${codeLang.toUpperCase()} Code Submitted]:\n${writtenCode}`
       : spokenPart || '(Audio recorded — listen carefully)';
@@ -2705,12 +2951,37 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                     const next = speechLang === 'en-IN' ? 'en-US' : 'en-IN';
                     setSpeechLang(next);
                     speechLangRef.current = next;
-                    if (isListening) startRecognition(true);
+                    if (isListening && sttMode === 'browser') startRecognition(true);
                   }}
                   className="px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-[10px] font-semibold text-zinc-600 dark:text-zinc-300 hover:border-zinc-400 cursor-pointer"
                   title="Switch live speech accent detection between Indian English and US English"
                 >
                   Mic Lang: {speechLang}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = sttMode === 'browser' ? 'audio-backup' : 'browser';
+                    setSttMode(next);
+                    sttModeRef.current = next;
+                    setMicWarning(null);
+                    if (isListening || shouldListenRef.current) {
+                      startRecognition(false);
+                    }
+                  }}
+                  className={`px-2 py-0.5 rounded-full border text-[10px] font-semibold cursor-pointer ${
+                    sttMode === 'audio-backup'
+                      ? 'bg-violet-500/15 border-violet-500/35 text-violet-700 dark:text-violet-300'
+                      : 'bg-zinc-100 dark:bg-[#1b1b1e] border-zinc-200 dark:border-[#2a2a30] text-zinc-600 dark:text-zinc-300 hover:border-zinc-400'
+                  }`}
+                  title="Switch between Chrome live speech recognition and Audio AI transcription backup"
+                >
+                  {sttTranscribing
+                    ? 'Transcribing...'
+                    : sttMode === 'audio-backup'
+                    ? 'STT: Audio AI'
+                    : 'STT: Browser'}
                 </button>
               </div>
 

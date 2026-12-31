@@ -539,6 +539,49 @@ public class AiController {
         out.write(part.getBytes(StandardCharsets.UTF_8));
     }
 
+    /**
+     * Fast standalone speech-to-text endpoint used as a self-healing backup whenever
+     * browser Web SpeechRecognition is unavailable or stalled by hardware mic locks.
+     */
+    @PostMapping("/transcribe")
+    public ResponseEntity<ApiResponse<Map<String, String>>> transcribeAudio(
+            @RequestBody Map<String, Object> body
+    ) {
+        if (body == null) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Request body is required."));
+        }
+        String audioBase64 = body.get("audioBase64") != null ? String.valueOf(body.get("audioBase64")).trim() : "";
+        if (audioBase64.isEmpty() || audioBase64.length() > 3_500_000) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Valid audioBase64 clip is required."));
+        }
+        String rawMime = body.get("audioMimeType") != null ? String.valueOf(body.get("audioMimeType")).trim() : "audio/webm";
+        String cleanAudioMime = rawMime.contains(";") ? rawMime.substring(0, rawMime.indexOf(';')).trim() : rawMime;
+        if (cleanAudioMime.isEmpty()) cleanAudioMime = "audio/webm";
+
+        String groqKey = firstNonBlank(body.get("groqKey") != null ? String.valueOf(body.get("groqKey")) : "", serverGroqKey);
+        String geminiKey = firstNonBlank(
+                body.get("geminiKey") != null ? String.valueOf(body.get("geminiKey")) : "",
+                firstNonBlank(body.get("apiKey") != null ? String.valueOf(body.get("apiKey")) : "", serverGeminiKey)
+        );
+
+        if (!groqKey.isEmpty()) {
+            String text = transcribeWithGroqWhisper(audioBase64, cleanAudioMime, groqKey);
+            if (!text.isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.success(Map.of("text", text, "engine", "groq-whisper")));
+            }
+        }
+
+        if (!geminiKey.isEmpty()) {
+            String prompt = "Transcribe the speaker's English speech verbatim. Preserve Java/SQL technical words cleanly (Java, SQL, MySQL, JDBC, JVM, Spring Boot, Hibernate, OOP, REST API). Output ONLY the transcribed words and nothing else. If silence or unintelligible, return empty.";
+            Map<String, String> res = callGeminiGenerate(prompt, geminiKey, false, audioBase64, cleanAudioMime, "gemini-2.5-flash-lite");
+            if (res.containsKey("text")) {
+                return ResponseEntity.ok(ApiResponse.success(Map.of("text", res.get("text").trim(), "engine", "gemini-audio")));
+            }
+        }
+
+        return ResponseEntity.status(400).body(ApiResponse.error("No Groq or Gemini key configured for audio transcription."));
+    }
+
     @PostMapping("/tts")
     public ResponseEntity<byte[]> synthesizeSpeech(@RequestBody Map<String, String> body) {
         String text = body != null ? body.getOrDefault("text", "").trim() : "";
