@@ -300,12 +300,6 @@ export const DashboardPage: React.FC = () => {
     fetchLiveLeaderboard(false, 100);
   };
 
-  const handleSpotlightMove = (e: React.MouseEvent<HTMLElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
-    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
-  };
-
   const renderDashBar = (percentage: number, fillClass = 'bg-sky-400') => {
     const totalSegments = 12;
     const filledSegments = percentage > 0 ? Math.max(1, Math.round((percentage / 100) * totalSegments)) : 0;
@@ -341,10 +335,7 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-5 max-w-[1460px] mx-auto pb-12">
       {/* 1. INTERACTIVE ARCHITECTURAL HERO SECTION */}
-      <section
-        onMouseMove={handleSpotlightMove}
-        className="animate-fade-up dashboard-spotlight relative rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] hover:border-zinc-300 dark:hover:border-[#323238] transition-colors p-5 sm:p-6 overflow-hidden"
-      >
+      <section className="animate-fade-up relative rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] hover:border-zinc-300 dark:hover:border-[#323238] transition-colors p-5 sm:p-6 overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(#d4d4d8_1px,transparent_1px)] dark:bg-[radial-gradient(#27272a_1px,transparent_1px)] [background-size:20px_20px] opacity-35 dark:opacity-30 pointer-events-none" />
         <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-zinc-400/50 dark:via-zinc-500/40 to-transparent pointer-events-none" />
 
@@ -468,8 +459,7 @@ export const DashboardPage: React.FC = () => {
         <div className="lg:col-span-7 space-y-5 min-w-0">
           {/* Card 1: My Learning */}
           <div
-            onMouseMove={handleSpotlightMove}
-            className="animate-fade-up dashboard-spotlight bg-[#111113] border border-[#1f1f24] hover:border-[#2c2c34] rounded-2xl p-5 space-y-5 transition-colors"
+            className="animate-fade-up bg-[#111113] border border-[#1f1f24] hover:border-[#2c2c34] rounded-2xl p-5 space-y-5 transition-colors"
             style={{ animationDelay: '60ms' }}
           >
             <div className="flex items-center justify-between gap-2">
@@ -679,8 +669,7 @@ export const DashboardPage: React.FC = () => {
 
         {/* RIGHT COLUMN (5 Cols): REAL-TIME LIVE COHORT LEADERBOARD WITH STUDENT PORTRAITS */}
         <div
-          onMouseMove={handleSpotlightMove}
-          className="animate-fade-up dashboard-spotlight lg:col-span-5 bg-[#111113] border border-[#1f1f24] hover:border-[#2c2c34] rounded-2xl p-5 sm:p-6 min-w-0 transition-colors"
+          className="animate-fade-up lg:col-span-5 bg-[#111113] border border-[#1f1f24] hover:border-[#2c2c34] rounded-2xl p-5 sm:p-6 min-w-0 transition-colors"
           style={{ animationDelay: '90ms' }}
         >
           <div className="flex items-center justify-between mb-4 gap-2">

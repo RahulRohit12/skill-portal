@@ -440,29 +440,6 @@ html:not(.dark) :is(
   animation: streakFlame 2.2s ease-in-out infinite;
 }
 
-.dashboard-spotlight {
-  position: relative;
-}
-
-.dashboard-spotlight::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 220ms ease;
-  background: radial-gradient(
-    420px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(56, 189, 248, 0.08),
-    transparent 65%
-  );
-}
-
-.dashboard-spotlight:hover::after {
-  opacity: 1;
-}
-
 /* Crisp A4 ATS Resume Print Rules */
 @page {
   size: A4 portrait;
