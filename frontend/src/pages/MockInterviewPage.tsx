@@ -60,6 +60,51 @@ interface QaTurn {
   submittedCode?: string;
 }
 
+const TECH_WORD_HINT_RE =
+  /\b(java|jvm|jre|jdk|jdbc|sql|mysql|mongodb|spring|hibernate|react|javascript|typescript|python|hashmap|hashset|arraylist|linkedlist|polymorphism|encapsulation|inheritance|abstraction|interface|constructor|exception|multithreading|thread|servlet|jsp|rest|api|dsa|oop|git|stack|queue|heap|stringbuilder)\b/i;
+
+function normalizeTechTranscript(text: string): string {
+  return text
+    .replace(/\bmy\s*sequel\b/gi, 'MySQL')
+    .replace(/\bsequel\b/gi, 'SQL')
+    .replace(/\bhash\s*map\b/gi, 'HashMap')
+    .replace(/\barray\s*list\b/gi, 'ArrayList')
+    .replace(/\blinked\s*list\b/gi, 'LinkedList')
+    .replace(/\bspring\s*board\b/gi, 'Spring Boot')
+    .replace(/\bj\s*d\s*b\s*c\b/gi, 'JDBC')
+    .replace(/\bj\s*v\s*m\b/gi, 'JVM')
+    .replace(/\bj\s*r\s*e\b/gi, 'JRE')
+    .replace(/\bj\s*d\s*k\b/gi, 'JDK')
+    .replace(/\boops\b/gi, 'OOP')
+    .replace(/\bpoly\s*morphism\b/gi, 'polymorphism')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function pickBestAlternative(resultItem: any): string {
+  if (!resultItem || resultItem.length <= 1) return resultItem?.[0]?.transcript || '';
+  const best = resultItem[0]?.transcript || '';
+  if (TECH_WORD_HINT_RE.test(best)) return best;
+  for (let k = 1; k < resultItem.length; k++) {
+    const cand = resultItem[k]?.transcript || '';
+    if (TECH_WORD_HINT_RE.test(cand)) return cand;
+  }
+  return best;
+}
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const res = String(reader.result || '');
+      const idx = res.indexOf(',');
+      resolve(idx >= 0 ? res.slice(idx + 1) : res);
+    };
+    reader.onerror = () => reject(new Error('Audio read error'));
+    reader.readAsDataURL(blob);
+  });
+}
+
 function splitSpeechSentences(text: string, maxLen = 165): string[] {
   const clean = text.replace(/\s+/g, ' ').trim();
   if (!clean) return [];
@@ -244,10 +289,15 @@ export const MockInterviewPage: React.FC = () => {
   const [camMuted, setCamMuted] = useState(false);
   const [micMuted, setMicMuted] = useState(false);
 
-  // Gemini key (shared with AI Mentor & Skillex, plus optional server key)
+  // Gemini key (shared with AI Mentor, PDF Import & Skillex, plus optional server key)
   const [apiKey, setApiKey] = useState<string>(() => {
     try {
-      return localStorage.getItem('skillportal_gemini_api_key') || (import.meta as any).env?.VITE_GEMINI_API_KEY || '';
+      return (
+        localStorage.getItem('skillportal_gemini_api_key') ||
+        localStorage.getItem('sp_gemini_api_key') ||
+        (import.meta as any).env?.VITE_GEMINI_API_KEY ||
+        ''
+      );
     } catch {
       return '';
     }
@@ -293,6 +343,7 @@ export const MockInterviewPage: React.FC = () => {
   const [codeLang, setCodeLang] = useState<'java' | 'sql'>('java');
   const [codeDraft, setCodeDraft] = useState('');
   const [voiceMode, setVoiceMode] = useState<'hd' | 'realtime'>('hd');
+  const [speechLang, setSpeechLang] = useState<'en-IN' | 'en-US'>('en-IN');
   const [micWarning, setMicWarning] = useState<string | null>(null);
   const [showTranscript, setShowTranscript] = useState(true);
   const [lastLatencyMs, setLastLatencyMs] = useState<number | null>(null);
@@ -325,6 +376,10 @@ export const MockInterviewPage: React.FC = () => {
   const micLevelRef = useRef<number>(0);
   const recognitionTokenRef = useRef<number>(0);
   const isArmingRecRef = useRef<boolean>(false);
+  const speechLangRef = useRef<'en-IN' | 'en-US'>('en-IN');
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const recorderMimeRef = useRef<string>('audio/webm');
   const evaluatingRef = useRef<boolean>(false);
   const interviewerSpeakingRef = useRef<boolean>(false);
   const voicesCacheRef = useRef<SpeechSynthesisVoice[]>([]);
@@ -360,6 +415,10 @@ export const MockInterviewPage: React.FC = () => {
   useEffect(() => {
     voiceModeRef.current = voiceMode;
   }, [voiceMode]);
+
+  useEffect(() => {
+    speechLangRef.current = speechLang;
+  }, [speechLang]);
 
   useEffect(() => {
     evaluatingRef.current = evaluating;
@@ -860,6 +919,68 @@ export const MockInterviewPage: React.FC = () => {
     setAutoSendCountdown(null);
   };
 
+  const startTurnRecorder = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') return;
+    const stream = streamRef.current;
+    if (!stream || !stream.getAudioTracks().length || typeof MediaRecorder === 'undefined') return;
+    try {
+      const audioOnlyStream = new MediaStream(stream.getAudioTracks());
+      const mimeTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+      const chosenMime = mimeTypes.find((m) => MediaRecorder.isTypeSupported?.(m)) || '';
+      const recorder = chosenMime
+        ? new MediaRecorder(audioOnlyStream, { mimeType: chosenMime, audioBitsPerSecond: 32000 })
+        : new MediaRecorder(audioOnlyStream);
+      audioChunksRef.current = [];
+      recorderMimeRef.current = recorder.mimeType || chosenMime || 'audio/webm';
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) {
+          audioChunksRef.current.push(ev.data);
+        }
+      };
+      recorder.start(250);
+      mediaRecorderRef.current = recorder;
+    } catch {
+      mediaRecorderRef.current = null;
+    }
+  };
+
+  const stopTurnRecorderBase64 = async (): Promise<{ base64: string; mimeType: string } | null> => {
+    const recorder = mediaRecorderRef.current;
+    if (!recorder) return null;
+    mediaRecorderRef.current = null;
+    try {
+      if (recorder.state !== 'inactive') {
+        await new Promise<void>((resolve) => {
+          let done = false;
+          const finish = () => {
+            if (done) return;
+            done = true;
+            resolve();
+          };
+          recorder.onstop = finish;
+          window.setTimeout(finish, 300);
+          try {
+            recorder.stop();
+          } catch {
+            finish();
+          }
+        });
+      }
+      const chunks = audioChunksRef.current;
+      audioChunksRef.current = [];
+      if (!chunks.length) return null;
+      const blob = new Blob(chunks, { type: recorderMimeRef.current });
+      // Skip tiny noise-only snippets (< 2.5 KB) or huge files (> 2.5 MB)
+      if (blob.size < 2500 || blob.size > 2_500_000) return null;
+      const base64 = await blobToBase64(blob);
+      const cleanMime = recorderMimeRef.current.split(';')[0].trim() || 'audio/webm';
+      return { base64, mimeType: cleanMime };
+    } catch {
+      audioChunksRef.current = [];
+      return null;
+    }
+  };
+
   const stopRecognition = () => {
     shouldListenRef.current = false;
     isArmingRecRef.current = false;
@@ -894,6 +1015,9 @@ export const MockInterviewPage: React.FC = () => {
       setMicMuted(false);
       setMicWarning(null);
       attachMicMeter(audioStream);
+      if (shouldListenRef.current && stageRef.current === 'call' && !micMutedRef.current) {
+        startTurnRecorder();
+      }
     } catch {
       // Recognition still works in many browsers even if separate meter check failed
     }
@@ -939,6 +1063,7 @@ export const MockInterviewPage: React.FC = () => {
       stopSpeaking();
     }
     ensureAudioMicMeter();
+    startTurnRecorder();
 
     shouldListenRef.current = true;
     isArmingRecRef.current = true;
@@ -958,7 +1083,8 @@ export const MockInterviewPage: React.FC = () => {
       } catch {}
     }
 
-    // Small 160ms settle delay prevents Chrome InvalidStateError / dropped mic handle on Question 2+
+    // Minimal settle delay (25ms on seamless continuation, 110ms on explicit switch) eliminates missed speech gaps
+    const settleMs = isAutoRestart ? 25 : 110;
     window.setTimeout(() => {
       if (token !== recognitionTokenRef.current || !shouldListenRef.current || micMutedRef.current) {
         isArmingRecRef.current = false;
@@ -969,7 +1095,8 @@ export const MockInterviewPage: React.FC = () => {
         const rec = new SpeechRec();
         rec.continuous = true;
         rec.interimResults = true;
-        rec.lang = 'en-IN';
+        rec.maxAlternatives = 3;
+        rec.lang = speechLangRef.current;
         let baseText = draftRef.current ? draftRef.current + ' ' : '';
 
         const scheduleAutoSend = (currentText: string, hasInterim: boolean) => {
@@ -1007,12 +1134,12 @@ export const MockInterviewPage: React.FC = () => {
           let finalSeg = '';
           let interimSeg = '';
           for (let i = event.resultIndex; i < event.results.length; i++) {
-            const piece = event.results[i][0].transcript;
+            const piece = pickBestAlternative(event.results[i]);
             if (event.results[i].isFinal) finalSeg += piece + ' ';
             else interimSeg += piece;
           }
           if (finalSeg) baseText += finalSeg;
-          const updated = (baseText + interimSeg).trim();
+          const updated = normalizeTechTranscript(baseText + interimSeg);
           setAnswerDraft(updated);
           draftRef.current = updated;
           setNodTrigger((n) => n + 1);
@@ -1042,7 +1169,7 @@ export const MockInterviewPage: React.FC = () => {
               ) {
                 startRecognition(true);
               }
-            }, 300);
+            }, 40);
           }
         };
         recognitionRef.current = rec;
@@ -1055,10 +1182,10 @@ export const MockInterviewPage: React.FC = () => {
             if (token === recognitionTokenRef.current && shouldListenRef.current) {
               startRecognition(true);
             }
-          }, 350);
+          }, 250);
         }
       }
-    }, 160);
+    }, settleMs);
   };
 
   const interruptAndAnswerNow = () => {
@@ -1201,12 +1328,13 @@ Projects:
     processResumeContent(profileResume, 'SkillX Profile');
   };
 
-  // Authentic Indian IT Interviewer Turn Engine (conversational, adaptive, grounded in resume)
+  // Authentic Indian IT Interviewer Turn Engine (conversational, adaptive, grounded in resume + multimodal audio)
   const generateNextInterviewerTurn = async (
     prevQuestion: string | null,
     candidateAnswer: string | null,
     nextIdx: number,
-    historyTurns: QaTurn[]
+    historyTurns: QaTurn[],
+    capturedAudio?: { base64: string; mimeType: string } | null
   ): Promise<{
     reaction: string;
     question: string;
@@ -1216,6 +1344,7 @@ Projects:
     category: string;
     needsCodePad?: boolean;
     advanceTurn?: boolean;
+    heardTranscript?: string;
   }> => {
     const t0 = performance.now();
     const primarySkill = skills[(nextIdx - 2) % Math.max(1, skills.length)] || 'Java';
@@ -1364,15 +1493,21 @@ Projects:
         ? `Ask one sharp behavioral/ownership question based on their latest answer.`
         : `Probe ONLY declared skills (${skills.join(', ')}) & resume projects. Ask ONE crisp follow-up OR transition smoothly (Fundamentals -> Coding -> SQL -> Project Scenarios). Set "needsCodePad":true if asking to write code/SQL.`;
 
+    const hasAudio = Boolean(capturedAudio && capturedAudio.base64);
     const systemCtx = `You are ${persona.name} (${persona.role}), a warm, natural Indian IT interviewer interviewing ${candidateFirst} for ${primaryRole} (${level}).
 Speak in crisp, warm conversational Indian corporate English (like a real person talking—natural phrases like "Oh nice, good to hear!", "Got it, makes sense.", "Right, and tell me...", "Okay, fair enough"). Evaluate objectively—reference candidate's exact words; probe shallow answers; accept "I don't know". If candidate asks to repeat/clarify/hint, set "advanceTurn":false & rephrase warmly.
+${
+  hasAudio
+    ? 'An audio recording of the candidate speaking is attached! Transcribe what they actually spoke accurately (fixing any garbled browser captions and preserving Java/SQL terms) into "heardTranscript", and evaluate THAT real spoken audio.'
+    : ''
+}
 Skills: ${skills.join(', ')}
 Projects: ${projectHighlights.slice(0, 2).join(' | ')}
 History:\n${transcriptText || 'T1: Greeting'}
 Asked: "${prevQuestion}"
-Answer: "${(candidateAnswer || '').slice(0, 700)}"
+Browser Draft Text: "${(candidateAnswer || '').slice(0, 700)}"
 Rule: ${roundGuidance}
-JSON only: {"reaction":"max 12w natural human Indian conversational reaction","score":75,"category":"HR & Communication|Core Technical|Coding & DSA|SQL & Database|Project & Scenarios","strength":"short strength","fix":"short fix","needsCodePad":false,"advanceTurn":true,"question":"max 24w smooth spoken next question"}`;
+JSON only: {${hasAudio ? '"heardTranscript":"clean verbatim transcription of what candidate said in the audio",' : ''}"reaction":"max 12w natural human Indian conversational reaction","score":75,"category":"HR & Communication|Core Technical|Coding & DSA|SQL & Database|Project & Scenarios","strength":"short strength","fix":"short fix","needsCodePad":false,"advanceTurn":true,"question":"max 24w smooth spoken next question"}`;
 
     const parseJsonReply = (rawOut: string) => {
       const match = rawOut.match(/\{[\s\S]*\}/);
@@ -1389,12 +1524,17 @@ JSON only: {"reaction":"max 12w natural human Indian conversational reaction","s
         category: parsed.category || 'Core Technical',
         needsCodePad: Boolean(parsed.needsCodePad),
         advanceTurn: parsed.advanceTurn !== false,
+        heardTranscript: typeof parsed.heardTranscript === 'string' ? parsed.heardTranscript.trim() : undefined,
       };
     };
 
     if (serverKeyConfigured && !apiKey.trim()) {
       try {
-        const res = await api.post('/ai/gemini', { prompt: systemCtx, jsonMode: true });
+        const res = await api.post('/ai/gemini', {
+          prompt: systemCtx,
+          jsonMode: true,
+          ...(hasAudio ? { audioBase64: capturedAudio!.base64, audioMimeType: capturedAudio!.mimeType } : {}),
+        });
         const parsed = parseJsonReply(res.data?.data?.text || '');
         if (parsed) return parsed;
       } catch {
@@ -1408,10 +1548,19 @@ JSON only: {"reaction":"max 12w natural human Indian conversational reaction","s
         const genCfg: Record<string, any> = {
           responseMimeType: 'application/json',
           temperature: 0.55,
-          maxOutputTokens: 260,
+          maxOutputTokens: hasAudio ? 380 : 260,
         };
         if (model.includes('2.5')) {
           genCfg.thinkingConfig = { thinkingBudget: 0 };
+        }
+        const partsPayload: any[] = [{ text: systemCtx }];
+        if (hasAudio) {
+          partsPayload.push({
+            inlineData: {
+              mimeType: capturedAudio!.mimeType,
+              data: capturedAudio!.base64,
+            },
+          });
         }
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey.trim()}`,
@@ -1419,7 +1568,7 @@ JSON only: {"reaction":"max 12w natural human Indian conversational reaction","s
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              contents: [{ parts: [{ text: systemCtx }] }],
+              contents: [{ parts: partsPayload }],
               generationConfig: genCfg,
             }),
           }
@@ -1471,18 +1620,20 @@ JSON only: {"reaction":"max 12w natural human Indian conversational reaction","s
     stopRecognition();
     stopSpeaking();
 
+    const capturedAudio = await stopTurnRecorderBase64();
     const writtenCode = codeDraftRef.current.trim();
-    const spokenPart = draftRef.current.trim() || answerDraft.trim();
+    const spokenPart = normalizeTechTranscript(draftRef.current.trim() || answerDraft.trim());
     const combinedAnswer = writtenCode
       ? `${spokenPart || 'Submitted implementation in code pad.'}\n\n[${codeLang.toUpperCase()} Code Submitted]:\n${writtenCode}`
-      : spokenPart || '(No verbal answer recorded)';
+      : spokenPart || '(Audio recorded — listen carefully)';
 
+    const turnEntryId = `cand-${Date.now()}`;
     setLiveFeed((prev) => [
       ...prev,
       {
         role: 'candidate',
-        text: spokenPart || '(Submitted code solution)',
-        tag: writtenCode ? `+ ${codeLang.toUpperCase()} Code` : undefined,
+        text: spokenPart || (capturedAudio ? '(Processing spoken audio...)' : '(Submitted code solution)'),
+        tag: writtenCode ? `+ ${codeLang.toUpperCase()} Code` : capturedAudio ? 'Audio Sync' : undefined,
       },
     ]);
     setEvaluating(true);
@@ -1493,8 +1644,27 @@ JSON only: {"reaction":"max 12w natural human Indian conversational reaction","s
       currentQuestion,
       combinedAnswer,
       isLast ? totalQuestions : questionIndex + 1,
-      turns
+      turns,
+      capturedAudio
     );
+
+    const finalHeardText =
+      evalRes.heardTranscript && evalRes.heardTranscript.length >= spokenPart.length * 0.7
+        ? evalRes.heardTranscript
+        : spokenPart || evalRes.heardTranscript || '(Submitted code solution)';
+
+    if (evalRes.heardTranscript && finalHeardText !== spokenPart) {
+      // Replace browser draft bubble in liveFeed with accurate multimodal audio transcription
+      void turnEntryId;
+      setLiveFeed((prev) => {
+        const idx = [...prev].reverse().findIndex((item) => item.role === 'candidate');
+        if (idx < 0) return prev;
+        const targetIdx = prev.length - 1 - idx;
+        const copy = [...prev];
+        copy[targetIdx] = { ...copy[targetIdx], text: finalHeardText };
+        return copy;
+      });
+    }
 
     const isClarification = evalRes.advanceTurn === false && !isLast;
     if (!isClarification) {
@@ -1502,7 +1672,7 @@ JSON only: {"reaction":"max 12w natural human Indian conversational reaction","s
         ...turns,
         {
           question: currentQuestion,
-          answer: spokenPart || '(Submitted code solution)',
+          answer: finalHeardText,
           reaction: evalRes.reaction,
           score: evalRes.score,
           strength: evalRes.strength,
@@ -1572,6 +1742,7 @@ JSON only: {"reaction":"max 12w natural human Indian conversational reaction","s
 
   const finishInterview = () => {
     stopRecognition();
+    stopTurnRecorderBase64();
     stopSpeaking();
     setStage('report');
   };
@@ -2501,6 +2672,20 @@ JSON only: {"reaction":"max 12w natural human Indian conversational reaction","s
                     </div>
                   </div>
                 )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = speechLang === 'en-IN' ? 'en-US' : 'en-IN';
+                    setSpeechLang(next);
+                    speechLangRef.current = next;
+                    if (isListening) startRecognition(true);
+                  }}
+                  className="px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-[10px] font-semibold text-zinc-600 dark:text-zinc-300 hover:border-zinc-400 cursor-pointer"
+                  title="Switch live speech accent detection between Indian English and US English"
+                >
+                  Mic Lang: {speechLang}
+                </button>
               </div>
 
               {micWarning && (

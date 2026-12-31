@@ -70,6 +70,10 @@ public class AiController {
         String prompt = body != null && body.get("prompt") != null ? String.valueOf(body.get("prompt")).trim() : "";
         String clientKey = body != null && body.get("apiKey") != null ? String.valueOf(body.get("apiKey")).trim() : "";
         boolean jsonMode = body != null && Boolean.parseBoolean(String.valueOf(body.getOrDefault("jsonMode", "false")));
+        String audioBase64 = body != null && body.get("audioBase64") != null ? String.valueOf(body.get("audioBase64")).trim() : "";
+        String rawMime = body != null && body.get("audioMimeType") != null ? String.valueOf(body.get("audioMimeType")).trim() : "audio/webm";
+        String cleanAudioMime = rawMime.contains(";") ? rawMime.substring(0, rawMime.indexOf(';')).trim() : rawMime;
+        if (cleanAudioMime.isEmpty()) cleanAudioMime = "audio/webm";
         String keyToUse = (serverGeminiKey != null && !serverGeminiKey.isBlank())
                 ? serverGeminiKey.trim()
                 : clientKey;
@@ -84,16 +88,23 @@ public class AiController {
         String lastError = "Unable to connect to Gemini.";
         for (String model : MODELS) {
             try {
+                List<Map<String, Object>> parts = new ArrayList<>();
+                parts.add(Map.of("text", prompt));
+                if (!audioBase64.isEmpty() && audioBase64.length() < 3_500_000) {
+                    parts.add(Map.of("inlineData", Map.of(
+                            "mimeType", cleanAudioMime,
+                            "data", audioBase64
+                    )));
+                }
+
                 Map<String, Object> reqBody = new HashMap<>();
-                reqBody.put("contents", List.of(Map.of(
-                        "parts", List.of(Map.of("text", prompt))
-                )));
+                reqBody.put("contents", List.of(Map.of("parts", parts)));
 
                 if (jsonMode) {
                     Map<String, Object> genCfg = new HashMap<>();
                     genCfg.put("responseMimeType", "application/json");
                     genCfg.put("temperature", 0.55);
-                    genCfg.put("maxOutputTokens", 260);
+                    genCfg.put("maxOutputTokens", !audioBase64.isEmpty() ? 380 : 260);
                     if (model.contains("2.5")) {
                         genCfg.put("thinkingConfig", Map.of("thinkingBudget", 0));
                     }
@@ -105,7 +116,7 @@ public class AiController {
                 HttpRequest req = HttpRequest.newBuilder()
                         .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/"
                                 + model + ":generateContent?key=" + keyToUse))
-                        .timeout(Duration.ofSeconds(8))
+                        .timeout(Duration.ofSeconds(!audioBase64.isEmpty() ? 12 : 8))
                         .header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString(payload))
                         .build();
