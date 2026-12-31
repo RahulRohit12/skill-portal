@@ -333,9 +333,9 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-5 max-w-[1460px] mx-auto pb-12">
       {/* 1. INTERACTIVE ARCHITECTURAL HERO SECTION */}
-      <section className="animate-fade-up relative rounded-2xl bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] hover:border-slate-300 dark:hover:border-[#2a2a32] transition-colors p-5 sm:p-6 overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] dark:bg-[radial-gradient(#26262c_1px,transparent_1px)] [background-size:20px_20px] opacity-35 dark:opacity-30 pointer-events-none" />
-        <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-blue-500/40 dark:via-sky-500/45 to-transparent pointer-events-none" />
+      <section className="animate-fade-up relative rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] hover:border-zinc-300 dark:hover:border-[#323238] transition-colors p-5 sm:p-6 overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(#d4d4d8_1px,transparent_1px)] dark:bg-[radial-gradient(#27272a_1px,transparent_1px)] [background-size:20px_20px] opacity-35 dark:opacity-30 pointer-events-none" />
+        <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-zinc-400/50 dark:via-zinc-500/40 to-transparent pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="space-y-3 min-w-0">
@@ -365,7 +365,7 @@ export const DashboardPage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2 pt-0.5">
               <Link
                 to="/courses"
-                className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-[0.98] text-white text-xs font-medium inline-flex items-center gap-1.5 transition-all duration-150"
+                className="px-3.5 py-2 rounded-xl bg-zinc-900 dark:bg-white hover:opacity-90 active:scale-[0.98] text-white dark:text-zinc-950 text-xs font-medium inline-flex items-center gap-1.5 transition-all duration-150"
               >
                 <BookOpen className="w-3.5 h-3.5" />
                 <span>Courses</span>
@@ -834,31 +834,31 @@ export const DashboardPage: React.FC = () => {
 
               {/* Current Student ("You") Highlighted Rank Card */}
               {user?.role === 'ROLE_STUDENT' && myRank.rank > 0 && (
-                <div className="mt-3 p-2.5 px-3 rounded-xl bg-blue-50 dark:bg-[#0e1928] border border-blue-200 dark:border-sky-500/40 flex items-center justify-between gap-2 text-xs">
+                <div className="mt-3 p-2.5 px-3 rounded-xl bg-zinc-100 dark:bg-[#1c1c20] border border-zinc-300 dark:border-[#323238] flex items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="font-semibold text-slate-700 dark:text-slate-300 tabular-nums shrink-0">#{myRank.rank}</span>
+                    <span className="font-semibold text-zinc-700 dark:text-zinc-300 tabular-nums shrink-0">#{myRank.rank}</span>
                     {user?.avatarUrl ? (
                       <img
                         src={user.avatarUrl}
                         alt={displayName}
-                        className="w-6 h-6 rounded-full object-cover shrink-0 border border-blue-400/50 dark:border-sky-400/50"
+                        className="w-6 h-6 rounded-full object-cover shrink-0 border border-amber-400/60"
                       />
                     ) : (
-                      <div className="w-6 h-6 rounded-full bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-[10px] font-bold flex items-center justify-center shrink-0">
+                      <div className="w-6 h-6 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 text-[10px] font-bold flex items-center justify-center shrink-0">
                         {userInitial}
                       </div>
                     )}
-                    <span className="font-semibold text-slate-900 dark:text-white truncate">{displayName}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-sky-400 text-[10px] font-semibold border border-blue-500/25 dark:border-sky-500/30 shrink-0">
+                    <span className="font-semibold text-zinc-900 dark:text-white truncate">{displayName}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-semibold border border-amber-500/30 shrink-0">
                       You
                     </span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                    <span className="text-[10px] text-slate-500 dark:text-sky-300/75 hidden sm:inline">
+                    <span className="text-[10px] text-zinc-500 dark:text-zinc-400 hidden sm:inline">
                       {myRank.solvedCount} solved
                     </span>
-                    <span className="font-semibold text-blue-700 dark:text-sky-400">
-                      {myRank.points.toLocaleString()} <span className="text-[10px] text-slate-500 dark:text-sky-300/70 font-normal">pts</span>
+                    <span className="font-semibold text-amber-600 dark:text-amber-300">
+                      {myRank.points.toLocaleString()} <span className="text-[10px] text-zinc-500 dark:text-zinc-400 font-normal">pts</span>
                     </span>
                   </div>
                 </div>
@@ -980,7 +980,7 @@ export const DashboardPage: React.FC = () => {
                     <div
                       key={s.userId || s.rank}
                       className={`py-2.5 px-2.5 flex items-center justify-between gap-3 rounded-lg text-xs ${
-                        isSelf ? 'bg-[#0e1928]/80' : 'hover:bg-[#16161b]'
+                        isSelf ? 'bg-zinc-100 dark:bg-[#1f1f24]' : 'hover:bg-zinc-50 dark:hover:bg-[#19191d]'
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">

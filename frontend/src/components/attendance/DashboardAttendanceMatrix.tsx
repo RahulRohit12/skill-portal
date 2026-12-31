@@ -332,7 +332,7 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
       </div>
 
       {/* 2. Subject Pill Tabs inside Sleek Pill Track */}
-      <div className="inline-flex max-w-full items-center gap-1 p-1 rounded-full bg-slate-100 dark:bg-[#0a0a0c] border border-slate-200 dark:border-[#1d1d22] overflow-x-auto no-scrollbar">
+      <div className="inline-flex max-w-full items-center gap-1 p-1 rounded-full bg-zinc-100 dark:bg-[#0b0b0d] border border-zinc-200 dark:border-[#242428] overflow-x-auto no-scrollbar">
         {subjectTabs.map((sub) => {
           const isActive = activeSubject === sub.id;
           return (
@@ -341,8 +341,8 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
               onClick={() => setActiveSubject(sub.id)}
               className={`px-3.5 py-1 rounded-full text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 isActive
-                  ? 'bg-blue-600 text-white font-semibold'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 font-semibold'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
               }`}
             >
               {sub.name}

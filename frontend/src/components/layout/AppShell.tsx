@@ -31,9 +31,9 @@ export const AppShell: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f4f6f9] dark:bg-[#09090b] text-slate-900 dark:text-slate-100 flex transition-colors duration-200">
+    <div className="min-h-screen bg-[#fafafa] dark:bg-[#0b0b0d] text-zinc-900 dark:text-zinc-100 flex transition-colors duration-200">
       {/* Mobile Top Header */}
-      <div className="no-print lg:hidden fixed top-0 left-0 right-0 h-14 bg-white dark:bg-[#0d0d0f] border-b border-slate-200 dark:border-[#1c1c21] z-30 px-4 flex items-center justify-between">
+      <div className="no-print lg:hidden fixed top-0 left-0 right-0 h-14 bg-white dark:bg-[#0e0e10] border-b border-zinc-200 dark:border-[#222226] z-30 px-4 flex items-center justify-between">
         <button
           onClick={() => setSidebarOpen(true)}
           className="p-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white rounded-lg"
@@ -71,7 +71,7 @@ export const AppShell: React.FC = () => {
         {!chatOpen ? (
           <button
             onClick={() => setChatOpen(true)}
-            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-blue-600 hover:bg-blue-500 border border-blue-400/30 text-white flex items-center justify-center shadow-lg shadow-black/40 transition-all hover:scale-105"
+            className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-zinc-900 dark:bg-white hover:opacity-90 border border-zinc-700 dark:border-zinc-300 text-white dark:text-zinc-950 flex items-center justify-center shadow-lg shadow-black/40 transition-all hover:scale-105"
             title="Ask TAI Assistant"
           >
             <MessageSquare className="w-5 h-5" />

@@ -156,10 +156,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
       <aside
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
-        className={`fixed top-0 bottom-0 left-0 z-50 h-screen bg-white dark:bg-[#0c0e12] border-r border-slate-200 dark:border-[#191c24] transition-all duration-300 ease-in-out flex flex-col justify-between select-none ${
+        className={`fixed top-0 bottom-0 left-0 z-50 h-screen bg-white dark:bg-[#0e0e10] border-r border-zinc-200 dark:border-[#222226] transition-all duration-300 ease-in-out flex flex-col justify-between select-none ${
           isOpen
-            ? 'translate-x-0 w-72 sm:w-80 max-w-[85vw] shadow-2xl shadow-slate-900/20 dark:shadow-black/90'
-            : '-translate-x-full lg:translate-x-0 ' + (isHovered ? 'lg:w-72 shadow-2xl shadow-slate-900/15 dark:shadow-black/90' : 'lg:w-[84px]')
+            ? 'translate-x-0 w-72 sm:w-80 max-w-[85vw] shadow-2xl shadow-zinc-900/20 dark:shadow-black/90'
+            : '-translate-x-full lg:translate-x-0 ' + (isHovered ? 'lg:w-72 shadow-2xl shadow-zinc-900/15 dark:shadow-black/90' : 'lg:w-[84px]')
         }`}
       >
         {/* Top Header & Navigation */}
@@ -348,8 +348,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                               : 'justify-center w-12 h-12 mx-auto'
                           } rounded-xl text-sm transition-all font-bold group select-none ${
                             isActive
-                              ? 'bg-blue-50 dark:bg-[#161b28] text-blue-700 dark:text-white font-semibold border border-blue-200 dark:border-[#2a344d]'
-                              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#141722] border border-transparent dark:hover:border-[#1e2535]'
+                              ? 'bg-zinc-900 dark:bg-[#1f1f23] text-white font-semibold border border-zinc-800 dark:border-[#2e2e34]'
+                              : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-[#17171a] border border-transparent'
                           }`
                         }
                         title={!isExpanded ? item.label : undefined}
@@ -358,7 +358,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                           <>
                             <Icon
                               className={`w-5 h-5 shrink-0 transition-colors ${
-                                isActive ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-slate-200'
+                                isActive ? 'text-white' : 'text-zinc-500 dark:text-zinc-400 group-hover:text-zinc-900 dark:group-hover:text-zinc-200'
                               }`}
                             />
                             {isExpanded && (
@@ -378,7 +378,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
         </div>
 
         {/* Bottom Section: Placement Readiness Score, Theme Switcher & Profile Card */}
-        <div className="p-3 border-t border-slate-200 dark:border-[#191c24] space-y-2.5 bg-slate-50/80 dark:bg-[#0a0c10] shrink-0">
+        <div className="p-3 border-t border-zinc-200 dark:border-[#222226] space-y-2.5 bg-zinc-50/80 dark:bg-[#0b0b0d] shrink-0">
           {/* Placement Readiness Score Widget */}
           {isExpanded ? (
             <div

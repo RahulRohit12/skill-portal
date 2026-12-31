@@ -503,12 +503,12 @@ export const AssignmentsPage: React.FC = () => {
             {/* Progress Bar & Solved Details */}
             <div>
               <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="text-slate-500 dark:text-slate-400 font-medium">Progress</span>
-                <span className="font-bold text-blue-600 dark:text-sky-400">{ass.progressPercentage}%</span>
+                <span className="text-zinc-500 dark:text-zinc-400 font-medium">Progress</span>
+                <span className="font-bold text-zinc-900 dark:text-white">{ass.progressPercentage}%</span>
               </div>
-              <div className="h-1.5 w-full bg-slate-200 dark:bg-[#181c26] rounded-full overflow-hidden">
+              <div className="h-1.5 w-full bg-zinc-200 dark:bg-[#242428] rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-blue-600 dark:bg-sky-400 rounded-full transition-all duration-500"
+                  className="h-full bg-zinc-900 dark:bg-white rounded-full transition-all duration-500"
                   style={{ width: `${Math.min(100, Math.max(0, ass.progressPercentage))}%` }}
                 />
               </div>

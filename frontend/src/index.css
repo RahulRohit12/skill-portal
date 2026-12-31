@@ -5,58 +5,124 @@
 @layer base {
   :root {
     --font-sans: 'Inter', system-ui, sans-serif;
-    --surface-canvas: #f4f6f9;
-    --surface-card: #ffffff;
-    --surface-elevated: #f8fafc;
-    --surface-subtle: #f1f5f9;
-    --border-hairline: #e2e8f0;
-    --border-strong: #cbd5e1;
-    --text-primary: #0f172a;
-    --text-secondary: #334155;
-    --text-muted: #64748b;
-  }
-
-  html.dark {
-    --surface-canvas: #09090b;
-    --surface-card: #111113;
-    --surface-elevated: #16161a;
-    --surface-subtle: #1c1c22;
-    --border-hairline: #1f1f24;
-    --border-strong: #2c2c34;
-    --text-primary: #ffffff;
-    --text-secondary: #e2e8f0;
-    --text-muted: #94a3b8;
   }
 
   body {
-    @apply bg-[#f4f6f9] text-slate-900 dark:bg-[#09090b] dark:text-slate-100 antialiased selection:bg-blue-500/20 selection:text-blue-700 dark:selection:bg-sky-500/30 dark:selection:text-sky-200 transition-colors duration-200;
+    @apply bg-[#fafafa] text-zinc-900 dark:bg-[#0b0b0d] dark:text-zinc-100 antialiased selection:bg-zinc-900 selection:text-white dark:selection:bg-zinc-200 dark:selection:text-zinc-950 transition-colors duration-200;
     overflow-x: clip;
     max-width: 100%;
   }
 }
 
 /* ============================================================================
-   DAYLIGHT (LIGHT MODE) ADAPTIVE SYSTEM
-   Ensures legacy/secondary/admin components using dark obsidian hex utilities
-   transform cleanly when html.dark is absent, while preserving buttons,
-   heatmap intensity greens, white A4 resume sheets, and media overlays.
+   TRUE MATTE BLACK DARK MODE (NO BLUISH TINT)
+   Normalizes any legacy navy/blue-slate hex surfaces to clean neutral obsidian.
+   ============================================================================ */
+html.dark {
+  color-scheme: dark;
+}
+
+html.dark :is(
+  .bg-\[\#06080d\], .bg-\[\#07090c\], .bg-\[\#07090d\], .bg-\[\#07090e\],
+  .bg-\[\#080a0d\], .bg-\[\#09090b\], .bg-\[\#090b0e\], .bg-\[\#090b10\],
+  .bg-\[\#090c10\], .bg-\[\#090c12\], .bg-\[\#0a0a0c\], .bg-\[\#0a0c10\],
+  .bg-\[\#0a0d13\], .bg-\[\#0a0d14\], .bg-\[\#0d0d0f\]
+) {
+  background-color: #0b0b0d;
+}
+
+html.dark :is(
+  .bg-\[\#0c0e12\], .bg-\[\#0c0e14\], .bg-\[\#0c1017\], .bg-\[\#0c101a\],
+  .bg-\[\#0c141d\], .bg-\[\#0d1016\], .bg-\[\#0d1017\], .bg-\[\#0d1118\],
+  .bg-\[\#0e1118\], .bg-\[\#0e1219\], .bg-\[\#0e121a\], .bg-\[\#0e1320\],
+  .bg-\[\#0f1218\], .bg-\[\#0f131a\], .bg-\[\#0f131c\], .bg-\[\#10131a\],
+  .bg-\[\#10131b\], .bg-\[\#10141f\], .bg-\[\#111113\], .bg-\[\#111318\],
+  .bg-\[\#11151d\], .bg-\[\#11151e\], .bg-\[\#111620\], .bg-\[\#111622\],
+  .bg-\[\#111724\]
+) {
+  background-color: #141416;
+}
+
+html.dark :is(
+  .bg-\[\#12151c\], .bg-\[\#121620\], .bg-\[\#121622\], .bg-\[\#121722\],
+  .bg-\[\#131620\], .bg-\[\#131926\], .bg-\[\#131a28\], .bg-\[\#131b2b\],
+  .bg-\[\#141720\], .bg-\[\#141722\], .bg-\[\#141822\], .bg-\[\#141824\],
+  .bg-\[\#141923\], .bg-\[\#141a24\], .bg-\[\#141b29\], .bg-\[\#141b2a\],
+  .bg-\[\#142030\], .bg-\[\#151821\], .bg-\[\#151924\], .bg-\[\#151926\],
+  .bg-\[\#151a24\], .bg-\[\#151b27\], .bg-\[\#151c2c\], .bg-\[\#151c2e\],
+  .bg-\[\#151d2c\], .bg-\[\#16161a\], .bg-\[\#16161b\], .bg-\[\#161922\],
+  .bg-\[\#161a24\], .bg-\[\#161b26\], .bg-\[\#161b28\], .bg-\[\#161c28\],
+  .bg-\[\#162030\], .bg-\[\#17171c\], .bg-\[\#171d29\], .bg-\[\#171e2b\],
+  .bg-\[\#18181b\], .bg-\[\#18181c\], .bg-\[\#18181d\], .bg-\[\#181c24\],
+  .bg-\[\#181c26\], .bg-\[\#181d28\], .bg-\[\#181d2a\], .bg-\[\#181e2e\],
+  .bg-\[\#181f2c\], .bg-\[\#181f2e\], .bg-\[\#19202d\], .bg-\[\#19202e\],
+  .bg-\[\#192130\], .bg-\[\#1a1a1f\], .bg-\[\#1a1a20\], .bg-\[\#1a1a21\],
+  .bg-\[\#1a1f2b\], .bg-\[\#1a1f2c\], .bg-\[\#1a202c\], .bg-\[\#1a202e\],
+  .bg-\[\#1a2130\], .bg-\[\#1a2232\], .bg-\[\#1a2336\], .bg-\[\#1a253a\],
+  .bg-\[\#1b1b21\], .bg-\[\#1b202c\], .bg-\[\#1b2230\], .bg-\[\#1b2233\],
+  .bg-\[\#1b2234\], .bg-\[\#1b2333\], .bg-\[\#1c1c22\], .bg-\[\#1c202c\],
+  .bg-\[\#1c2232\], .bg-\[\#1c2434\], .bg-\[\#1d1d24\], .bg-\[\#1d222f\],
+  .bg-\[\#1d2230\], .bg-\[\#1d2433\], .bg-\[\#1e1e24\], .bg-\[\#1e1e26\],
+  .bg-\[\#1e2330\], .bg-\[\#1e2430\], .bg-\[\#1e2434\], .bg-\[\#1f2430\],
+  .bg-\[\#1f2432\], .bg-\[\#1f2533\], .bg-\[\#1f2633\], .bg-\[\#1f2638\],
+  .bg-\[\#1f2736\], .bg-\[\#1f2838\], .bg-\[\#1f2e46\], .bg-\[\#202533\],
+  .bg-\[\#202534\], .bg-\[\#202634\], .bg-\[\#212128\], .bg-\[\#222229\],
+  .bg-\[\#222c3e\], .bg-\[\#222c42\], .bg-\[\#232b3d\], .bg-\[\#242b3a\],
+  .bg-\[\#25252b\], .bg-\[\#283247\], .bg-\[\#2a3243\], .bg-\[\#2b354e\]
+) {
+  background-color: #1b1b1e;
+}
+
+html.dark :is(
+  .border-\[\#0c0e12\], .border-\[\#12151c\], .border-\[\#121722\], .border-\[\#141822\],
+  .border-\[\#161b26\], .border-\[\#161c28\], .border-\[\#161c2a\], .border-\[\#181c26\],
+  .border-\[\#181d26\], .border-\[\#181d27\], .border-\[\#182030\], .border-\[\#191c24\],
+  .border-\[\#191d27\], .border-\[\#191d29\], .border-\[\#1a1a20\], .border-\[\#1a1f2b\],
+  .border-\[\#1a1f2c\], .border-\[\#1a2130\], .border-\[\#1a2232\], .border-\[\#1a2233\],
+  .border-\[\#1b2230\], .border-\[\#1b2234\], .border-\[\#1c1c21\], .border-\[\#1c212e\],
+  .border-\[\#1c2331\], .border-\[\#1d1d22\], .border-\[\#1d2331\], .border-\[\#1d2332\],
+  .border-\[\#1d2433\], .border-\[\#1d2436\], .border-\[\#1d273a\], .border-\[\#1d273b\],
+  .border-\[\#1e222d\], .border-\[\#1e2330\], .border-\[\#1e2434\], .border-\[\#1e2533\],
+  .border-\[\#1e2535\], .border-\[\#1e2538\], .border-\[\#1e2738\], .border-\[\#1f1f24\],
+  .border-\[\#1f2430\], .border-\[\#1f2633\], .border-\[\#1f2636\], .border-\[\#1f2638\],
+  .border-\[\#1f2838\], .border-\[\#1f293d\], .border-\[\#1f2b3e\], .border-\[\#1f2b44\],
+  .border-\[\#212634\], .border-\[\#21293a\], .border-\[\#222734\], .border-\[\#222938\],
+  .border-\[\#22293d\], .border-\[\#222a3a\], .border-\[\#222b3d\], .border-\[\#222c3e\],
+  .border-\[\#222c42\], .border-\[\#222e42\], .border-\[\#222e44\], .border-\[\#232329\],
+  .border-\[\#23232a\], .border-\[\#232836\], .border-\[\#232936\], .border-\[\#232938\],
+  .border-\[\#232a3b\], .border-\[\#232a3d\], .border-\[\#232b3b\], .border-\[\#232b3f\],
+  .border-\[\#232c40\], .border-\[\#232d3f\], .border-\[\#24242b\], .border-\[\#242c3c\],
+  .border-\[\#242c3d\], .border-\[\#242e44\], .border-\[\#242f44\], .border-\[\#25252c\],
+  .border-\[\#25252d\], .border-\[\#252f42\], .border-\[\#253046\], .border-\[\#26262d\],
+  .border-\[\#26262e\], .border-\[\#263044\], .border-\[\#263147\], .border-\[\#263b57\],
+  .border-\[\#27272e\], .border-\[\#282830\], .border-\[\#283042\], .border-\[\#283244\],
+  .border-\[\#29354d\], .border-\[\#2a2a32\], .border-\[\#2a2a33\], .border-\[\#2a3040\],
+  .border-\[\#2a3346\], .border-\[\#2a344d\], .border-\[\#2b2b34\], .border-\[\#2b3245\],
+  .border-\[\#2b354c\], .border-\[\#2b364a\], .border-\[\#2b374e\], .border-\[\#2c2c35\],
+  .border-\[\#2c3347\], .border-\[\#2d2d37\], .border-\[\#2e2e38\], .border-\[\#2e3b52\],
+  .border-\[\#2f394c\], .border-\[\#334155\], .border-\[\#34343e\]
+) {
+  border-color: #26262a;
+}
+
+/* ============================================================================
+   CLEAN NEUTRAL LIGHT MODE (ONLY WHEN USER TOGGLES LIGHT)
+   Never covers image thumbnails or white resume sheets.
    ============================================================================ */
 html:not(.dark) {
   color-scheme: light;
 }
 
-/* 1. Page & Shell Canvases */
 html:not(.dark) :is(
   .bg-\[\#06080d\], .bg-\[\#07090c\], .bg-\[\#07090d\], .bg-\[\#07090e\],
   .bg-\[\#080a0d\], .bg-\[\#09090b\], .bg-\[\#090b0e\], .bg-\[\#090b10\],
   .bg-\[\#090c10\], .bg-\[\#090c12\], .bg-\[\#0a0a0c\], .bg-\[\#0a0c10\],
   .bg-\[\#0a0d13\], .bg-\[\#0a0d14\], .bg-\[\#0d0d0f\]
 ) {
-  background-color: #f4f6f9;
-  color: #0f172a;
+  background-color: #fafafa;
+  color: #09090b;
 }
 
-/* 2. Primary Card & Modal Surfaces */
 html:not(.dark) :is(
   .bg-\[\#0c0e12\], .bg-\[\#0c0e14\], .bg-\[\#0c1017\], .bg-\[\#0c101a\],
   .bg-\[\#0c141d\], .bg-\[\#0d1016\], .bg-\[\#0d1017\], .bg-\[\#0d1118\],
@@ -67,11 +133,10 @@ html:not(.dark) :is(
   .bg-\[\#111724\]
 ) {
   background-color: #ffffff;
-  color: #0f172a;
-  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  color: #09090b;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
 }
 
-/* 3. Elevated / Nested Surfaces, Inputs & Table Headers */
 html:not(.dark) :is(
   .bg-\[\#12151c\], .bg-\[\#121620\], .bg-\[\#121622\], .bg-\[\#121722\],
   .bg-\[\#131620\], .bg-\[\#131926\], .bg-\[\#131a28\], .bg-\[\#131b2b\],
@@ -99,17 +164,15 @@ html:not(.dark) :is(
   .bg-\[\#222c3e\], .bg-\[\#222c42\], .bg-\[\#232b3d\], .bg-\[\#242b3a\],
   .bg-\[\#25252b\], .bg-\[\#283247\], .bg-\[\#2a3243\], .bg-\[\#2b354e\]
 ) {
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: #f4f4f5;
+  color: #09090b;
 }
 
-/* 4. Self / Accent Highlighted Rows */
 html:not(.dark) :is(.bg-\[\#0e1928\], .bg-\[\#122236\]) {
-  background-color: #eff6ff;
-  color: #0f172a;
+  background-color: #f4f4f5;
+  color: #09090b;
 }
 
-/* 5. Hairline Borders & Dividers */
 html:not(.dark) :is(
   .border-\[\#0c0e12\], .border-\[\#12151c\], .border-\[\#121722\], .border-\[\#141822\],
   .border-\[\#161b26\], .border-\[\#161c28\], .border-\[\#161c2a\], .border-\[\#181c26\],
@@ -139,7 +202,7 @@ html:not(.dark) :is(
   .border-\[\#2c3347\], .border-\[\#2d2d37\], .border-\[\#2e2e38\], .border-\[\#2e3b52\],
   .border-\[\#2f394c\], .border-\[\#334155\], .border-\[\#34343e\]
 ) {
-  border-color: #e2e8f0;
+  border-color: #e4e4e7;
 }
 
 html:not(.dark) :is(
@@ -147,67 +210,57 @@ html:not(.dark) :is(
   .divide-\[\#19202e\], .divide-\[\#1a1a20\], .divide-\[\#1b1b20\],
   .divide-\[\#1f2633\]
 ) > :not([hidden]) ~ :not([hidden]) {
-  border-color: #e2e8f0;
+  border-color: #e4e4e7;
 }
 
-/* 6. Dark-first Gradient Banners converted for Daylight */
-html:not(.dark) :is(
-  [class*="from-[#0d1422]"], [class*="from-[#0d1524]"], [class*="from-[#0e1424]"],
-  [class*="from-[#10141f]"], [class*="from-[#111318]"], [class*="from-[#12151c]"]
-) {
-  background-image: linear-gradient(to right, #f8fafc, #ffffff, #f1f5f9);
-  color: #0f172a;
-}
-
-/* 7. Readable Daylight Typography & Accents */
 html:not(.dark) .text-white {
-  color: #0f172a;
+  color: #09090b;
 }
 
 html:not(.dark) :is(.text-slate-100, .text-slate-200, .text-zinc-100, .text-zinc-200) {
-  color: #0f172a;
+  color: #18181b;
 }
 
 html:not(.dark) :is(.text-slate-300, .text-zinc-300) {
-  color: #334155;
+  color: #3f3f46;
 }
 
 html:not(.dark) :is(.text-slate-400, .text-zinc-400) {
-  color: #475569;
+  color: #52525b;
 }
 
 html:not(.dark) :is(.text-sky-400, .text-sky-300, .text-cyan-400, .text-cyan-300, .text-\[\#00c2ff\], .text-\[\#38bdf8\]) {
-  color: #0284c7;
+  color: #0369a1;
 }
 
 html:not(.dark) :is(.text-blue-400, .text-blue-300) {
-  color: #2563eb;
+  color: #1d4ed8;
 }
 
 html:not(.dark) :is(.text-emerald-400, .text-emerald-300) {
-  color: #059669;
+  color: #047857;
 }
 
 html:not(.dark) :is(.text-amber-400, .text-amber-300) {
-  color: #d97706;
+  color: #b45309;
 }
 
 html:not(.dark) :is(.text-rose-400, .text-rose-300) {
-  color: #e11d48;
+  color: #be123c;
 }
 
 html:not(.dark) :is(.text-purple-400, .text-purple-300, .text-violet-400) {
   color: #6d28d9;
 }
 
-/* Preserve pure white text on solid dark/colored controls, photo overlays, and podium pillars */
+/* Preserve white text on solid buttons, media overlays, and dark badges */
 html:not(.dark) :is(
   .bg-blue-600, .bg-blue-700, .bg-emerald-600, .bg-emerald-700,
   .bg-rose-600, .bg-rose-500, .bg-amber-600, .bg-amber-700,
   .bg-teal-600, .bg-cyan-600, .bg-cyan-700, .bg-sky-600, .bg-sky-700,
   .bg-red-600, .bg-orange-600, .bg-orange-700, .bg-yellow-600, .bg-lime-600,
   .bg-slate-700, .bg-slate-800, .bg-slate-900, .bg-slate-950,
-  .bg-zinc-800, .bg-zinc-900, .bg-black, .bg-\[\#000000\],
+  .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-black, .bg-\[\#000000\],
   [class*="bg-black/"], [class*="from-black/"],
   [class*="bg-gradient-to-"][class*="from-blue-"],
   .preserve-white
@@ -218,21 +271,21 @@ html:not(.dark) :is(
   .bg-teal-600, .bg-cyan-600, .bg-cyan-700, .bg-sky-600, .bg-sky-700,
   .bg-red-600, .bg-orange-600, .bg-orange-700, .bg-yellow-600, .bg-lime-600,
   .bg-slate-700, .bg-slate-800, .bg-slate-900, .bg-slate-950,
-  .bg-zinc-800, .bg-zinc-900, .bg-black, .bg-\[\#000000\],
+  .bg-zinc-800, .bg-zinc-900, .bg-zinc-950, .bg-black, .bg-\[\#000000\],
   [class*="bg-black/"], [class*="from-black/"],
   [class*="bg-gradient-to-"][class*="from-blue-"],
   .preserve-white
-) :is(.text-white, .text-slate-100, .text-slate-200, .text-slate-300) {
+) :is(.text-white, .text-slate-100, .text-slate-200, .text-slate-300, .text-zinc-100, .text-zinc-200, .text-zinc-300) {
   color: #ffffff;
 }
 
-/* Hover states for dark hex surfaces in Daylight mode */
+/* Neutral hover highlight in Light Mode */
 html:not(.dark) :is(
   [class*="hover:bg-[#1"]:hover,
   [class*="hover:bg-[#2"]:hover
 ) {
-  background-color: #e2e8f0;
-  color: #0f172a;
+  background-color: #e4e4e7;
+  color: #09090b;
 }
 
 /* Custom modern scrollbar */
@@ -246,20 +299,20 @@ html:not(.dark) :is(
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.45);
+  background: rgba(161, 161, 170, 0.45);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.7);
+  background: rgba(113, 113, 122, 0.7);
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(75, 85, 99, 0.5);
+  background: rgba(63, 63, 70, 0.65);
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(107, 114, 128, 0.8);
+  background: rgba(82, 82, 91, 0.9);
 }
 
 /* Marquee pause on hover */

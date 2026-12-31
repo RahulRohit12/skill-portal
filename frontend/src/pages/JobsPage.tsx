@@ -555,36 +555,36 @@ export const JobsPage: React.FC = () => {
   return (
     <div className="space-y-5 max-w-[1460px] mx-auto pb-20">
       {/* ==================== 1. CLEAN ARCHITECTURAL HEADER ==================== */}
-      <div className="bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] rounded-2xl p-5 sm:p-6">
+      <div className="bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] rounded-2xl p-5 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-blue-600/10 border border-blue-500/25 flex items-center justify-center text-blue-600 dark:text-sky-400">
+              <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-[#1c1c1f] border border-zinc-200 dark:border-[#2b2b30] flex items-center justify-center text-zinc-900 dark:text-white">
                 <Briefcase className="w-4 h-4" />
               </div>
-              <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-semibold text-zinc-900 dark:text-white tracking-tight">
                 Jobs & Placement Drives
               </h1>
             </div>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
+            <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 max-w-2xl">
               Verified 2026 fresher openings for Java, Spring Boot, SQL, and Full Stack roles.
             </p>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[11px] text-zinc-500 dark:text-zinc-400 tabular-nums">
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 Live sync every {refreshIntervalMinutes}m
               </span>
               <span>
-                <strong className="text-slate-900 dark:text-slate-200">{backendStats.matches2026 ?? jobs.length}</strong> open roles
+                <strong className="text-zinc-900 dark:text-zinc-200">{backendStats.matches2026 ?? jobs.length}</strong> open roles
               </span>
               <span>
-                <strong className="text-slate-900 dark:text-slate-200">{careerSources.length}</strong> portals
+                <strong className="text-zinc-900 dark:text-zinc-200">{careerSources.length}</strong> portals
               </span>
               <span>
-                <strong className="text-blue-600 dark:text-sky-400">{Object.values(applicationStatuses).filter((s) => s === 'APPLIED').length}</strong> applied
+                <strong className="text-emerald-600 dark:text-emerald-400">{Object.values(applicationStatuses).filter((s) => s === 'APPLIED').length}</strong> applied
               </span>
               <span>
-                <strong className="text-slate-900 dark:text-slate-200">{savedJobIds.length}</strong> saved
+                <strong className="text-zinc-900 dark:text-zinc-200">{savedJobIds.length}</strong> saved
               </span>
             </div>
           </div>
@@ -594,7 +594,7 @@ export const JobsPage: React.FC = () => {
             <button
               onClick={handleManualRefresh}
               disabled={isRefreshing}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs transition-colors active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 hover:opacity-90 font-medium text-xs transition-opacity active:scale-[0.98] disabled:opacity-60 cursor-pointer"
               title="Trigger immediate multi-source refresh"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -603,10 +603,10 @@ export const JobsPage: React.FC = () => {
 
             <button
               onClick={exportAppliedJobsCSV}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-[#16161a] hover:bg-slate-200 dark:hover:bg-[#1c1c22] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#24242b] text-xs font-medium transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] hover:bg-zinc-200 dark:hover:bg-[#232327] text-zinc-700 dark:text-zinc-200 border border-zinc-200 dark:border-[#26262a] text-xs font-medium transition-colors cursor-pointer"
               title="Download applied jobs in CSV format"
             >
-              <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+              <Download className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
               <span>Export CSV</span>
             </button>
           </div>
@@ -622,7 +622,7 @@ export const JobsPage: React.FC = () => {
       </div>
 
       {/* ==================== 2. CLEAN CATEGORY TABS ==================== */}
-      <div className="border-b border-slate-200 dark:border-[#1f1f24] flex items-center gap-1 overflow-x-auto no-scrollbar">
+      <div className="border-b border-zinc-200 dark:border-[#26262a] flex items-center gap-1 overflow-x-auto no-scrollbar">
         {[
           { key: '2026_FRESHER', label: 'All 2026', count: backendStats.matches2026 ?? jobs.length },
           { key: 'JAVA_JOBS', label: 'Java', count: backendStats.javaJobs ?? null },
@@ -640,8 +640,8 @@ export const JobsPage: React.FC = () => {
               onClick={() => setActiveCategory(cat.key as JobCategory)}
               className={`px-3.5 py-2.5 text-xs font-medium transition-colors relative cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 ${
                 isActive
-                  ? 'text-blue-600 dark:text-sky-400 font-semibold'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  ? 'text-zinc-900 dark:text-white font-semibold'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
               }`}
             >
               <span>{cat.label}</span>
@@ -649,14 +649,14 @@ export const JobsPage: React.FC = () => {
                 <span
                   className={`text-[10px] px-1.5 py-0.2 rounded-full tabular-nums ${
                     isActive
-                      ? 'bg-blue-500/15 text-blue-700 dark:text-sky-300'
-                      : 'bg-slate-200/80 dark:bg-[#1a1a20] text-slate-600 dark:text-slate-400'
+                      ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-950'
+                      : 'bg-zinc-200/80 dark:bg-[#1f1f23] text-zinc-600 dark:text-zinc-400'
                   }`}
                 >
                   {cat.count}
                 </span>
               )}
-              {isActive && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-sky-400 rounded-t-full" />}
+              {isActive && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-zinc-900 dark:bg-white rounded-t-full" />}
             </button>
           );
         })}
@@ -865,7 +865,7 @@ export const JobsPage: React.FC = () => {
               <div
                 key={job.id}
                 onClick={() => setSelectedJobForModal(job)}
-                className="bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] hover:border-blue-500/45 dark:hover:border-sky-500/40 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all duration-200 group cursor-pointer hover:-translate-y-0.5"
+                className="bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] hover:border-zinc-400 dark:hover:border-zinc-600 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all duration-200 group cursor-pointer hover:-translate-y-0.5"
               >
                 <div className="space-y-3">
                   {/* Minimal Top Meta */}
@@ -903,7 +903,7 @@ export const JobsPage: React.FC = () => {
 
                   {/* Role & Company */}
                   <div>
-                    <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-sky-400 transition-colors line-clamp-1">
+                    <h3 className="text-[15px] font-semibold text-zinc-900 dark:text-white group-hover:text-zinc-600 dark:group-hover:text-zinc-200 transition-colors line-clamp-1">
                       {job.title}
                     </h3>
                     <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-600 dark:text-slate-400">
@@ -984,7 +984,7 @@ export const JobsPage: React.FC = () => {
 
                     <button
                       onClick={() => handleApplyClick(job)}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs bg-blue-600 hover:bg-blue-500 text-white font-medium transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 hover:opacity-90 font-medium transition-opacity cursor-pointer"
                       title="Apply on employer page"
                     >
                       <span>Apply</span>
