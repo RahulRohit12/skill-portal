@@ -8,6 +8,7 @@ import {
   ScrollText,
   Building2,
   Briefcase,
+  Video,
   Bookmark,
   Bot,
   User,
@@ -109,6 +110,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
       items: [
         { to: '/company-questions', label: 'Company Questions', icon: Building2 },
         { to: '/jobs', label: 'Jobs & Drives', icon: Briefcase },
+        { to: '/mock-interview', label: 'Mock Interview', icon: Video },
         { to: '/resume', label: 'Resume Builder', icon: ScrollText },
         { to: '/attendance', label: 'Attendance', icon: QrCode },
       ]

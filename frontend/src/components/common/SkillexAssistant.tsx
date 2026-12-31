@@ -47,6 +47,7 @@ const PORTAL_ROUTES: Array<{ path: string; title: string; keywords: string[]; su
   { path: '/coding', title: 'Coding IDE & AI Mentor', keywords: ['ide', 'compiler', 'code', 'run', 'java', 'python', 'mentor', 'coding'], summary: 'Write and execute Java/Python code or HTML/CSS live labs with AI Code Mentor.' },
   { path: '/tests', title: 'Timed Tests', keywords: ['test', 'exam', 'quiz', 'assessment', 'mock'], summary: 'Take timed assessments and review performance reports.' },
   { path: '/jobs', title: 'Jobs & Placement Drives', keywords: ['job', 'drive', 'apply', 'placement', 'career', 'hiring', '2026', 'fresher'], summary: 'Browse verified 2026 fresher openings, check job fit scores, and apply.' },
+  { path: '/mock-interview', title: 'AI Mock Interview', keywords: ['mock', 'interview', 'call', 'camera', 'hr', 'hiring manager'], summary: 'Practice live eye-to-eye video & voice mock interviews tailored to your resume.' },
   { path: '/resume', title: 'ATS Resume Builder', keywords: ['resume', 'cv', 'ats', 'latex', 'pdf', 'template'], summary: 'Build a 1-page A4 ATS-friendly resume with 3 templates and PDF/LaTeX export.' },
   { path: '/company-questions', title: 'Company Questions', keywords: ['company', 'interview', 'virtusa', 'ibm', 'zeta'], summary: 'Practice company-specific technical interview problem sets.' },
   { path: '/attendance', title: 'Attendance & QR', keywords: ['attendance', 'qr', 'present', 'absent', 'class'], summary: 'View subject-wise attendance logs and open your student QR code.' },

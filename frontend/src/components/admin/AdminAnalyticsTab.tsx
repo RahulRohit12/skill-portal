@@ -96,12 +96,12 @@ interface AdminAnalyticsResponse {
 }
 
 const CHART_PALETTE = [
-  '#00c2ff',
+  '#2563eb',
   '#10b981',
   '#f59e0b',
   '#8b5cf6',
   '#ec4899',
-  '#06b6d4',
+  '#0284c7',
   '#f97316',
   '#6366f1',
 ];
