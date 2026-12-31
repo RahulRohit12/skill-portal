@@ -10,6 +10,9 @@ import {
   Check,
   Trash2,
   Loader2,
+  Volume2,
+  VolumeX,
+  Square,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -64,11 +67,16 @@ function detectRouteActions(text: string): QuickRouteAction[] {
 }
 
 /** Custom SVG mascot matching the Skillex floating hover robot */
-export const SkillexRobotMascot: React.FC<{ waving?: boolean; size?: 'sm' | 'lg' }> = ({
+export const SkillexRobotMascot: React.FC<{
+  waving?: boolean;
+  speaking?: boolean;
+  size?: 'sm' | 'lg';
+}> = ({
   waving = false,
+  speaking = false,
   size = 'lg',
 }) => {
-  const dim = size === 'sm' ? 'w-8 h-8' : 'w-[62px] h-[66px]';
+  const dim = size === 'sm' ? 'w-9 h-9' : 'w-[82px] h-[88px]';
   return (
     <svg
       viewBox="0 0 88 94"
@@ -117,8 +125,16 @@ export const SkillexRobotMascot: React.FC<{ waving?: boolean; size?: 'sm' | 'lg'
         <circle cx="51.2" cy="31" r="1.5" fill="#e0f2fe" />
       </g>
 
-      {/* Mouth / status bar */}
-      <rect x="39" y="42" width="10" height="2.4" rx="1.2" fill="#38bdf8" />
+      {/* Mouth / status bar (animates when speaking) */}
+      <rect
+        x="38"
+        y={speaking ? '40.5' : '42'}
+        width="12"
+        height={speaking ? '5' : '2.4'}
+        rx={speaking ? '2.5' : '1.2'}
+        fill="#38bdf8"
+        className={speaking ? 'animate-pulse' : ''}
+      />
 
       {/* Left waving arm */}
       <g
@@ -190,6 +206,18 @@ export const SkillexAssistant: React.FC = () => {
   const [chatInput, setChatInput] = useState('');
   const [sending, setSending] = useState(false);
   const [showKeyConfig, setShowKeyConfig] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
+  const [voiceEnabled, setVoiceEnabled] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('skillex_voice_enabled');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const lastHoverSpokeRef = useRef<number>(0);
+  const hasIntroducedRef = useRef<boolean>(false);
 
   const [apiKey, setApiKey] = useState<string>(() => {
     try {
@@ -214,7 +242,7 @@ export const SkillexAssistant: React.FC = () => {
     {
       id: 'welcome',
       role: 'assistant',
-      text: `Hello${user?.fullName ? ` ${user.fullName.split(' ')[0]}` : ''}! I'm Skillex, your AI portal guide. Ask me any coding, placement, or site navigation question!`,
+      text: `Hi${user?.fullName ? ` ${user.fullName.split(' ')[0]}` : ''}! I am Skillex. I can help you explore courses, practice coding, build your ATS resume, and guide you anywhere on the portal!`,
       actions: [
         { label: 'Courses', path: '/courses' },
         { label: 'Assignments', path: '/assignments' },
@@ -224,6 +252,94 @@ export const SkillexAssistant: React.FC = () => {
   ]);
 
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const stopSpeaking = () => {
+    try {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    } catch {}
+    setIsSpeaking(false);
+    setSpeakingMsgId(null);
+  };
+
+  const speakText = (rawText: string, msgId?: string) => {
+    try {
+      if (!('speechSynthesis' in window)) return;
+      const clean = rawText
+        .replace(/```[\s\S]*?```/g, ' code snippet ')
+        .replace(/[*_`#>-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!clean) return;
+
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(clean);
+      const voices = window.speechSynthesis.getVoices();
+      const preferred =
+        voices.find((v) => v.lang.startsWith('en') && /natural|google|aria|jenny|zira/i.test(v.name)) ||
+        voices.find((v) => v.lang.startsWith('en'));
+      if (preferred) utterance.voice = preferred;
+      utterance.rate = 1.03;
+      utterance.pitch = 1.08;
+
+      utterance.onstart = () => {
+        setIsSpeaking(true);
+        setSpeakingMsgId(msgId || null);
+      };
+      utterance.onend = () => {
+        setIsSpeaking(false);
+        setSpeakingMsgId(null);
+      };
+      utterance.onerror = () => {
+        setIsSpeaking(false);
+        setSpeakingMsgId(null);
+      };
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      setIsSpeaking(false);
+      setSpeakingMsgId(null);
+    }
+  };
+
+  useEffect(() => {
+    return () => stopSpeaking();
+  }, []);
+
+  const toggleVoiceEnabled = () => {
+    const next = !voiceEnabled;
+    setVoiceEnabled(next);
+    try {
+      localStorage.setItem('skillex_voice_enabled', String(next));
+    } catch {}
+    if (!next) {
+      stopSpeaking();
+    } else {
+      speakText('Hi! I am Skillex. I can help you!');
+    }
+  };
+
+  const handleRoboHover = () => {
+    setHovered(true);
+    if (!voiceEnabled || chatOpen) return;
+    const now = Date.now();
+    if (now - lastHoverSpokeRef.current > 10000) {
+      lastHoverSpokeRef.current = now;
+      speakText('Hi! I am Skillex. I can help you!', 'hover');
+    }
+  };
+
+  const handleOpenChat = () => {
+    setChatOpen(true);
+    if (voiceEnabled && !hasIntroducedRef.current) {
+      hasIntroducedRef.current = true;
+      const firstName = user?.fullName ? ` ${user.fullName.split(' ')[0]}` : '';
+      speakText(
+        `Hi${firstName}! I am Skillex. I can help you explore courses, practice coding, build your resume, and guide you through the portal.`,
+        'welcome'
+      );
+    }
+  };
 
   useEffect(() => {
     scrollRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -353,17 +469,20 @@ Instructions:
 
     if (!effectiveKey.trim()) {
       const matchedRoute = PORTAL_ROUTES.find((r) => r.keywords.some((kw) => q.toLowerCase().includes(kw)));
+      const fallbackText = matchedRoute
+        ? `You can find that under ${matchedRoute.title}: ${matchedRoute.summary} Add your Gemini API key via the key icon above so I can also give full AI answers!`
+        : `Hi! I am Skillex, I can help you! Click the Key icon above to link your Gemini API key from AI Mentor, or use the quick links below to navigate.`;
+      const replyId = `${Date.now()}-a`;
       setMessages((prev) => [
         ...prev,
         {
-          id: `${Date.now()}-a`,
+          id: replyId,
           role: 'assistant',
-          text: matchedRoute
-            ? `You can find that under **${matchedRoute.title}** (${matchedRoute.summary}). Add your Gemini API key (via the key icon above or AI Mentor) so I can also give full Gemini AI answers!`
-            : `I'm ready to help! Click the Key icon above to link the same Gemini API key used in AI Code Mentor, or use the quick links below to navigate the portal.`,
+          text: fallbackText,
           actions: actions.length > 0 ? actions : [{ label: 'Open Coding Lab', path: '/coding' }],
         },
       ]);
+      if (voiceEnabled) speakText(fallbackText, replyId);
       return;
     }
 
@@ -371,16 +490,18 @@ Instructions:
     try {
       const reply = await callGemini(effectiveKey, q);
       const replyActions = actions.length > 0 ? actions : detectRouteActions(reply.text);
+      const replyId = `${Date.now()}-a`;
       setMessages((prev) => [
         ...prev,
         {
-          id: `${Date.now()}-a`,
+          id: replyId,
           role: 'assistant',
           text: reply.text,
           actions: replyActions,
           modelUsed: reply.model,
         },
       ]);
+      if (voiceEnabled) speakText(reply.text, replyId);
     } catch (err: any) {
       setMessages((prev) => [
         ...prev,
@@ -401,36 +522,40 @@ Instructions:
       {!chatOpen ? (
         <div
           className="relative flex items-end justify-end"
-          onMouseEnter={() => setHovered(true)}
+          onMouseEnter={handleRoboHover}
           onMouseLeave={() => setHovered(false)}
         >
-          {/* Hover Speech Bubble ("Hello!") */}
+          {/* Hover Speech Bubble ("Hi! I am Skillex, I can help you!") */}
           <div
-            className={`absolute bottom-[74px] right-0 whitespace-nowrap pointer-events-none transition-all duration-200 origin-bottom-right ${
-              hovered
+            className={`absolute bottom-[94px] right-0 whitespace-nowrap pointer-events-none transition-all duration-200 origin-bottom-right ${
+              hovered || isSpeaking
                 ? 'opacity-100 translate-y-0 scale-100'
                 : 'opacity-0 translate-y-2 scale-95'
             }`}
           >
             <div className="px-3.5 py-2 rounded-2xl bg-white dark:bg-[#18181c] border border-zinc-200 dark:border-[#2e2e34] shadow-xl text-left">
               <div className="text-xs font-semibold text-zinc-900 dark:text-white flex items-center gap-1.5">
-                <span>Hello! I&apos;m Skillex</span>
-                <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span>Hi! I am Skillex</span>
+                {isSpeaking ? (
+                  <Volume2 className="w-3.5 h-3.5 text-sky-500 animate-pulse" />
+                ) : (
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                )}
               </div>
               <div className="text-[10px] text-zinc-500 dark:text-zinc-400">
-                Click to ask &amp; explore portal
+                I can help you! Click to talk
               </div>
             </div>
           </div>
 
           <button
             type="button"
-            onClick={() => setChatOpen(true)}
-            className="animate-robo-hover focus:outline-none cursor-pointer transition-transform active:scale-95"
-            title="Ask Skillex AI Guide"
+            onClick={handleOpenChat}
+            className="animate-robo-hover focus:outline-none cursor-pointer transition-transform hover:scale-105 active:scale-95"
+            title="Hi! I am Skillex — Click to talk & navigate"
             aria-label="Open Skillex AI Assistant"
           >
-            <SkillexRobotMascot waving={hovered} />
+            <SkillexRobotMascot waving={hovered} speaking={isSpeaking} />
           </button>
         </div>
       ) : (
@@ -438,19 +563,35 @@ Instructions:
           {/* Header */}
           <div className="px-4 py-3 bg-zinc-100 dark:bg-[#1b1b1e] border-b border-zinc-200 dark:border-[#26262a] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <SkillexRobotMascot size="sm" waving />
+              <SkillexRobotMascot size="sm" waving speaking={isSpeaking} />
               <div className="min-w-0">
                 <h4 className="text-xs font-semibold text-zinc-900 dark:text-white flex items-center gap-1.5">
                   <span>Skillex AI Guide</span>
                   <Sparkles className="w-3 h-3 text-sky-500 shrink-0" />
                 </h4>
                 <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium block truncate">
-                  {apiKey ? `Gemini Connected (${activeModel})` : 'Portal Guide · Add Gemini Key'}
+                  {isSpeaking
+                    ? 'Speaking...'
+                    : apiKey
+                    ? `Gemini Connected (${activeModel})`
+                    : 'Portal Guide · Add Gemini Key'}
                 </span>
               </div>
             </div>
 
             <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={toggleVoiceEnabled}
+                className={`p-1.5 rounded-lg text-xs transition-colors ${
+                  voiceEnabled
+                    ? 'text-sky-600 dark:text-sky-400 hover:bg-zinc-200/70 dark:hover:bg-[#26262a]'
+                    : 'text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#26262a]'
+                }`}
+                title={voiceEnabled ? 'Mute Skillex voice' : 'Enable Skillex voice'}
+              >
+                {voiceEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -468,7 +609,10 @@ Instructions:
               </button>
               <button
                 type="button"
-                onClick={() => setChatOpen(false)}
+                onClick={() => {
+                  stopSpeaking();
+                  setChatOpen(false);
+                }}
                 className="p-1.5 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white rounded-lg hover:bg-zinc-200/70 dark:hover:bg-[#26262a]"
                 aria-label="Close Skillex"
               >
@@ -557,6 +701,30 @@ Instructions:
                   }`}
                 >
                   {m.text}
+                  {m.role === 'assistant' && (
+                    <div className="mt-1.5 pt-1 border-t border-zinc-200/70 dark:border-[#2a2a30] flex items-center justify-end">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          speakingMsgId === m.id ? stopSpeaking() : speakText(m.text, m.id)
+                        }
+                        className="inline-flex items-center gap-1 text-[10px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
+                        title={speakingMsgId === m.id ? 'Stop speaking' : 'Listen'}
+                      >
+                        {speakingMsgId === m.id ? (
+                          <>
+                            <Square className="w-2.5 h-2.5 fill-current text-rose-500" />
+                            <span className="text-rose-500">Stop</span>
+                          </>
+                        ) : (
+                          <>
+                            <Volume2 className="w-3 h-3" />
+                            <span>Speak</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  )}
                 </div>
 
                 {m.actions && m.actions.length > 0 && (
