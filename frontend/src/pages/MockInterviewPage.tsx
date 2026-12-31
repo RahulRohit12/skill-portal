@@ -687,7 +687,8 @@ export const MockInterviewPage: React.FC = () => {
         return;
       }
 
-      if (!isArmingRecRef.current && !recognitionRef.current && emptyEndStreakRef.current < 4) {
+      // On mobile browsers, never auto-restart SpeechRecognition in background (prevents repeating Android ding-dong chime beeps)
+      if (!IS_MOBILE_DEVICE && !isArmingRecRef.current && !recognitionRef.current && emptyEndStreakRef.current < 4) {
         startRecognition(true);
         return;
       }
@@ -775,7 +776,9 @@ export const MockInterviewPage: React.FC = () => {
       elevenLabsKey.trim() ||
         elevenServerRef.current ||
         aiConfig.sarvamKey.trim() ||
-        serverProviders.sarvam
+        serverProviders.sarvam ||
+        aiConfig.deepgramKey?.trim() ||
+        serverProviders.deepgram
     );
     if (stage !== 'lobby' || voiceMode !== 'hd' || !hasDedicatedTts) return;
     const greeting = 'Good morning! Welcome to the interview. How are you doing today?';
@@ -925,12 +928,24 @@ export const MockInterviewPage: React.FC = () => {
     spokenText: string,
     modeOverride?: 'hd' | 'indian-fast'
   ): Promise<ArrayBuffer | null> => {
-    const localElevenKey = elevenKeyRef.current.trim();
+  const localElevenKey = elevenKeyRef.current.trim();
     const customVoice = elevenVoiceRef.current.trim();
     const localSarvamKey = aiConfigRef.current.sarvamKey.trim();
+    const localDeepgramKey = aiConfigRef.current.deepgramKey?.trim() || '';
     const localGemKey = aiConfigRef.current.geminiKey.trim();
     const localGroqKey = aiConfigRef.current.groqKey.trim();
-    const speechReadyText = formatSpeechForNaturalIndianVoice(spokenText);
+    const hasStudioVoiceKey = Boolean(
+      localElevenKey ||
+        elevenServerRef.current ||
+        localSarvamKey ||
+        serverProviders.sarvam ||
+        localDeepgramKey ||
+        serverProviders.deepgram
+    );
+    const speechReadyText = formatSpeechForNaturalIndianVoice(
+      spokenText,
+      hasStudioVoiceKey ? 'neural' : 'plain'
+    );
 
     if (ttsAbortRef.current) {
       try {
@@ -990,6 +1005,7 @@ export const MockInterviewPage: React.FC = () => {
           elevenLabsKey: localElevenKey,
           elevenVoiceId: customVoice,
           sarvamKey: localSarvamKey,
+          deepgramKey: localDeepgramKey,
           groqKey: localGroqKey,
           mode: modeOverride || 'hd',
           preferredProvider: stickyTtsProviderRef.current,
@@ -1006,6 +1022,8 @@ export const MockInterviewPage: React.FC = () => {
               ? 'ElevenLabs Indian Studio'
               : providerHdr === 'sarvam-en-in'
               ? 'Sarvam Indian Neural'
+              : providerHdr === 'deepgram-aura'
+              ? 'Deepgram Aura-2'
               : providerHdr === 'gemini-tts-indian'
               ? 'Gemini Neural IndE'
               : providerHdr === 'google-en-in'
@@ -1102,25 +1120,34 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
 
     const hasElevenLabs = Boolean(elevenKeyRef.current.trim() || elevenServerRef.current);
     const hasSarvam = Boolean(aiConfigRef.current.sarvamKey.trim() || serverProviders.sarvam);
-    const hasGeminiTts = Boolean(aiConfigRef.current.geminiKey.trim() || serverProviders.gemini);
+    const hasDeepgram = Boolean(aiConfigRef.current.deepgramKey?.trim() || serverProviders.deepgram);
+    const hasDedicatedStudioVoice = Boolean(hasElevenLabs || hasSarvam || hasDeepgram);
+
+    const isRoboticLocalSapi = (v: SpeechSynthesisVoice) =>
+      v.localService === true && /microsoft\s+(ravi|heera|david|zira|mark)|espeak/i.test(v.name);
+
+    const isCloudNaturalEnglish = (v: SpeechSynthesisVoice) =>
+      v.lang.startsWith('en') &&
+      !isRoboticLocalSapi(v) &&
+      (v.localService === false || /natural|online|google|rishi|veena|samantha|daniel/i.test(v.name));
+
+    const hasNaturalCloudBrowserVoice = voices.some((v) => isCloudNaturalEnglish(v));
     const hasStudioNeuralCloud = Boolean(
-      hasElevenLabs ||
-        hasSarvam ||
-        hasGeminiTts ||
+      hasDedicatedStudioVoice ||
+        aiConfigRef.current.geminiKey.trim() ||
+        serverProviders.gemini ||
         aiConfigRef.current.groqKey.trim() ||
         serverProviders.groq
     );
-    const hasNaturalIndianOsVoice = voices.some((v) =>
-      /en[-_]?in/i.test(v.lang) && /natural|online|google|rishi|veena/i.test(v.name)
-    );
 
-    // Avoid mid-interview voice drops:
-    // - Use dedicated ElevenLabs/Sarvam always;
-    // - If no dedicated TTS key AND browser has a zero-quota Natural Indian voice (Neerja/Prabhat Online, Rishi, Veena), lock to it for all 30 minutes;
-    // - Otherwise use Gemini Neural TTS / consistent server en-IN stream.
+    // Zero mid-session robotic voice switch:
+    // 1) Always use dedicated Sarvam / Deepgram Aura-2 / ElevenLabs across ALL 30 mins when configured.
+    // 2) If NO dedicated studio key AND browser provides a real non-SAPI Cloud Neural voice
+    //    (Neerja/Prabhat Online, Google English India / UK Female, Rishi/Veena), lock to it permanently
+    //    so Gemini free-tier 429 limits NEVER cause Turn 1 human -> Turn 2 robot drops!
     const useCloudAudio =
       voiceModeRef.current === 'hd' &&
-      (hasElevenLabs || hasSarvam || !hasNaturalIndianOsVoice || stickyTtsProviderRef.current === 'gemini-tts-indian');
+      (hasDedicatedStudioVoice || !hasNaturalCloudBrowserVoice || stickyTtsProviderRef.current === 'google-en-in');
 
     if (useCloudAudio) {
       const cloudMode: 'hd' | 'indian-fast' = hasStudioNeuralCloud ? 'hd' : 'indian-fast';
@@ -1182,14 +1209,14 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
       setInterviewerSpeaking(false);
     }
 
-    // Consistent Locked Indian English Voice Fallback (never switches voiceURI mid-interview)
+    // Consistent Locked Neural Voice Fallback (explicitly skips robotic local Windows/Android SAPI voices)
     const combinedRaw = parts.join(' ');
-    const spokenFormatted = formatSpeechForNaturalIndianVoice(combinedRaw);
-    const osSentences = splitSpeechSentences(spokenFormatted, 220);
+    const spokenFormatted = formatSpeechForNaturalIndianVoice(combinedRaw, 'plain');
+    const osSentences = splitSpeechSentences(spokenFormatted, 175);
     if (osSentences.length === 0) osSentences.push(spokenFormatted || combinedRaw);
 
     const paceRate =
-      speechPaceRef.current === 'calm' ? 0.89 : speechPaceRef.current === 'natural' ? 0.95 : 1.02;
+      speechPaceRef.current === 'calm' ? 0.92 : speechPaceRef.current === 'natural' ? 0.97 : 1.03;
 
     try {
       if (!('speechSynthesis' in window)) {
@@ -1204,11 +1231,12 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
       }
       const genderRegex =
         persona.id === 'maya'
-          ? /neerja|veena|sangeeta|heera|lekha|aria|sonia|libby|jenny|zira|samantha|victoria|female/i
-          : /prabhat|rishi|ravi|hemant|ryan|guy|david|daniel|alex|male/i;
+          ? /neerja|veena|sangeeta|heera|lekha|aria|sonia|libby|jenny|female|google uk english female|samantha|victoria/i
+          : /prabhat|rishi|ravi|hemant|ryan|guy|male|google uk english male|daniel|alex/i;
 
       const isNaturalQuality = (v: SpeechSynthesisVoice) =>
-        /natural|online|google|rishi|veena|samantha|daniel/i.test(v.name);
+        !isRoboticLocalSapi(v) &&
+        (v.localService === false || /natural|online|google|rishi|veena|samantha|daniel/i.test(v.name));
 
       const previouslyLocked = lockedOsVoiceUriRef.current
         ? voices.find((v) => v.voiceURI === lockedOsVoiceUriRef.current)
@@ -1218,17 +1246,16 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
         previouslyLocked ||
         voices.find((v) => /en[-_]?in/i.test(v.lang) && isNaturalQuality(v) && genderRegex.test(v.name)) ||
         voices.find((v) => /en[-_]?in/i.test(v.lang) && isNaturalQuality(v)) ||
-        voices.find((v) => /en[-_]?in/i.test(v.lang) && genderRegex.test(v.name)) ||
-        voices.find((v) => /en[-_]?in/i.test(v.lang)) ||
         voices.find((v) => /en[-_]?gb/i.test(v.lang) && isNaturalQuality(v) && genderRegex.test(v.name)) ||
         voices.find((v) => v.lang.startsWith('en') && isNaturalQuality(v) && genderRegex.test(v.name)) ||
+        voices.find((v) => v.lang.startsWith('en') && isNaturalQuality(v)) ||
+        voices.find((v) => /en[-_]?in/i.test(v.lang)) ||
         voices.find((v) => v.lang.startsWith('en') && genderRegex.test(v.name)) ||
-        voices.find((v) => v.lang.startsWith('en') && persona.voiceHint.test(v.name)) ||
         voices.find((v) => v.lang.startsWith('en'));
 
       if (picked && !lockedOsVoiceUriRef.current) {
         lockedOsVoiceUriRef.current = picked.voiceURI;
-        setActiveVoiceLabel(picked.name.replace(/Microsoft\s+/i, '').split(' - ')[0] || 'Indian Neural');
+        setActiveVoiceLabel(picked.name.replace(/Microsoft\s+/i, '').split(' - ')[0] || 'Neural Voice');
       }
 
       const isNeuralVoice = Boolean(picked && isNaturalQuality(picked));
@@ -1359,7 +1386,7 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
       const mimeTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
       const chosenMime = mimeTypes.find((m) => MediaRecorder.isTypeSupported?.(m)) || '';
       const recorder = chosenMime
-        ? new MediaRecorder(audioOnlyStream, { mimeType: chosenMime, audioBitsPerSecond: 32000 })
+        ? new MediaRecorder(audioOnlyStream, { mimeType: chosenMime, audioBitsPerSecond: 64000 })
         : new MediaRecorder(audioOnlyStream);
       audioChunksRef.current = [];
       recorderMimeRef.current = recorder.mimeType || chosenMime || 'audio/webm';
@@ -1388,8 +1415,8 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
             done = true;
             resolve();
           };
-          recorder.onstop = finish;
-          window.setTimeout(finish, 300);
+          recorder.onstop = () => window.setTimeout(finish, 55);
+          window.setTimeout(finish, 380);
           try {
             recorder.stop();
           } catch {
@@ -1652,7 +1679,8 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
               if (!vadBelowOffsetSinceRef.current) {
                 vadBelowOffsetSinceRef.current = nowEpoch;
               }
-              if (nowEpoch - vadBelowOffsetSinceRef.current >= 180) {
+              const hangoverMs = IS_MOBILE_DEVICE ? 360 : 180;
+              if (nowEpoch - vadBelowOffsetSinceRef.current >= hangoverMs) {
                 isVocalizingRef.current = false;
                 // Anchor silence countdown precisely at speech offset time so 2.5s feels exact!
                 lastSpeechActivityAtRef.current = vadBelowOffsetSinceRef.current;
@@ -1842,8 +1870,12 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
             setMicWarning('Switched speech accent to en-US for browser compatibility.');
           } else if (errCode === 'network' || errCode === 'service-not-allowed' || errCode === 'audio-capture' || errCode === 'aborted') {
             const canTranscribeAudio = Boolean(
-              aiConfigRef.current.groqKey.trim() ||
+              aiConfigRef.current.sarvamKey.trim() ||
+                aiConfigRef.current.deepgramKey?.trim() ||
+                aiConfigRef.current.groqKey.trim() ||
                 aiConfigRef.current.geminiKey.trim() ||
+                serverProviders.sarvam ||
+                serverProviders.deepgram ||
                 serverProviders.groq ||
                 serverProviders.gemini
             );
@@ -1857,7 +1889,7 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
               setMicWarning('Mic capture busy on this device — freed background audio tap, tap Speak Answer to retry.');
             } else if (errCode !== 'aborted') {
               shouldListenRef.current = false;
-              setMicWarning(`Browser speech unreachable (${errCode}). Check mic permissions or add a free Groq/Gemini key.`);
+              setMicWarning(`Browser speech unreachable (${errCode}). Check mic permissions or add a free Sarvam / Deepgram / Groq key.`);
             }
           }
         };
@@ -1878,6 +1910,11 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
             !pausedRef.current &&
             sttModeRef.current === 'browser'
           ) {
+            // Never loop SpeechRecognition restarts on mobile phones (avoids repeating OS mic beep)
+            if (IS_MOBILE_DEVICE) {
+              setMicWarning('Tap "Speak Answer" when ready, or connect a free Deepgram / Sarvam / Groq key for silent mobile auto-VAD.');
+              return;
+            }
             if (emptyEndStreakRef.current >= 5) {
               setMicWarning('Browser speech stopped hearing audio — tap "STT: Audio AI" or "Speak Answer" to retry.');
               return;
@@ -2531,14 +2568,18 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
     setLastLatencyMs(null);
     setEvaluating(true);
     const canAudioStt = Boolean(
-      aiConfigRef.current.groqKey.trim() ||
+      aiConfigRef.current.sarvamKey.trim() ||
+        aiConfigRef.current.deepgramKey?.trim() ||
+        aiConfigRef.current.groqKey.trim() ||
         aiConfigRef.current.geminiKey.trim() ||
+        serverProviders.sarvam ||
+        serverProviders.deepgram ||
         serverProviders.groq ||
         serverProviders.gemini
     );
     if (IS_MOBILE_DEVICE) {
       if (canAudioStt) {
-        // On Android/iOS phones, Audio AI + RMS VAD avoids "Google can't record you" hardware mic contention
+        // On Android/iOS phones, Audio AI + RMS VAD avoids "Google can't record you" & repeating OS mic chimes
         setSttMode('audio-backup');
         sttModeRef.current = 'audio-backup';
       } else {
@@ -2585,6 +2626,21 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
       }
       const writtenCode = codeDraftRef.current.trim();
       const spokenPart = normalizeTechTranscript(spokenRaw);
+      if (wasAudioBackup && !spokenPart && !writtenCode) {
+        // Never skip a turn with blank/noise-only audio when transcription returned empty
+        speechDetectedRef.current = false;
+        isVocalizingRef.current = false;
+        vadBelowOffsetSinceRef.current = 0;
+        lastSpeechActivityAtRef.current = 0;
+        lastTranscriptChangeAtRef.current = 0;
+        vadActiveSpeechMsRef.current = 0;
+        finalizingVadRef.current = false;
+        setSpeechDetected(false);
+        setSilenceElapsedMs(0);
+        setMicWarning("Didn't catch clear words — please speak clearly or check your Audio STT key.");
+        if (!micMutedRef.current && !pausedRef.current) startRecognition(false);
+        return;
+      }
       const combinedAnswer = writtenCode
         ? `${spokenPart || 'Submitted implementation in code pad.'}\n\n[${codeLang.toUpperCase()} Code Submitted]:\n${writtenCode}`
         : spokenPart || '(Audio recorded — listen carefully)';

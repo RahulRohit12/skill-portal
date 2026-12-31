@@ -20,6 +20,7 @@ export interface AiProviderConfig {
   elevenLabsKey: string;
   elevenVoiceId: string;
   sarvamKey: string;
+  deepgramKey: string;
 }
 
 export interface ProviderMetadata {
@@ -210,6 +211,7 @@ export function loadAiProviderConfig(): AiProviderConfig {
     elevenLabsKey: saved.elevenLabsKey || legacyEleven || '',
     elevenVoiceId: saved.elevenVoiceId || legacyVoice || '',
     sarvamKey: saved.sarvamKey || '',
+    deepgramKey: saved.deepgramKey || '',
   };
 }
 
@@ -274,8 +276,11 @@ export function disconnectProviderKey(
   return next;
 }
 
-export function formatSpeechForNaturalIndianVoice(text: string): string {
-  return text
+export function formatSpeechForNaturalIndianVoice(
+  text: string,
+  style: 'neural' | 'plain' = 'neural'
+): string {
+  const base = text
     .replace(/[*_`#]/g, '')
     .replace(/\s*\/\s*/g, ' or ')
     .replace(/\bO\(n log n\)/gi, 'Big O of n log n')
@@ -283,32 +288,24 @@ export function formatSpeechForNaturalIndianVoice(text: string): string {
     .replace(/\bO\(n\^2\)/gi, 'Big O of n squared')
     .replace(/\bO\(n\)/gi, 'Big O of n')
     .replace(/\bO\(1\)/gi, 'Big O of 1')
-    .replace(/\bMySQL\b/g, 'My S-Q-L')
-    .replace(/\bNoSQL\b/gi, 'No S-Q-L')
-    .replace(/\bSQL\b/g, 'S-Q-L')
-    .replace(/\bJDBC\b/g, 'J-D-B-C')
-    .replace(/\bJVM\b/g, 'J-V-M')
-    .replace(/\bJRE\b/g, 'J-R-E')
-    .replace(/\bJDK\b/g, 'J-D-K')
-    .replace(/\bOOPs\b/g, 'O-O-P')
-    .replace(/\bOOP\b/g, 'O-O-P')
-    .replace(/\bREST APIs?\b/g, (m) => (m.endsWith('s') ? 'Rest A-P-Is' : 'Rest A-P-I'))
-    .replace(/\bAPIs?\b/g, (m) => (m.endsWith('s') ? 'A-P-Is' : 'A-P-I'))
-    .replace(/\bRDBMS\b/g, 'R-D-B-M-S')
-    .replace(/\bDBMS\b/g, 'D-B-M-S')
-    .replace(/\bHTML5?\b/g, 'H-T-M-L')
-    .replace(/\bCSS3?\b/g, 'C-S-S')
-    .replace(/\bDSA\b/g, 'D-S-A')
-    .replace(/\bMVC\b/g, 'M-V-C')
-    .replace(/\bDAO\b/g, 'D-A-O')
-    .replace(/\bORM\b/g, 'O-R-M')
-    .replace(/\bIoC\b/g, 'I-o-C')
     .replace(/\bJSON\b/g, 'Jason')
-    .replace(/\bJWT\b/g, 'J-W-T')
-    .replace(/\bHTTP\b/g, 'H-T-T-P')
-    .replace(/^(Alright|I see|That's interesting|Right|Okay|Got it|Sure|Fair enough|Actually|Good|Nice|Great)[,!.]?\s+/i, '$1... ')
     .replace(/\s*—\s*/g, ', ')
     .replace(/\s+/g, ' ')
+    .trim();
+
+  if (style === 'plain') {
+    // Smooth punctuation for browser/Google voices (no choppy "..." or hyphen spelling)
+    return base
+      .replace(/\bOOPs\b/g, 'OOP')
+      .replace(/\.\.\./g, ', ')
+      .trim();
+  }
+
+  return base
+    .replace(/\bMySQL\b/g, 'My SQL')
+    .replace(/\bNoSQL\b/g, 'No SQL')
+    .replace(/\bOOPs\b/g, 'OOP')
+    .replace(/^(Alright|I see|That's interesting|Right|Okay|Got it|Sure|Fair enough|Actually|Good|Nice|Great)[,!.]?\s+/i, '$1, ')
     .trim();
 }
 
@@ -646,6 +643,34 @@ export async function callUnifiedAi(req: UnifiedAiRequest): Promise<UnifiedAiRes
  * Standalone audio-to-text transcription helper (Groq Whisper Turbo -> Gemini 2.5 Flash Lite -> Backend).
  * Fires when browser Web SpeechRecognition is blocked ('network' / Brave / Edge) or stalled on mic contention.
  */
+async function directDeepgramStt(
+  audioBase64: string,
+  mimeType: string,
+  deepgramKey: string
+): Promise<string> {
+  try {
+    const bin = atob(audioBase64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    const res = await fetch(
+      'https://api.deepgram.com/v1/listen?model=nova-3&language=en-IN&smart_format=true&punctuate=true',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Token ${deepgramKey}`,
+          'Content-Type': mimeType || 'audio/webm',
+        },
+        body: new Blob([arr], { type: mimeType || 'audio/webm' }),
+      }
+    );
+    if (!res.ok) return '';
+    const data = await res.json();
+    return String(data?.results?.channels?.[0]?.alternatives?.[0]?.transcript || '').trim();
+  } catch {
+    return '';
+  }
+}
+
 export async function transcribeAudioChunk(
   audioBase64: string,
   mimeType: string,
@@ -653,7 +678,13 @@ export async function transcribeAudioChunk(
 ): Promise<string> {
   if (!audioBase64) return '';
 
-  // Direct fast Groq Whisper first if user provided a Groq key
+  // 1. Direct Deepgram Nova-3 Indian English STT ($200 free without card)
+  if (config.deepgramKey?.trim()) {
+    const dgText = await directDeepgramStt(audioBase64, mimeType, config.deepgramKey.trim());
+    if (dgText) return dgText;
+  }
+
+  // 2. Direct fast Groq Whisper first if user provided a Groq key
   if (config.groqKey.trim()) {
     const direct = await directGroqWhisper(audioBase64, mimeType, config.groqKey.trim());
     if (direct) return direct;
@@ -680,7 +711,7 @@ export async function transcribeAudioChunk(
             ],
             generationConfig: {
               temperature: 0.1,
-              maxOutputTokens: 200,
+              maxOutputTokens: 220,
               thinkingConfig: { thinkingBudget: 0 },
             },
           }),
@@ -694,17 +725,19 @@ export async function transcribeAudioChunk(
     } catch {}
   }
 
-  // Backend proxy fallback (supports server-configured keys cleanly)
+  // Backend proxy fallback (supports Sarvam Saaras v4, Deepgram Nova-3, Groq Whisper, Gemini server keys cleanly)
   try {
     const res = await api.post(
       '/ai/transcribe',
       {
         audioBase64,
         audioMimeType: mimeType,
+        sarvamKey: config.sarvamKey.trim(),
+        deepgramKey: config.deepgramKey?.trim() || '',
         groqKey: config.groqKey.trim(),
         geminiKey: config.geminiKey.trim(),
       },
-      { timeout: 9000 }
+      { timeout: 11000 }
     );
     const t = String(res.data?.data?.text || '').trim();
     if (t) return t;

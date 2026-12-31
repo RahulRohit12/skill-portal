@@ -88,6 +88,9 @@ public class AiController {
     @Value("${SARVAM_API_KEY:}")
     private String serverSarvamKey;
 
+    @Value("${DEEPGRAM_API_KEY:}")
+    private String serverDeepgramKey;
+
     private final ObjectMapper objectMapper;
     private final HttpClient httpClient;
 
@@ -118,6 +121,7 @@ public class AiController {
                 && (serverCloudflareAccountId != null && !serverCloudflareAccountId.isBlank()));
         providers.put("elevenlabs", elevenConfigured);
         providers.put("sarvam", serverSarvamKey != null && !serverSarvamKey.isBlank());
+        providers.put("deepgram", serverDeepgramKey != null && !serverDeepgramKey.isBlank());
 
         return ResponseEntity.ok(ApiResponse.success(Map.of(
                 "serverKeyConfigured", configured,
@@ -568,11 +572,30 @@ public class AiController {
         if (cleanAudioMime.isEmpty()) cleanAudioMime = "audio/webm";
 
         String groqKey = firstNonBlank(body.get("groqKey") != null ? String.valueOf(body.get("groqKey")) : "", serverGroqKey);
+        String deepgramKey = firstNonBlank(body.get("deepgramKey") != null ? String.valueOf(body.get("deepgramKey")) : "", serverDeepgramKey);
+        String sarvamKey = firstNonBlank(body.get("sarvamKey") != null ? String.valueOf(body.get("sarvamKey")) : "", serverSarvamKey);
         String geminiKey = firstNonBlank(
                 body.get("geminiKey") != null ? String.valueOf(body.get("geminiKey")) : "",
                 firstNonBlank(body.get("apiKey") != null ? String.valueOf(body.get("apiKey")) : "", serverGeminiKey)
         );
 
+        // 1. Sarvam AI Saaras v4 (Native Indian English + Code-mix precision)
+        if (!sarvamKey.isEmpty()) {
+            String text = transcribeWithSarvam(audioBase64, cleanAudioMime, sarvamKey);
+            if (!text.isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.success(Map.of("text", text, "engine", "sarvam-saaras-v4")));
+            }
+        }
+
+        // 2. Deepgram Nova-3 (en-IN high-speed streaming-grade accuracy)
+        if (!deepgramKey.isEmpty()) {
+            String text = transcribeWithDeepgram(audioBase64, cleanAudioMime, deepgramKey);
+            if (!text.isEmpty()) {
+                return ResponseEntity.ok(ApiResponse.success(Map.of("text", text, "engine", "deepgram-nova-3")));
+            }
+        }
+
+        // 3. Groq Whisper Large v3 Turbo
         if (!groqKey.isEmpty()) {
             String text = transcribeWithGroqWhisper(audioBase64, cleanAudioMime, groqKey);
             if (!text.isEmpty()) {
@@ -580,6 +603,7 @@ public class AiController {
             }
         }
 
+        // 4. Gemini Multimodal Audio STT
         if (!geminiKey.isEmpty()) {
             String prompt = "Transcribe the speaker's English speech verbatim. Preserve Java/SQL technical words cleanly (Java, SQL, MySQL, JDBC, JVM, Spring Boot, Hibernate, OOP, REST API). Output ONLY the transcribed words and nothing else. If silence or unintelligible, return empty.";
             Map<String, String> res = callGeminiGenerate(prompt, geminiKey, false, audioBase64, cleanAudioMime, "gemini-2.5-flash-lite");
@@ -588,7 +612,61 @@ public class AiController {
             }
         }
 
-        return ResponseEntity.status(400).body(ApiResponse.error("No Groq or Gemini key configured for audio transcription."));
+        return ResponseEntity.status(400).body(ApiResponse.error("No Sarvam, Deepgram, Groq, or Gemini key configured for audio transcription."));
+    }
+
+    private String transcribeWithSarvam(String audioBase64, String cleanAudioMime, String sarvamKey) {
+        try {
+            byte[] audioBytes = Base64.getDecoder().decode(audioBase64);
+            String ext = cleanAudioMime.contains("mp4") ? "mp4" : cleanAudioMime.contains("ogg") ? "ogg" : "webm";
+            String boundary = "----SkillXSarvam" + System.currentTimeMillis();
+
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            writeFormField(baos, boundary, "model", "saaras:v4");
+            writeFormField(baos, boundary, "mode", "transcribe");
+
+            String fileHeader = "--" + boundary + "\r\n"
+                    + "Content-Disposition: form-data; name=\"file\"; filename=\"speech." + ext + "\"\r\n"
+                    + "Content-Type: " + cleanAudioMime + "\r\n\r\n";
+            baos.write(fileHeader.getBytes(StandardCharsets.UTF_8));
+            baos.write(audioBytes);
+            baos.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("https://api.sarvam.ai/speech-to-text"))
+                    .timeout(Duration.ofSeconds(11))
+                    .header("api-subscription-key", sarvamKey)
+                    .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(baos.toByteArray()))
+                    .build();
+
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                JsonNode root = objectMapper.readTree(resp.body());
+                return root.path("transcript").asText("").trim();
+            }
+        } catch (Exception ignored) {}
+        return "";
+    }
+
+    private String transcribeWithDeepgram(String audioBase64, String cleanAudioMime, String deepgramKey) {
+        try {
+            byte[] audioBytes = Base64.getDecoder().decode(audioBase64);
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("https://api.deepgram.com/v1/listen?model=nova-3&language=en-IN&smart_format=true&punctuate=true"))
+                    .timeout(Duration.ofSeconds(10))
+                    .header("Authorization", "Token " + deepgramKey)
+                    .header("Content-Type", cleanAudioMime)
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(audioBytes))
+                    .build();
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                JsonNode root = objectMapper.readTree(resp.body());
+                return root.path("results").path("channels").path(0)
+                        .path("alternatives").path(0).path("transcript").asText("").trim();
+            }
+        } catch (Exception ignored) {}
+        return "";
     }
 
     @PostMapping("/tts")
@@ -599,6 +677,7 @@ public class AiController {
         String clientElevenKey = body != null ? body.getOrDefault("elevenLabsKey", "").trim() : "";
         String customVoiceId = body != null ? body.getOrDefault("elevenVoiceId", "").trim() : "";
         String clientSarvamKey = body != null ? body.getOrDefault("sarvamKey", "").trim() : "";
+        String clientDeepgramKey = body != null ? body.getOrDefault("deepgramKey", "").trim() : "";
         String clientGroqKey = body != null ? body.getOrDefault("groqKey", "").trim() : "";
         String mode = body != null ? body.getOrDefault("mode", "").trim().toLowerCase() : "";
         String preferredProvider = body != null ? body.getOrDefault("preferredProvider", "").trim().toLowerCase() : "";
@@ -607,6 +686,7 @@ public class AiController {
         String keyToUse = firstNonBlank(clientKey, serverGeminiKey);
         String elevenKeyToUse = firstNonBlank(clientElevenKey, serverElevenLabsKey);
         String sarvamKeyToUse = firstNonBlank(clientSarvamKey, serverSarvamKey);
+        String deepgramKeyToUse = firstNonBlank(clientDeepgramKey, serverDeepgramKey);
         String groqKeyToUse = firstNonBlank(clientGroqKey, serverGroqKey);
 
         if (text.isEmpty()) {
@@ -695,6 +775,35 @@ public class AiController {
                 fallbackReason.append("sarvam-http-").append(resp.statusCode()).append(";");
             } catch (Exception ex) {
                 fallbackReason.append("sarvam-err;");
+            }
+        }
+
+        // Tier 2.5: Deepgram Aura-2 ($200 free credits without credit card — consistent <300ms neural voice)
+        boolean tryDeepgram = !deepgramKeyToUse.isEmpty() && !"indian-fast".equals(mode)
+                && (preferredProvider.isEmpty() || "deepgram-aura".equals(preferredProvider) || "deepgram".equals(preferredProvider));
+        if (tryDeepgram) {
+            try {
+                String dgModel = "aarav".equals(persona) ? "aura-2-apollo-en" : "aura-2-thalia-en";
+                String dgPayload = objectMapper.writeValueAsString(Map.of("text", clippedText));
+                HttpRequest req = HttpRequest.newBuilder()
+                        .uri(URI.create("https://api.deepgram.com/v1/speak?model=" + dgModel))
+                        .timeout(Duration.ofSeconds(8))
+                        .header("Authorization", "Token " + deepgramKeyToUse)
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(dgPayload))
+                        .build();
+                HttpResponse<byte[]> dgResp = httpClient.send(req, HttpResponse.BodyHandlers.ofByteArray());
+                if (dgResp.statusCode() >= 200 && dgResp.statusCode() < 300 && dgResp.body().length > 256) {
+                    return ResponseEntity.ok()
+                            .contentType(MediaType.parseMediaType("audio/mpeg"))
+                            .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                            .header("X-TTS-Provider", "deepgram-aura")
+                            .header("X-TTS-Fallback-Reason", fallbackReason.toString())
+                            .body(dgResp.body());
+                }
+                fallbackReason.append("deepgram-http-").append(dgResp.statusCode()).append(";");
+            } catch (Exception ex) {
+                fallbackReason.append("deepgram-err;");
             }
         }
 
@@ -816,8 +925,20 @@ public class AiController {
         }
 
         // Consistent free Indian-English stream fallback (if no studio TTS succeeded or mode is indian-fast)
+        // Strip artificial ellipses & letter-by-letter hyphens so Google en-IN speaks smoothly without choppy pauses
         try {
-            List<String> chunks = splitForTts(clippedText, 180);
+            String cleanGoogleText = clippedText
+                    .replace("...", ",")
+                    .replaceAll("(?i)\\bS-Q-L\\b", "SQL")
+                    .replaceAll("(?i)\\bJ-D-B-C\\b", "JDBC")
+                    .replaceAll("(?i)\\bO-O-P\\b", "OOP")
+                    .replaceAll("(?i)\\bJ-V-M\\b", "JVM")
+                    .replaceAll("(?i)\\bJ-R-E\\b", "JRE")
+                    .replaceAll("(?i)\\bJ-D-K\\b", "JDK")
+                    .replaceAll("(?i)\\bA-P-I(s?)\\b", "API$1")
+                    .replaceAll("\\s+", " ")
+                    .trim();
+            List<String> chunks = splitForTts(cleanGoogleText, 180);
             ByteArrayOutputStream mp3Out = new ByteArrayOutputStream();
             for (String chunk : chunks) {
                 String encoded = URLEncoder.encode(chunk, StandardCharsets.UTF_8);

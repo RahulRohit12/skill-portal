@@ -29,11 +29,12 @@ export const StudentAiKeysModal: React.FC<StudentAiKeysModalProps> = ({
   );
   const [cfAccountId, setCfAccountId] = useState<string>(config.cloudflareAccountId || '');
   const [showVoiceExtra, setShowVoiceExtra] = useState<boolean>(
-    Boolean(config.elevenLabsKey || config.sarvamKey)
+    Boolean(config.elevenLabsKey || config.sarvamKey || config.deepgramKey)
   );
   const [elevenKey, setElevenKey] = useState<string>(config.elevenLabsKey || '');
   const [elevenVoiceId, setElevenVoiceId] = useState<string>(config.elevenVoiceId || '');
   const [sarvamKey, setSarvamKey] = useState<string>(config.sarvamKey || '');
+  const [deepgramKey, setDeepgramKey] = useState<string>(config.deepgramKey || '');
   const [selectedModel, setSelectedModel] = useState<string>(
     () => config.selectedModels[config.activeProvider !== 'auto' ? config.activeProvider : 'gemini'] || ''
   );
@@ -76,6 +77,7 @@ export const StudentAiKeysModal: React.FC<StudentAiKeysModalProps> = ({
         elevenLabsKey: elevenKey.trim(),
         elevenVoiceId: elevenVoiceId.trim(),
         sarvamKey: sarvamKey.trim(),
+        deepgramKey: deepgramKey.trim(),
       },
       manualProvider || undefined,
       cfAccountId
@@ -301,45 +303,61 @@ export const StudentAiKeysModal: React.FC<StudentAiKeysModalProps> = ({
         <button
           type="button"
           onClick={() => setShowVoiceExtra((v) => !v)}
-          className="inline-flex items-center gap-1 text-[10px] text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
+          className="inline-flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-400 font-semibold hover:underline cursor-pointer"
         >
           {showVoiceExtra ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-          <span>Optional: Studio Indian Voice Key (Sarvam / ElevenLabs Bunty)</span>
+          <span>Best Free Studio Voice &amp; Mobile STT (Sarvam ₹1000 Free · Deepgram $200 Free No Card · ElevenLabs)</span>
         </button>
 
         {showVoiceExtra && (
           <div className="space-y-2 mt-2">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div className="flex flex-wrap gap-3 text-[10px] text-zinc-500 dark:text-zinc-400">
+              <a href="https://dashboard.sarvam.ai/" target="_blank" rel="noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">
+                Get Sarvam AI Key (₹1000 Free · Best Indian En-IN)
+              </a>
+              <a href="https://console.deepgram.com/" target="_blank" rel="noreferrer" className="text-blue-600 dark:text-blue-400 hover:underline">
+                Get Deepgram Key ($200 Free · No Credit Card)
+              </a>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input
                 type="password"
                 value={sarvamKey}
                 onChange={(e) => setSarvamKey(e.target.value)}
-                placeholder="Sarvam AI Key (en-IN Kavya/Shubh)"
+                placeholder="Sarvam AI Key (en-IN Kavya/Shubh + Saaras v4 STT)"
+                className="w-full px-3 py-1.5 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2e2e36] text-zinc-900 dark:text-white outline-none text-[11px]"
+              />
+              <input
+                type="password"
+                value={deepgramKey}
+                onChange={(e) => setDeepgramKey(e.target.value)}
+                placeholder="Deepgram Key ($200 Free · Aura-2 Voice + Nova-3 En-IN STT)"
                 className="w-full px-3 py-1.5 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2e2e36] text-zinc-900 dark:text-white outline-none text-[11px]"
               />
               <input
                 type="password"
                 value={elevenKey}
                 onChange={(e) => setElevenKey(e.target.value)}
-                placeholder="ElevenLabs Key (optional)"
+                placeholder="ElevenLabs Key (optional Bunty/Monika)"
                 className="w-full px-3 py-1.5 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2e2e36] text-zinc-900 dark:text-white outline-none text-[11px]"
               />
               <input
                 type="text"
                 value={elevenVoiceId}
                 onChange={(e) => setElevenVoiceId(e.target.value)}
-                placeholder="ElevenLabs Voice ID"
+                placeholder="ElevenLabs Voice ID (optional)"
                 className="w-full px-3 py-1.5 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2e2e36] text-zinc-900 dark:text-white outline-none font-mono text-[11px]"
               />
             </div>
-            {(sarvamKey || elevenKey || elevenVoiceId) && (
+            {(sarvamKey || deepgramKey || elevenKey || elevenVoiceId) && (
               <button
                 type="button"
                 onClick={() => {
                   setSarvamKey('');
+                  setDeepgramKey('');
                   setElevenKey('');
                   setElevenVoiceId('');
-                  onSave({ ...config, sarvamKey: '', elevenLabsKey: '', elevenVoiceId: '' });
+                  onSave({ ...config, sarvamKey: '', deepgramKey: '', elevenLabsKey: '', elevenVoiceId: '' });
                 }}
                 className="text-[10px] text-zinc-500 hover:text-red-500 cursor-pointer"
               >
