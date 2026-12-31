@@ -26,8 +26,10 @@ import {
   Briefcase,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import api from '../api/client';
 import { extractTextFromFile } from '../services/pdfParserService';
 import { SkillXCapLoader } from '../components/common/LoadingSpinner';
+import { LiveInterviewerViewport } from '../components/interview/LiveInterviewerViewport';
 
 type Stage = 'upload' | 'confirm' | 'lobby' | 'call' | 'report';
 type ExperienceLevel = 'New to the field' | 'Experienced' | 'Senior' | 'Lead';
@@ -180,7 +182,7 @@ export const MockInterviewPage: React.FC = () => {
   const [camMuted, setCamMuted] = useState(false);
   const [micMuted, setMicMuted] = useState(false);
 
-  // Gemini key (shared with AI Mentor & Skillex)
+  // Gemini key (shared with AI Mentor & Skillex, plus optional server key)
   const [apiKey, setApiKey] = useState<string>(() => {
     try {
       return localStorage.getItem('skillportal_gemini_api_key') || (import.meta as any).env?.VITE_GEMINI_API_KEY || '';
@@ -188,6 +190,7 @@ export const MockInterviewPage: React.FC = () => {
       return '';
     }
   });
+  const [serverKeyConfigured, setServerKeyConfigured] = useState(false);
   const [showKeyModal, setShowKeyModal] = useState(false);
   const [keyInput, setKeyInput] = useState('');
 
@@ -195,7 +198,11 @@ export const MockInterviewPage: React.FC = () => {
   const [secondsLeft, setSecondsLeft] = useState(300);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [captionsOn, setCaptionsOn] = useState(true);
+  const [autoSendVoice, setAutoSendVoice] = useState(true);
+  const [autoSendCountdown, setAutoSendCountdown] = useState<number | null>(null);
   const [interviewerSpeaking, setInterviewerSpeaking] = useState(false);
+  const [wordPulseCount, setWordPulseCount] = useState(0);
+  const [nodTrigger, setNodTrigger] = useState(0);
   const [interviewerReaction, setInterviewerReaction] = useState('');
   const [currentQuestion, setCurrentQuestion] = useState('');
   const [questionIndex, setQuestionIndex] = useState(1);
@@ -210,13 +217,32 @@ export const MockInterviewPage: React.FC = () => {
     [selectedPersonaId]
   );
 
-  // Media refs
+  // Media & turn-taking refs
   const streamRef = useRef<MediaStream | null>(null);
   const lobbyVideoRef = useRef<HTMLVideoElement>(null);
   const callVideoRef = useRef<HTMLVideoElement>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const rafRef = useRef<number>(0);
   const recognitionRef = useRef<any>(null);
+  const silenceTimerRef = useRef<number | null>(null);
+  const autoSendIntervalRef = useRef<number | null>(null);
+  const draftRef = useRef<string>('');
+  const submitLatestRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    draftRef.current = answerDraft;
+  }, [answerDraft]);
+
+  // Check if backend Render server has GEMINI_API_KEY configured
+  useEffect(() => {
+    api.get('/ai/status')
+      .then((res) => {
+        if (res.data?.data?.serverKeyConfigured) {
+          setServerKeyConfigured(true);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // Sync Gemini key across tabs/components
   useEffect(() => {
@@ -305,6 +331,7 @@ export const MockInterviewPage: React.FC = () => {
       utt.rate = 1.02;
       utt.pitch = persona.pitch;
       utt.onstart = () => setInterviewerSpeaking(true);
+      utt.onboundary = () => setWordPulseCount((c) => c + 1);
       utt.onend = () => {
         setInterviewerSpeaking(false);
         onEndCallback?.();
@@ -320,7 +347,20 @@ export const MockInterviewPage: React.FC = () => {
     }
   };
 
+  const clearAutoSendTimers = () => {
+    if (silenceTimerRef.current) {
+      window.clearTimeout(silenceTimerRef.current);
+      silenceTimerRef.current = null;
+    }
+    if (autoSendIntervalRef.current) {
+      window.clearInterval(autoSendIntervalRef.current);
+      autoSendIntervalRef.current = null;
+    }
+    setAutoSendCountdown(null);
+  };
+
   const stopRecognition = () => {
+    clearAutoSendTimers();
     try {
       recognitionRef.current?.stop();
     } catch {}
@@ -332,12 +372,28 @@ export const MockInterviewPage: React.FC = () => {
     if (!SpeechRec) return;
     try {
       stopSpeaking();
+      clearAutoSendTimers();
       recognitionRef.current?.stop();
       const rec = new SpeechRec();
       rec.continuous = true;
       rec.interimResults = true;
       rec.lang = 'en-US';
-      let baseText = answerDraft ? answerDraft + ' ' : '';
+      let baseText = draftRef.current ? draftRef.current + ' ' : '';
+
+      const scheduleAutoSend = (currentText: string) => {
+        clearAutoSendTimers();
+        if (!autoSendVoice) return;
+        const words = currentText.trim().split(/\s+/).filter(Boolean).length;
+        if (words < 3) return;
+        setAutoSendCountdown(2);
+        autoSendIntervalRef.current = window.setInterval(() => {
+          setAutoSendCountdown((c) => (c != null && c > 1 ? c - 1 : c));
+        }, 1000);
+        silenceTimerRef.current = window.setTimeout(() => {
+          clearAutoSendTimers();
+          submitLatestRef.current();
+        }, 2200);
+      };
 
       rec.onstart = () => setIsListening(true);
       rec.onresult = (event: any) => {
@@ -349,7 +405,11 @@ export const MockInterviewPage: React.FC = () => {
           else interimSeg += piece;
         }
         if (finalSeg) baseText += finalSeg;
-        setAnswerDraft((baseText + interimSeg).trim());
+        const updated = (baseText + interimSeg).trim();
+        setAnswerDraft(updated);
+        draftRef.current = updated;
+        setNodTrigger((n) => n + 1);
+        scheduleAutoSend(updated);
       };
       rec.onerror = () => setIsListening(false);
       rec.onend = () => setIsListening(false);
@@ -534,7 +594,7 @@ Projects:
       };
     };
 
-    if (!apiKey.trim()) {
+    if (!apiKey.trim() && !serverKeyConfigured) {
       return buildLocalFallback();
     }
 
@@ -554,6 +614,29 @@ Respond strictly in valid JSON:
     : `Respond strictly in valid JSON:
 {"reaction":"","score":80,"strength":"","fix":"","question":"A warm, natural 1-2 sentence opening greeting to ${candidateFirst} plus Question 1 tailored directly to their resume highlights (${projectRef})"}`
 }`;
+
+    // Try backend Gemini proxy first if serverKeyConfigured, or direct client Gemini call
+    if (serverKeyConfigured && !apiKey.trim()) {
+      try {
+        const res = await api.post('/ai/gemini', { prompt: systemCtx });
+        const rawOut = res.data?.data?.text || '';
+        const match = rawOut.match(/\{[\s\S]*\}/);
+        if (match) {
+          const parsed = JSON.parse(match[0]);
+          if (parsed.question) {
+            return {
+              reaction: parsed.reaction || '',
+              question: parsed.question,
+              score: Number(parsed.score) || 82,
+              strength: parsed.strength || 'Clear explanation.',
+              fix: parsed.fix || 'Include a concrete code or metric example.',
+            };
+          }
+        }
+      } catch {
+        return buildLocalFallback();
+      }
+    }
 
     for (const model of CANDIDATE_MODELS) {
       try {
@@ -611,8 +694,9 @@ Respond strictly in valid JSON:
     stopRecognition();
     stopSpeaking();
 
-    const finalAns = answerDraft.trim() || '(No verbal answer recorded)';
+    const finalAns = draftRef.current.trim() || answerDraft.trim() || '(No verbal answer recorded)';
     setEvaluating(true);
+    setNodTrigger((n) => n + 1);
 
     const isLast = questionIndex >= totalQuestions;
     const evalRes = await generateNextInterviewerTurn(
@@ -634,6 +718,7 @@ Respond strictly in valid JSON:
     ];
     setTurns(updatedTurns);
     setAnswerDraft('');
+    draftRef.current = '';
     setEvaluating(false);
 
     if (isLast) {
@@ -652,6 +737,10 @@ Respond strictly in valid JSON:
       });
     }
   };
+
+  useEffect(() => {
+    submitLatestRef.current = handleSubmitAnswer;
+  });
 
   const finishInterview = () => {
     stopRecognition();
@@ -980,8 +1069,10 @@ Respond strictly in valid JSON:
               }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer"
             >
-              <Key className={`w-3.5 h-3.5 ${apiKey ? 'text-emerald-500' : 'text-amber-500'}`} />
-              <span>{apiKey ? 'Gemini Real-Time Ready' : 'Link Gemini Key'}</span>
+              <Key className={`w-3.5 h-3.5 ${apiKey || serverKeyConfigured ? 'text-emerald-500' : 'text-amber-500'}`} />
+              <span>
+                {apiKey || serverKeyConfigured ? 'Gemini Real-Time Ready' : 'Link Gemini Key'}
+              </span>
             </button>
           </div>
 
@@ -1260,17 +1351,32 @@ Respond strictly in valid JSON:
 
           {/* Video Stage */}
           <div className="relative aspect-video min-h-[380px] rounded-2xl overflow-hidden bg-[#09090b] border border-zinc-300 dark:border-[#26262a] shadow-2xl">
-            {/* Eye-to-Eye Human Interviewer Webcam View */}
-            <img
-              src={persona.imageUrl}
-              alt={`${persona.name} live interviewer`}
-              className={`w-full h-full object-cover object-center transition-transform duration-1000 ${
-                interviewerSpeaking ? 'scale-[1.03]' : 'scale-100'
-              }`}
+            {/* Real-Time Canvas Interviewer with Lip Movement, Eye Blinks & Head Nod */}
+            <LiveInterviewerViewport
+              personaId={persona.id}
+              imageUrl={persona.imageUrl}
+              speaking={interviewerSpeaking}
+              listening={isListening}
+              wordPulseCount={wordPulseCount}
+              nodTrigger={nodTrigger}
             />
 
             {/* Subtle studio vignette */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-black/25 pointer-events-none" />
+
+            {/* Auto-Send Countdown Banner when candidate pauses */}
+            {autoSendCountdown !== null && (
+              <div className="absolute top-14 left-1/2 -translate-x-1/2 z-20 px-4 py-1.5 rounded-full bg-emerald-600/95 text-white text-xs font-semibold shadow-xl flex items-center gap-2.5 animate-fade-up">
+                <span>Sending answer in {autoSendCountdown}s...</span>
+                <button
+                  type="button"
+                  onClick={clearAutoSendTimers}
+                  className="underline text-[11px] font-bold cursor-pointer"
+                >
+                  Keep talking
+                </button>
+              </div>
+            )}
 
             {/* Top-left REC + Question Progress Pill */}
             <div className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
@@ -1426,6 +1532,24 @@ Respond strictly in valid JSON:
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Repeat question</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !autoSendVoice;
+                    setAutoSendVoice(next);
+                    if (!next) clearAutoSendTimers();
+                  }}
+                  className={`px-3 py-2 rounded-xl text-xs font-medium border flex items-center gap-1.5 cursor-pointer transition-colors ${
+                    autoSendVoice
+                      ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-zinc-100 dark:bg-[#1b1b1e] border-zinc-200 dark:border-[#2a2a30] text-zinc-600 dark:text-zinc-400'
+                  }`}
+                  title="Automatically sends your spoken answer after a brief pause"
+                >
+                  <span className={`w-2 h-2 rounded-full ${autoSendVoice ? 'bg-emerald-500' : 'bg-zinc-400'}`} />
+                  <span>Hands-Free Auto Turn: {autoSendVoice ? 'ON' : 'OFF'}</span>
                 </button>
               </div>
             </div>
