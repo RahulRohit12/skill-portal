@@ -291,7 +291,8 @@ export const MockInterviewPage: React.FC = () => {
   const [showCodePad, setShowCodePad] = useState(false);
   const [codeLang, setCodeLang] = useState<'java' | 'sql'>('java');
   const [codeDraft, setCodeDraft] = useState('');
-  const [voiceMode, setVoiceMode] = useState<'realtime' | 'hd'>('realtime');
+  const [voiceMode, setVoiceMode] = useState<'hd' | 'realtime'>('hd');
+  const [micWarning, setMicWarning] = useState<string | null>(null);
   const [showTranscript, setShowTranscript] = useState(true);
   const [lastLatencyMs, setLastLatencyMs] = useState<number | null>(null);
   const [liveFeed, setLiveFeed] = useState<Array<{ role: 'interviewer' | 'candidate' | 'note'; text: string; tag?: string }>>([]);
@@ -319,7 +320,11 @@ export const MockInterviewPage: React.FC = () => {
   const stageRef = useRef<Stage>('upload');
   const micMutedRef = useRef<boolean>(false);
   const autoSendVoiceRef = useRef<boolean>(true);
-  const voiceModeRef = useRef<'realtime' | 'hd'>('realtime');
+  const voiceModeRef = useRef<'hd' | 'realtime'>('hd');
+  const micLevelRef = useRef<number>(0);
+  const recognitionTokenRef = useRef<number>(0);
+  const evaluatingRef = useRef<boolean>(false);
+  const interviewerSpeakingRef = useRef<boolean>(false);
   const voicesCacheRef = useRef<SpeechSynthesisVoice[]>([]);
   const speechKeepAliveRef = useRef<number | null>(null);
   const elevenKeyRef = useRef<string>('');
@@ -353,6 +358,46 @@ export const MockInterviewPage: React.FC = () => {
   useEffect(() => {
     voiceModeRef.current = voiceMode;
   }, [voiceMode]);
+
+  useEffect(() => {
+    evaluatingRef.current = evaluating;
+  }, [evaluating]);
+
+  useEffect(() => {
+    interviewerSpeakingRef.current = interviewerSpeaking;
+  }, [interviewerSpeaking]);
+
+  // Self-healing SpeechRecognition watchdog + Spacebar barge-in during live call
+  useEffect(() => {
+    if (stage !== 'call') return;
+    const watchdog = window.setInterval(() => {
+      if (
+        shouldListenRef.current &&
+        !micMutedRef.current &&
+        !interviewerSpeakingRef.current &&
+        !evaluatingRef.current &&
+        !recognitionRef.current
+      ) {
+        startRecognition(true);
+      }
+    }, 1500);
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'Space') {
+        const tag = (e.target as HTMLElement)?.tagName;
+        if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
+        if (interviewerSpeakingRef.current) {
+          e.preventDefault();
+          interruptAndAnswerNow();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.clearInterval(watchdog);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [stage]);
 
   useEffect(() => {
     elevenKeyRef.current = elevenLabsKey;
@@ -565,8 +610,11 @@ export const MockInterviewPage: React.FC = () => {
       }
     } catch {}
 
-    // Client-side direct Gemini neural TTS fallback if user entered a local API key
+    // Client-side direct Gemini 2.5 Neural Indian Director TTS fallback if user entered a local API key
     if (apiKey.trim()) {
+      const directorScript = `Read aloud smoothly in a warm, natural conversational Indian English accent, approachable corporate tone: "${spokenText
+        .slice(0, 800)
+        .replace(/"/g, "'")}"`;
       try {
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey.trim()}`,
@@ -574,13 +622,14 @@ export const MockInterviewPage: React.FC = () => {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              contents: [{ role: 'user', parts: [{ text: spokenText.slice(0, 800) }] }],
+              contents: [{ role: 'user', parts: [{ text: directorScript }] }],
               generationConfig: {
                 responseModalities: ['AUDIO'],
+                temperature: 0.4,
                 speechConfig: {
                   voiceConfig: {
                     prebuiltVoiceConfig: {
-                      voiceName: persona.id === 'aarav' ? 'Charon' : 'Kore',
+                      voiceName: persona.id === 'aarav' ? 'Puck' : 'Kore',
                     },
                   },
                 },
@@ -788,89 +837,187 @@ export const MockInterviewPage: React.FC = () => {
 
   const stopRecognition = () => {
     shouldListenRef.current = false;
+    recognitionTokenRef.current += 1;
     clearAutoSendTimers();
+    const prevRec = recognitionRef.current;
+    recognitionRef.current = null;
     try {
-      recognitionRef.current?.stop();
+      prevRec?.abort ? prevRec.abort() : prevRec?.stop();
     } catch {}
     setIsListening(false);
   };
 
+  const ensureAudioMicMeter = async () => {
+    if (streamRef.current || !navigator.mediaDevices?.getUserMedia) return;
+    try {
+      const audioStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
+      streamRef.current = audioStream;
+      setMediaEnabled(true);
+      setCamMuted(true);
+      setMicMuted(false);
+      setMicWarning(null);
+      attachMicMeter(audioStream);
+    } catch {
+      // Recognition still works in many browsers even if separate meter check failed
+    }
+  };
+
+  const attachMicMeter = (stream: MediaStream) => {
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    if (audioCtxRef.current) {
+      audioCtxRef.current.close().catch(() => {});
+      audioCtxRef.current = null;
+    }
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx || !stream.getAudioTracks().length) return;
+    try {
+      const ctx = new AudioCtx();
+      audioCtxRef.current = ctx;
+      const src = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 64;
+      src.connect(analyser);
+      const buf = new Uint8Array(analyser.frequencyBinCount);
+      const tick = () => {
+        analyser.getByteFrequencyData(buf);
+        const avg = buf.reduce((a, b) => a + b, 0) / buf.length;
+        const lv = Math.min(100, Math.round((avg / 110) * 100));
+        micLevelRef.current = lv;
+        setMicLevel(lv);
+        rafRef.current = requestAnimationFrame(tick);
+      };
+      tick();
+    } catch {}
+  };
+
   const startRecognition = (isAutoRestart = false) => {
     const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRec || micMutedRef.current) return;
-    try {
-      if (!isAutoRestart) {
-        stopSpeaking();
-      }
-      shouldListenRef.current = true;
-      clearAutoSendTimers();
-      try {
-        recognitionRef.current?.stop();
-      } catch {}
-      const rec = new SpeechRec();
-      rec.continuous = true;
-      rec.interimResults = true;
-      rec.lang = 'en-IN';
-      let baseText = draftRef.current ? draftRef.current + ' ' : '';
-
-      const scheduleAutoSend = (currentText: string, hasInterim: boolean) => {
-        clearAutoSendTimers();
-        // Never submit while interim partial words are still arriving!
-        if (!autoSendVoiceRef.current || hasInterim) return;
-        const words = currentText.trim().split(/\s+/).filter(Boolean).length;
-        if (words < 3) return;
-        setAutoSendCountdown(3);
-        autoSendIntervalRef.current = window.setInterval(() => {
-          setAutoSendCountdown((c) => (c != null && c > 1 ? c - 1 : 1));
-        }, 1000);
-        silenceTimerRef.current = window.setTimeout(() => {
-          clearAutoSendTimers();
-          submitLatestRef.current();
-        }, 3200);
-      };
-
-      rec.onstart = () => setIsListening(true);
-      rec.onresult = (event: any) => {
-        let finalSeg = '';
-        let interimSeg = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const piece = event.results[i][0].transcript;
-          if (event.results[i].isFinal) finalSeg += piece + ' ';
-          else interimSeg += piece;
-        }
-        if (finalSeg) baseText += finalSeg;
-        const updated = (baseText + interimSeg).trim();
-        setAnswerDraft(updated);
-        draftRef.current = updated;
-        setNodTrigger((n) => n + 1);
-        scheduleAutoSend(updated, interimSeg.trim().length > 0);
-      };
-      rec.onerror = (ev: any) => {
-        setIsListening(false);
-        if (ev?.error === 'not-allowed' || ev?.error === 'service-not-allowed') {
-          shouldListenRef.current = false;
-        }
-      };
-      rec.onend = () => {
-        setIsListening(false);
-        // Auto-recover Chrome/Edge SpeechRecognition idle stop seamlessly during live call
-        if (
-          shouldListenRef.current &&
-          stageRef.current === 'call' &&
-          !micMutedRef.current
-        ) {
-          window.setTimeout(() => {
-            if (shouldListenRef.current && stageRef.current === 'call' && !micMutedRef.current) {
-              startRecognition(true);
-            }
-          }, 250);
-        }
-      };
-      recognitionRef.current = rec;
-      rec.start();
-    } catch {
-      setIsListening(false);
+    if (!SpeechRec) {
+      setMicWarning('Live voice recognition requires Chrome or Edge. You can type or code directly below.');
+      return;
     }
+    if (micMutedRef.current) return;
+
+    if (!isAutoRestart) {
+      stopSpeaking();
+      ensureAudioMicMeter();
+    }
+
+    shouldListenRef.current = true;
+    setMicWarning(null);
+    const token = ++recognitionTokenRef.current;
+    clearAutoSendTimers();
+
+    // Release any previous SpeechRecognition cleanly before acquiring mic handle again
+    const oldRec = recognitionRef.current;
+    recognitionRef.current = null;
+    if (oldRec) {
+      try {
+        oldRec.onend = null;
+        oldRec.onerror = null;
+        oldRec.onresult = null;
+        oldRec.abort ? oldRec.abort() : oldRec.stop();
+      } catch {}
+    }
+
+    // Small 140ms settle delay prevents Chrome InvalidStateError / dropped mic handle on Windows
+    window.setTimeout(() => {
+      if (token !== recognitionTokenRef.current || !shouldListenRef.current || micMutedRef.current) {
+        return;
+      }
+      try {
+        const rec = new SpeechRec();
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.lang = 'en-IN';
+        let baseText = draftRef.current ? draftRef.current + ' ' : '';
+
+        const scheduleAutoSend = (currentText: string, hasInterim: boolean) => {
+          clearAutoSendTimers();
+          if (!autoSendVoiceRef.current || hasInterim) return;
+          const words = currentText.trim().split(/\s+/).filter(Boolean).length;
+          if (words < 3) return;
+          setAutoSendCountdown(3);
+          autoSendIntervalRef.current = window.setInterval(() => {
+            setAutoSendCountdown((c) => (c != null && c > 1 ? c - 1 : 1));
+          }, 1000);
+
+          const armFinalCheck = (delayMs: number) => {
+            silenceTimerRef.current = window.setTimeout(() => {
+              // If user mic still shows live speech energy, extend wait instead of cutting off
+              if (micLevelRef.current > 12) {
+                setAutoSendCountdown(2);
+                armFinalCheck(2000);
+                return;
+              }
+              clearAutoSendTimers();
+              submitLatestRef.current();
+            }, delayMs);
+          };
+          armFinalCheck(3200);
+        };
+
+        rec.onstart = () => {
+          if (token === recognitionTokenRef.current) {
+            setIsListening(true);
+            setMicWarning(null);
+          }
+        };
+        rec.onresult = (event: any) => {
+          if (token !== recognitionTokenRef.current) return;
+          let finalSeg = '';
+          let interimSeg = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const piece = event.results[i][0].transcript;
+            if (event.results[i].isFinal) finalSeg += piece + ' ';
+            else interimSeg += piece;
+          }
+          if (finalSeg) baseText += finalSeg;
+          const updated = (baseText + interimSeg).trim();
+          setAnswerDraft(updated);
+          draftRef.current = updated;
+          setNodTrigger((n) => n + 1);
+          scheduleAutoSend(updated, interimSeg.trim().length > 0);
+        };
+        rec.onerror = (ev: any) => {
+          if (token !== recognitionTokenRef.current) return;
+          setIsListening(false);
+          if (ev?.error === 'not-allowed' || ev?.error === 'service-not-allowed') {
+            shouldListenRef.current = false;
+            setMicWarning('Microphone permission blocked. Allow mic access in browser bar or type below.');
+          } else if (ev?.error === 'audio-capture') {
+            setMicWarning('No active microphone detected. Check your mic input device or type below.');
+          }
+        };
+        rec.onend = () => {
+          if (token !== recognitionTokenRef.current) return;
+          recognitionRef.current = null;
+          setIsListening(false);
+          if (shouldListenRef.current && stageRef.current === 'call' && !micMutedRef.current) {
+            window.setTimeout(() => {
+              if (
+                token === recognitionTokenRef.current &&
+                shouldListenRef.current &&
+                stageRef.current === 'call' &&
+                !micMutedRef.current
+              ) {
+                startRecognition(true);
+              }
+            }, 300);
+          }
+        };
+        recognitionRef.current = rec;
+        rec.start();
+      } catch {
+        setIsListening(false);
+      }
+    }, 140);
   };
 
   const interruptAndAnswerNow = () => {
@@ -884,8 +1031,16 @@ export const MockInterviewPage: React.FC = () => {
 
   const enableCameraAndMic = async () => {
     setMediaError(null);
+    setMicWarning(null);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: true,
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      });
       streamRef.current = stream;
       setMediaEnabled(true);
       setCamMuted(false);
@@ -896,26 +1051,9 @@ export const MockInterviewPage: React.FC = () => {
         lobbyVideoRef.current.play().catch(() => {});
       }
 
-      // Real-time mic audio meter
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (AudioCtx) {
-        const ctx = new AudioCtx();
-        audioCtxRef.current = ctx;
-        const src = ctx.createMediaStreamSource(stream);
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 64;
-        src.connect(analyser);
-        const buf = new Uint8Array(analyser.frequencyBinCount);
-        const tick = () => {
-          analyser.getByteFrequencyData(buf);
-          const avg = buf.reduce((a, b) => a + b, 0) / buf.length;
-          setMicLevel(Math.min(100, Math.round((avg / 128) * 100)));
-          rafRef.current = requestAnimationFrame(tick);
-        };
-        tick();
-      }
+      attachMicMeter(stream);
     } catch (err: any) {
-      setMediaError(err?.message || 'Camera or microphone permission declined. You can still join using text/voice mode.');
+      setMediaError(err?.message || 'Camera or microphone permission declined. You can still join using audio/text mode.');
     }
   };
 
@@ -1185,15 +1323,15 @@ Projects:
         ? `Ask one sharp behavioral/ownership question based on their latest answer.`
         : `Probe ONLY declared skills (${skills.join(', ')}) & resume projects. Ask ONE crisp follow-up OR transition smoothly (Fundamentals -> Coding -> SQL -> Project Scenarios). Set "needsCodePad":true if asking to write code/SQL.`;
 
-    const systemCtx = `You are ${persona.name} (${persona.role}), Indian IT interviewer interviewing ${candidateFirst} for ${primaryRole} (${level}).
-Evaluate objectively—reference candidate's exact words; probe shallow answers; accept "I don't know". If candidate asks to repeat/clarify/hint, set "advanceTurn":false & rephrase same question.
+    const systemCtx = `You are ${persona.name} (${persona.role}), a warm, natural Indian IT interviewer interviewing ${candidateFirst} for ${primaryRole} (${level}).
+Speak in crisp, warm conversational Indian corporate English (like a real person talking—natural phrases like "Oh nice, good to hear!", "Got it, makes sense.", "Right, and tell me...", "Okay, fair enough"). Evaluate objectively—reference candidate's exact words; probe shallow answers; accept "I don't know". If candidate asks to repeat/clarify/hint, set "advanceTurn":false & rephrase warmly.
 Skills: ${skills.join(', ')}
 Projects: ${projectHighlights.slice(0, 2).join(' | ')}
 History:\n${transcriptText || 'T1: Greeting'}
 Asked: "${prevQuestion}"
 Answer: "${(candidateAnswer || '').slice(0, 700)}"
 Rule: ${roundGuidance}
-JSON only: {"reaction":"max 14w direct reaction","score":75,"category":"HR & Communication|Core Technical|Coding & DSA|SQL & Database|Project & Scenarios","strength":"short strength","fix":"short fix","needsCodePad":false,"advanceTurn":true,"question":"max 26w spoken next question"}`;
+JSON only: {"reaction":"max 12w natural human Indian conversational reaction","score":75,"category":"HR & Communication|Core Technical|Coding & DSA|SQL & Database|Project & Scenarios","strength":"short strength","fix":"short fix","needsCodePad":false,"advanceTurn":true,"question":"max 24w smooth spoken next question"}`;
 
     const parseJsonReply = (rawOut: string) => {
       const match = rawOut.match(/\{[\s\S]*\}/);
@@ -1269,6 +1407,9 @@ JSON only: {"reaction":"max 14w direct reaction","score":75,"category":"HR & Com
     setInterviewerReaction('');
     setLastLatencyMs(null);
     setEvaluating(true);
+    if (!micMutedRef.current) {
+      ensureAudioMicMeter();
+    }
 
     const firstTurn = await generateNextInterviewerTurn(null, null, 1, []);
     setCurrentQuestion(firstTurn.question);
@@ -1960,25 +2101,25 @@ JSON only: {"reaction":"max 14w direct reaction","score":75,"category":"HR & Com
                   <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#26262a]">
                     <button
                       type="button"
-                      onClick={() => setVoiceMode('realtime')}
+                      onClick={() => setVoiceMode('hd')}
                       className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold cursor-pointer ${
-                        voiceMode === 'realtime'
+                        voiceMode === 'hd'
                           ? 'bg-white dark:bg-[#141416] text-emerald-600 dark:text-emerald-400 shadow-sm'
                           : 'text-zinc-500 dark:text-zinc-400'
                       }`}
                     >
-                      Instant (0ms)
+                      Neural Indian
                     </button>
                     <button
                       type="button"
-                      onClick={() => setVoiceMode('hd')}
+                      onClick={() => setVoiceMode('realtime')}
                       className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold cursor-pointer ${
-                        voiceMode === 'hd'
+                        voiceMode === 'realtime'
                           ? 'bg-white dark:bg-[#141416] text-zinc-900 dark:text-white shadow-sm'
                           : 'text-zinc-500 dark:text-zinc-400'
                       }`}
                     >
-                      HD Audio
+                      Instant (0ms)
                     </button>
                   </div>
                 </div>
@@ -2034,11 +2175,11 @@ JSON only: {"reaction":"max 14w direct reaction","score":75,"category":"HR & Com
 
               <button
                 type="button"
-                onClick={() => setVoiceMode((m) => (m === 'realtime' ? 'hd' : 'realtime'))}
+                onClick={() => setVoiceMode((m) => (m === 'hd' ? 'realtime' : 'hd'))}
                 className="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-[11px] font-semibold text-zinc-700 dark:text-zinc-200 cursor-pointer"
-                title="Instant 0ms live voice vs HD server audio"
+                title="Switch between ElevenLabs/Gemini Neural Indian voice and 0ms browser voice"
               >
-                {voiceMode === 'realtime' ? 'Instant Voice (0ms)' : 'HD Audio'}
+                {voiceMode === 'hd' ? 'Neural Indian Voice' : 'Instant Voice (0ms)'}
               </button>
 
               <span className="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-xs font-mono font-semibold text-zinc-900 dark:text-white tabular-nums flex items-center gap-1.5">
@@ -2264,6 +2405,62 @@ JSON only: {"reaction":"max 14w direct reaction","score":75,"category":"HR & Com
 
           {/* Live Answer Input + Call Controls Dock */}
           <div className="p-4 rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] space-y-3">
+            {/* Live Mic Health & Activity Meter Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold border ${
+                    micMuted
+                      ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25'
+                      : isListening
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                      : interviewerSpeaking
+                      ? 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/25'
+                      : 'bg-zinc-100 dark:bg-[#1b1b1e] text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-[#2a2a30]'
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      micMuted
+                        ? 'bg-rose-500'
+                        : isListening
+                        ? 'bg-emerald-500 animate-ping'
+                        : interviewerSpeaking
+                        ? 'bg-sky-500 animate-pulse'
+                        : 'bg-zinc-400'
+                    }`}
+                  />
+                  <span>
+                    {micMuted
+                      ? 'Mic Muted'
+                      : isListening
+                      ? 'Listening Actively · Speak naturally'
+                      : interviewerSpeaking
+                      ? 'Interviewer Speaking · Press Space or Interrupt to answer'
+                      : evaluating
+                      ? 'Thinking...'
+                      : 'Ready · Tap Speak Answer'}
+                  </span>
+                </span>
+
+                {!micMuted && (
+                  <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30]">
+                    <Mic className="w-3 h-3 text-emerald-500" />
+                    <div className="w-16 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700 overflow-hidden">
+                      <div
+                        className="h-full bg-emerald-500 transition-all duration-75"
+                        style={{ width: `${Math.max(micLevel > 2 ? 12 : 4, micLevel)}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {micWarning && (
+                <span className="text-amber-600 dark:text-amber-400 font-medium">{micWarning}</span>
+              )}
+            </div>
+
             <div className="flex flex-col sm:flex-row gap-2.5">
               <textarea
                 ref={answerInputRef}

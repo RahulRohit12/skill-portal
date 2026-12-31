@@ -199,15 +199,20 @@ public class AiController {
         // Tier 2 (Optional HD): Gemini 2.5 Flash native neural TTS (skipped in fast modes)
         boolean skipGeminiTts = "fast".equals(mode) || "indian-fast".equals(mode);
         if (!keyToUse.isEmpty() && !skipGeminiTts) {
-            String voiceName = "aarav".equals(persona) ? "Charon" : "Kore";
+            String voiceName = "aarav".equals(persona) ? "Puck" : "Kore";
+            String directorScript =
+                    "Read aloud smoothly in a warm, natural conversational Indian English accent, approachable corporate tone: \""
+                            + clippedText.replace("\"", "'")
+                            + "\"";
             try {
                 String payload = objectMapper.writeValueAsString(Map.of(
                         "contents", List.of(Map.of(
                                 "role", "user",
-                                "parts", List.of(Map.of("text", clippedText))
+                                "parts", List.of(Map.of("text", directorScript))
                         )),
                         "generationConfig", Map.of(
                                 "responseModalities", List.of("AUDIO"),
+                                "temperature", 0.4,
                                 "speechConfig", Map.of(
                                         "voiceConfig", Map.of(
                                                 "prebuiltVoiceConfig", Map.of("voiceName", voiceName)
@@ -219,7 +224,7 @@ public class AiController {
                 HttpRequest req = HttpRequest.newBuilder()
                         .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/"
                                 + "gemini-2.5-flash-preview-tts:generateContent?key=" + keyToUse))
-                        .timeout(Duration.ofSeconds(5))
+                        .timeout(Duration.ofSeconds(6))
                         .header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString(payload))
                         .build();
