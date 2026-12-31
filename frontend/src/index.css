@@ -8,7 +8,7 @@
   }
 
   body {
-    @apply bg-[#ececef] text-zinc-900 dark:bg-[#0b0b0d] dark:text-zinc-100 antialiased selection:bg-zinc-900 selection:text-white dark:selection:bg-zinc-200 dark:selection:text-zinc-950 transition-colors duration-200;
+    @apply bg-[#e1e3e8] text-zinc-950 dark:bg-[#0b0b0d] dark:text-zinc-100 antialiased selection:bg-zinc-900 selection:text-white dark:selection:bg-zinc-200 dark:selection:text-zinc-950 transition-colors duration-200;
     overflow-x: clip;
     max-width: 100%;
   }
@@ -105,9 +105,10 @@ html.dark :is(
 }
 
 /* ============================================================================
-   BALANCED STONE DAYLIGHT MODE (NOT STARK ALL-WHITE)
-   Warm neutral stone canvas (#ececef) with elevated crisp cards (#ffffff)
-   and subtle inner surfaces (#f2f2f5) for clear visual depth.
+   HIGH-CONTRAST ARCHITECTURAL DAYLIGHT MODE
+   Rich cool-stone canvas (#e1e3e8), crisp elevated cards (#ffffff),
+   recessed inner wells (#edeef2), and strong hairline borders (#c8ccd6)
+   so Light Mode has tactile hierarchy instead of looking flat/whitish.
    ============================================================================ */
 html:not(.dark) {
   color-scheme: light;
@@ -119,8 +120,8 @@ html:not(.dark) :is(
   .bg-\[\#090c10\], .bg-\[\#090c12\], .bg-\[\#0a0a0c\], .bg-\[\#0a0c10\],
   .bg-\[\#0a0d13\], .bg-\[\#0a0d14\], .bg-\[\#0d0d0f\]
 ) {
-  background-color: #ececef;
-  color: #111114;
+  background-color: #e1e3e8;
+  color: #09090b;
 }
 
 html:not(.dark) :is(
@@ -133,8 +134,8 @@ html:not(.dark) :is(
   .bg-\[\#111724\]
 ) {
   background-color: #ffffff;
-  color: #111114;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+  color: #09090b;
+  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.08), 0 4px 12px -4px rgba(15, 23, 42, 0.05);
 }
 
 html:not(.dark) :is(
@@ -164,13 +165,30 @@ html:not(.dark) :is(
   .bg-\[\#222c3e\], .bg-\[\#222c42\], .bg-\[\#232b3d\], .bg-\[\#242b3a\],
   .bg-\[\#25252b\], .bg-\[\#283247\], .bg-\[\#2a3243\], .bg-\[\#2b354e\]
 ) {
-  background-color: #f2f2f5;
-  color: #111114;
+  background-color: #edeef2;
+  color: #09090b;
+}
+
+/* Strengthen Light Mode depth on Tailwind light utility surfaces & borders (not ATS sheet) */
+html:not(.dark) :is(.bg-white):not(#ats-resume-sheet):not(#ats-resume-sheet *) {
+  box-shadow: 0 1px 3px 0 rgba(15, 23, 42, 0.08), 0 4px 12px -4px rgba(15, 23, 42, 0.05);
+}
+
+html:not(.dark) :is(.bg-slate-50, .bg-zinc-50):not(#ats-resume-sheet):not(#ats-resume-sheet *) {
+  background-color: #edeef2;
+}
+
+html:not(.dark) :is(.bg-slate-100, .bg-zinc-100):not(#ats-resume-sheet):not(#ats-resume-sheet *) {
+  background-color: #e4e6ec;
+}
+
+html:not(.dark) :is(.border-slate-200, .border-zinc-200):not(#ats-resume-sheet):not(#ats-resume-sheet *) {
+  border-color: #c8ccd6;
 }
 
 html:not(.dark) :is(.bg-\[\#0e1928\], .bg-\[\#122236\]) {
-  background-color: #ebebef;
-  color: #111114;
+  background-color: #e5e7ed;
+  color: #09090b;
 }
 
 html:not(.dark) :is(
@@ -202,7 +220,7 @@ html:not(.dark) :is(
   .border-\[\#2c3347\], .border-\[\#2d2d37\], .border-\[\#2e2e38\], .border-\[\#2e3b52\],
   .border-\[\#2f394c\], .border-\[\#334155\], .border-\[\#34343e\]
 ) {
-  border-color: #d8d8df;
+  border-color: #c8ccd6;
 }
 
 html:not(.dark) :is(
@@ -210,7 +228,7 @@ html:not(.dark) :is(
   .divide-\[\#19202e\], .divide-\[\#1a1a20\], .divide-\[\#1b1b20\],
   .divide-\[\#1f2633\]
 ) > :not([hidden]) ~ :not([hidden]) {
-  border-color: #dcdce2;
+  border-color: #cfd3dc;
 }
 
 html:not(.dark) .text-white {

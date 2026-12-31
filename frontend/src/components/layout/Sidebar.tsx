@@ -117,7 +117,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
       title: 'TOOLS & PROFILE',
       items: [
         { to: '/bookmarks', label: 'Bookmarks', icon: Bookmark },
-        { to: '/coding', label: 'Ask TAI', icon: Bot },
+        { to: '#ask-skillex', label: 'Ask Skillex', icon: Bot },
         { to: '/profile', label: 'Profile', icon: User },
       ]
     }
@@ -156,7 +156,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
       <aside
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
-        className={`fixed top-0 bottom-0 left-0 z-50 h-screen bg-[#f5f5f7] dark:bg-[#0e0e10] border-r border-[#dcdce2] dark:border-[#222226] transition-all duration-300 ease-in-out flex flex-col justify-between select-none ${
+        className={`fixed top-0 bottom-0 left-0 z-50 h-screen bg-[#ebedf1] dark:bg-[#0e0e10] border-r border-[#c8ccd6] dark:border-[#222226] transition-all duration-300 ease-in-out flex flex-col justify-between select-none ${
           isOpen
             ? 'translate-x-0 w-72 sm:w-80 max-w-[85vw] shadow-2xl shadow-zinc-900/20 dark:shadow-black/90'
             : '-translate-x-full lg:translate-x-0 ' + (isHovered ? 'lg:w-72 shadow-2xl shadow-zinc-900/15 dark:shadow-black/90' : 'lg:w-[84px]')
@@ -335,6 +335,31 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                 <div className="space-y-1.5">
                   {section.items.map((item) => {
                     const Icon = item.icon;
+                    if (item.to === '#ask-skillex') {
+                      return (
+                        <button
+                          key={item.label}
+                          type="button"
+                          onClick={() => {
+                            onCloseMobile();
+                            window.dispatchEvent(new Event('open-skillex-assistant'));
+                          }}
+                          className={`flex items-center ${
+                            isExpanded
+                              ? 'w-full gap-3.5 px-3.5 py-2.5 sm:py-3 justify-start'
+                              : 'justify-center w-12 h-12 mx-auto'
+                          } rounded-xl text-sm transition-all font-bold group select-none text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-200/80 dark:hover:bg-[#17171a] border border-transparent`}
+                          title={!isExpanded ? item.label : undefined}
+                        >
+                          <Icon className="w-5 h-5 shrink-0 text-zinc-600 dark:text-zinc-400 group-hover:text-zinc-950 dark:group-hover:text-white transition-colors" />
+                          {isExpanded && (
+                            <span className="truncate whitespace-nowrap text-sm font-bold animate-in fade-in duration-200">
+                              {item.label}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    }
                     return (
                       <NavLink
                         key={item.to}
@@ -378,7 +403,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
         </div>
 
         {/* Bottom Section: Placement Readiness Score, Theme Switcher & Profile Card */}
-        <div className="p-3 border-t border-zinc-200 dark:border-[#222226] space-y-2.5 bg-zinc-50/80 dark:bg-[#0b0b0d] shrink-0">
+        <div className="p-3 border-t border-[#c8ccd6] dark:border-[#222226] space-y-2.5 bg-[#e4e6eb] dark:bg-[#0b0b0d] shrink-0">
           {/* Placement Readiness Score Widget */}
           {isExpanded ? (
             <div

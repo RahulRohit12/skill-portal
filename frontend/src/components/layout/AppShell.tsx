@@ -18,7 +18,7 @@ export const AppShell: React.FC = () => {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen bg-[#ececef] dark:bg-[#0b0b0d] text-zinc-900 dark:text-zinc-100 flex transition-colors duration-200">
+    <div className="min-h-screen bg-[#e1e3e8] dark:bg-[#0b0b0d] text-zinc-950 dark:text-zinc-100 flex transition-colors duration-200">
       {/* Top Route-Transition Bar + SkillX Cap Indicator when switching pages */}
       {routeTransitioning && (
         <div className="no-print fixed top-0 left-0 right-0 z-[70] pointer-events-none">
@@ -37,7 +37,7 @@ export const AppShell: React.FC = () => {
       )}
 
       {/* Mobile Top Header */}
-      <div className="no-print lg:hidden fixed top-0 left-0 right-0 h-14 bg-[#f5f5f7] dark:bg-[#0e0e10] border-b border-zinc-200 dark:border-[#222226] z-30 px-4 flex items-center justify-between">
+      <div className="no-print lg:hidden fixed top-0 left-0 right-0 h-14 bg-[#ebedf1] dark:bg-[#0e0e10] border-b border-[#c8ccd6] dark:border-[#222226] z-30 px-4 flex items-center justify-between">
         <button
           onClick={() => setSidebarOpen(true)}
           className="p-1.5 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white rounded-lg"

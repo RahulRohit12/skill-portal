@@ -345,7 +345,7 @@ export const SkillexAssistant: React.FC = () => {
     scrollRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, chatOpen]);
 
-  // Keep Gemini API key synced if updated in AI Code Mentor
+  // Keep Gemini API key synced if updated in AI Code Mentor & listen for Sidebar trigger
   useEffect(() => {
     const syncKey = () => {
       try {
@@ -355,11 +355,14 @@ export const SkillexAssistant: React.FC = () => {
         if (mod) setActiveModel(mod);
       } catch {}
     };
+    const onOpenTrigger = () => handleOpenChat();
     window.addEventListener('storage', syncKey);
     window.addEventListener('skillex-gemini-key-updated', syncKey);
+    window.addEventListener('open-skillex-assistant', onOpenTrigger);
     return () => {
       window.removeEventListener('storage', syncKey);
       window.removeEventListener('skillex-gemini-key-updated', syncKey);
+      window.removeEventListener('open-skillex-assistant', onOpenTrigger);
     };
   }, []);
 
