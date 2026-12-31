@@ -50,10 +50,10 @@ export const CompanyQuestionsPage: React.FC = () => {
   return (
     <div className="space-y-6 max-w-[1600px] mx-auto pb-12">
       <div>
-        <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+        <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white tracking-tight">
           Company Questions
         </h1>
-        <p className="text-xs text-slate-400 mt-1">
+        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
           Practice curated interview and screening problem sets from top companies.
         </p>
       </div>
@@ -66,13 +66,13 @@ export const CompanyQuestionsPage: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by company name..."
-            className="w-full bg-[#12151c] border border-[#1e2330] focus:border-[#00b4d8] text-slate-100 text-xs pl-10 pr-4 py-2.5 rounded-xl outline-none transition-all placeholder:text-slate-400"
+            className="w-full bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] focus:border-blue-500 text-slate-900 dark:text-slate-100 text-xs pl-10 pr-4 py-2.5 rounded-xl outline-none transition-colors placeholder:text-slate-400"
           />
         </div>
 
         <button
           onClick={() => alert('Filter drawer')}
-          className="px-4 py-2.5 bg-[#12151c] border border-[#1e2330] hover:bg-[#181c26] text-slate-200 rounded-xl text-xs font-bold flex items-center gap-2 transition-all shrink-0"
+          className="px-4 py-2.5 bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] hover:bg-slate-50 dark:hover:bg-[#16161a] text-slate-700 dark:text-slate-200 rounded-xl text-xs font-medium flex items-center gap-2 transition-colors shrink-0"
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />
           <span>Filters</span>
@@ -85,23 +85,23 @@ export const CompanyQuestionsPage: React.FC = () => {
           return (
             <div
               key={c.id}
-              className="bg-[#12151c] border border-[#1e2330] hover:border-[#2f394c] rounded-2xl p-4 flex flex-col justify-between space-y-4 hover:-translate-y-0.5 transition-all duration-200 shadow-sm"
+              className="bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] hover:border-blue-500/40 dark:hover:border-[#2c2c34] rounded-2xl p-4 flex flex-col justify-between space-y-4 hover:-translate-y-0.5 transition-all duration-200"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div
-                    className={`w-9 h-9 rounded-xl ${c.logoBg} text-white font-black text-xs flex items-center justify-center shrink-0 shadow-md`}
+                    className={`w-9 h-9 rounded-xl ${c.logoBg} text-white font-bold text-xs flex items-center justify-center shrink-0`}
                   >
                     {c.logoText}
                   </div>
-                  <h3 className="text-xs font-bold text-white truncate" title={c.name}>
+                  <h3 className="text-xs font-semibold text-slate-900 dark:text-white truncate" title={c.name}>
                     {c.name}
                   </h3>
                 </div>
 
                 <button
                   onClick={(e) => toggleFavorite(c.id, e)}
-                  className="p-1 text-slate-400 hover:text-rose-400 transition-colors shrink-0"
+                  className="p-1 text-slate-400 hover:text-rose-500 transition-colors shrink-0"
                   title="Favorite"
                 >
                   <Heart
@@ -116,17 +116,17 @@ export const CompanyQuestionsPage: React.FC = () => {
                 {c.tags.map((tag, idx) => (
                   <span
                     key={idx}
-                    className="px-2 py-0.5 rounded-md bg-[#181c26] border border-[#232936] text-[10px] font-medium text-slate-300"
+                    className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#16161a] border border-slate-200 dark:border-[#24242b] text-[10px] font-medium text-slate-700 dark:text-slate-300"
                   >
                     {tag}
                   </span>
                 ))}
               </div>
 
-              <div className="pt-2 border-t border-[#1a1f2c]">
+              <div className="pt-2 border-t border-slate-200 dark:border-[#1f1f24]">
                 <Link
                   to="/coding"
-                  className="text-xs font-bold text-[#38bdf8] hover:text-sky-300 transition-colors flex items-center gap-1"
+                  className="text-xs font-semibold text-blue-600 dark:text-sky-400 hover:underline transition-colors flex items-center gap-1"
                 >
                   <span>Get Started</span>
                   <ChevronRight className="w-3.5 h-3.5" />

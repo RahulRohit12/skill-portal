@@ -269,7 +269,7 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
   const rangeLabel = `${visibleMonthSpecs[0].name} – ${visibleMonthSpecs[visibleMonthSpecs.length - 1].name} ${visibleMonthSpecs[visibleMonthSpecs.length - 1].year}`;
 
   return (
-    <div className="bg-[#111113] border border-[#1f1f24] rounded-2xl p-4 sm:p-6 space-y-4">
+    <div className="bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] rounded-2xl p-4 sm:p-6 space-y-4">
       {/* 1. Header Bar: Attendance & Month Range Controls */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center justify-between gap-3">
@@ -332,7 +332,7 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
       </div>
 
       {/* 2. Subject Pill Tabs inside Sleek Pill Track */}
-      <div className="inline-flex max-w-full items-center gap-1 p-1 rounded-full bg-[#0a0a0c] border border-[#1d1d22] overflow-x-auto no-scrollbar">
+      <div className="inline-flex max-w-full items-center gap-1 p-1 rounded-full bg-slate-100 dark:bg-[#0a0a0c] border border-slate-200 dark:border-[#1d1d22] overflow-x-auto no-scrollbar">
         {subjectTabs.map((sub) => {
           const isActive = activeSubject === sub.id;
           return (
@@ -341,8 +341,8 @@ export const DashboardAttendanceMatrix: React.FC<{ onOpenQrModal?: () => void }>
               onClick={() => setActiveSubject(sub.id)}
               className={`px-3.5 py-1 rounded-full text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                 isActive
-                  ? 'bg-[#60a5fa] text-slate-950 font-semibold'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-blue-600 text-white font-semibold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
               {sub.name}

@@ -610,7 +610,7 @@ export const LoginPage: React.FC = () => {
                       <button
                         type="submit"
                         disabled={loading}
-                        className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#0077b6] to-[#00b4d8] text-white text-xs font-black disabled:opacity-50"
+                        className="flex-1 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold disabled:opacity-50"
                       >
                         {loading ? 'Creating...' : 'Complete Signup & Login →'}
                       </button>
@@ -743,7 +743,7 @@ export const LoginPage: React.FC = () => {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full mt-1 py-3 px-4 rounded-xl bg-gradient-to-r from-[#0077b6] via-[#0096c7] to-[#00b4d8] hover:from-[#0096c7] hover:to-[#00b4d8] text-white text-xs font-black shadow-lg shadow-cyan-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+                      className="w-full mt-1 py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
                     >
                       <UserPlus className="w-4 h-4" />
                       <span>{loading ? 'Creating Account...' : 'Create Account & Login →'}</span>
@@ -815,7 +815,7 @@ export const LoginPage: React.FC = () => {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full mt-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#0077b6] via-[#0096c7] to-[#00b4d8] hover:from-[#0096c7] hover:to-[#00b4d8] text-white text-xs font-black shadow-lg shadow-cyan-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer hover:scale-[1.01] active:scale-95"
+                      className="w-full mt-2 py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer active:scale-[0.98]"
                     >
                       {loading ? <span>Signing In...</span> : <span>Sign In</span>}
                     </button>

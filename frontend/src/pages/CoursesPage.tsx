@@ -578,7 +578,7 @@ export const CoursesPage: React.FC = () => {
                 />
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center text-slate-400 p-6 text-center space-y-2">
-                  <Play className="w-10 h-10 text-[#00c2ff]" />
+                  <Play className="w-10 h-10 text-blue-500 dark:text-sky-400" />
                   <p className="text-xs font-semibold">
                     {activeLesson
                       ? `No video link attached to "${activeLesson.title}" yet.`
@@ -681,7 +681,7 @@ export const CoursesPage: React.FC = () => {
                                 }`}
                               >
                                 <div className="flex items-center gap-2.5 min-w-0">
-                                  <Video className={`w-4 h-4 shrink-0 ${isCurrent ? 'text-[#00c2ff]' : 'text-slate-500'}`} />
+                                  <Video className={`w-4 h-4 shrink-0 ${isCurrent ? 'text-blue-600 dark:text-sky-400' : 'text-slate-400 dark:text-slate-500'}`} />
                                   <div className="min-w-0">
                                     <span className={`text-xs block truncate ${isCurrent ? 'font-bold text-white' : 'font-medium'}`}>
                                       {lesson.title}
@@ -696,7 +696,7 @@ export const CoursesPage: React.FC = () => {
                                     </div>
                                   ) : isCurrent ? (
                                     <div className="w-5 h-5 rounded-full bg-blue-500/20 border border-blue-500 flex items-center justify-center">
-                                      <div className="w-2 h-2 rounded-full bg-[#00c2ff]" />
+                                      <div className="w-2 h-2 rounded-full bg-blue-600 dark:bg-sky-400" />
                                     </div>
                                   ) : (
                                     <div className="w-4 h-4 rounded-full border border-slate-700" />

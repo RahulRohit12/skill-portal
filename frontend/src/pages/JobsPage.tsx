@@ -519,32 +519,32 @@ export const JobsPage: React.FC = () => {
     switch (status) {
       case 'SAVED':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/30 text-[10px] font-bold">
-            <Bookmark className="w-3 h-3" /> Saved
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/25 text-[10px] font-semibold">
+            Saved
           </span>
         );
       case 'APPLIED':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 border border-blue-500/30 text-[10px] font-bold">
-            <CheckCircle className="w-3 h-3" /> Applied
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/25 text-[10px] font-semibold">
+            Applied
           </span>
         );
       case 'TEST_INVITE':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-400 border border-purple-500/30 text-[10px] font-bold">
-            <FileText className="w-3 h-3" /> Test Invite
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-violet-500/10 text-violet-700 dark:text-violet-400 border border-violet-500/25 text-[10px] font-semibold">
+            Test Invite
           </span>
         );
       case 'INTERVIEWING':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#00c2ff]/10 text-[#00c2ff] border border-[#00c2ff]/30 text-[10px] font-bold">
-            <Clock className="w-3 h-3" /> Interviewing
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/10 text-sky-700 dark:text-sky-400 border border-sky-500/25 text-[10px] font-semibold">
+            Interviewing
           </span>
         );
       case 'OFFER_RECEIVED':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">
-            <Award className="w-3 h-3" /> Offer Received 🎉
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 text-[10px] font-semibold">
+            Offer
           </span>
         );
       default:
@@ -553,55 +553,60 @@ export const JobsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 max-w-[1440px] mx-auto pb-24">
-      {/* ==================== 1. HERO HEADER WITH 2026 FRESHER MISSION ==================== */}
-      <div className="bg-[#0c0e12] border border-[#1f2430] rounded-2xl p-6 sm:p-8 relative overflow-hidden shadow-2xl">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold tracking-wide">
-                <Flame className="w-3.5 h-3.5 text-emerald-400" />
-                2026 Fresher Java Job Finder
+    <div className="space-y-5 max-w-[1460px] mx-auto pb-20">
+      {/* ==================== 1. CLEAN ARCHITECTURAL HEADER ==================== */}
+      <div className="bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] rounded-2xl p-5 sm:p-6">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-blue-600/10 border border-blue-500/25 flex items-center justify-center text-blue-600 dark:text-sky-400">
+                <Briefcase className="w-4 h-4" />
+              </div>
+              <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white tracking-tight">
+                Jobs & Placement Drives
+              </h1>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-2xl">
+              Verified 2026 fresher openings for Java, Spring Boot, SQL, and Full Stack roles.
+            </p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                Live sync every {refreshIntervalMinutes}m
               </span>
-
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/15 border border-blue-500/40 text-blue-300 text-xs font-bold">
-                <Building2 className="w-3.5 h-3.5 text-blue-400" />
-                Integrated Career Hub
+              <span>
+                <strong className="text-slate-900 dark:text-slate-200">{backendStats.matches2026 ?? jobs.length}</strong> open roles
               </span>
-
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-purple-500/15 border border-purple-500/40 text-purple-300 text-xs font-bold">
-                <Zap className="w-3.5 h-3.5 text-purple-400" />
-                Auto Background Extraction
+              <span>
+                <strong className="text-slate-900 dark:text-slate-200">{careerSources.length}</strong> portals
+              </span>
+              <span>
+                <strong className="text-blue-600 dark:text-sky-400">{Object.values(applicationStatuses).filter((s) => s === 'APPLIED').length}</strong> applied
+              </span>
+              <span>
+                <strong className="text-slate-900 dark:text-slate-200">{savedJobIds.length}</strong> saved
               </span>
             </div>
-
-            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-3">
-              Java Fresher Opportunities &bull; 2026 Batch
-            </h1>
-
-            <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
-              Every opening in the main feed is strictly filtered for <strong>2026 graduates &amp; freshers (0–1 yrs)</strong> specializing in Core Java, Spring Boot, MySQL, and Full Stack development. Clicking &quot;Apply Now&quot; opens that exact job application page.
-            </p>
           </div>
 
           {/* Action buttons */}
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <button
               onClick={handleManualRefresh}
               disabled={isRefreshing}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-[#00c2ff] hover:from-blue-500 hover:to-[#00c2ff]/90 text-slate-950 font-bold text-xs transition-all shadow-lg shadow-blue-500/20 active:scale-95 disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs transition-colors active:scale-[0.98] disabled:opacity-60 cursor-pointer"
               title="Trigger immediate multi-source refresh"
             >
-              <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
-              <span>{isRefreshing ? 'Syncing...' : '🔄 Refresh now'}</span>
+              <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+              <span>{isRefreshing ? 'Syncing...' : 'Sync Jobs'}</span>
             </button>
 
             <button
               onClick={exportAppliedJobsCSV}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#161922] hover:bg-[#1f2430] text-slate-200 border border-[#283042] text-xs font-bold transition-all active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-[#16161a] hover:bg-slate-200 dark:hover:bg-[#1c1c22] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#24242b] text-xs font-medium transition-colors cursor-pointer"
               title="Download applied jobs in CSV format"
             >
-              <Download className="w-4 h-4 text-[#00c2ff]" />
+              <Download className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
               <span>Export CSV</span>
             </button>
           </div>
@@ -609,64 +614,49 @@ export const JobsPage: React.FC = () => {
 
         {/* Toast Banner */}
         {toastMessage && (
-          <div className="mt-4 p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-300 text-xs flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+          <div className="mt-4 p-3 bg-emerald-500/10 border border-emerald-500/25 rounded-xl text-emerald-700 dark:text-emerald-300 text-xs flex items-center gap-2">
+            <CheckCircle className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>{toastMessage}</span>
           </div>
         )}
-
-        {/* Sync Info Strip */}
-        <div className="mt-5 p-3.5 bg-[#121620] border border-[#1f2838] rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2 text-slate-300">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>
-              Background Collector: <strong className="text-emerald-400 font-mono">Active (Every {refreshIntervalMinutes}m)</strong>
-            </span>
-            <span className="text-slate-600">&bull;</span>
-            <span className="text-slate-400 text-[11px]">Database cache provides instant zero-wait page loads</span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 text-slate-400 text-[11px]">
-            <span>2026 Freshers: <strong className="text-purple-400 font-mono">{backendStats.matches2026 ?? jobs.length}</strong></span>
-            <span>Career Sites: <strong className="text-white font-mono">{careerSources.length}</strong></span>
-            <span>Applied: <strong className="text-blue-400 font-mono">{Object.values(applicationStatuses).filter((s) => s === 'APPLIED').length}</strong></span>
-            <span>Saved: <strong className="text-[#00c2ff] font-mono">{savedJobIds.length}</strong></span>
-          </div>
-        </div>
       </div>
 
-      {/* ==================== 2. PRIMARY JOB CATEGORIES (TAB BAR) ==================== */}
-      <div className="border-b border-[#1f2430] flex flex-wrap items-center gap-2 pt-1">
+      {/* ==================== 2. CLEAN CATEGORY TABS ==================== */}
+      <div className="border-b border-slate-200 dark:border-[#1f1f24] flex items-center gap-1 overflow-x-auto no-scrollbar">
         {[
-          { key: '2026_FRESHER', label: '🔥 2026 Fresher Jobs', count: backendStats.matches2026 ?? jobs.length, badge: 'Default' },
-          { key: 'JAVA_JOBS', label: '☕ Java Jobs', count: backendStats.javaJobs ?? null },
-          { key: 'FULL_STACK', label: '💻 Java Full Stack', count: backendStats.javaFullStackJobs ?? null },
-          { key: 'CAREER_HUB', label: '🏢 Career Hub', count: careerSources.length },
-          { key: 'NEW_JOBS', label: '🆕 New Today', count: backendStats.newToday ?? 18 },
-          { key: 'REMOTE', label: '🏠 Remote Jobs', count: null },
-          { key: 'SAVED', label: '🔖 Saved', count: savedJobIds.length },
-          { key: 'APPLIED', label: '✅ Applied', count: Object.values(applicationStatuses).filter((s) => s === 'APPLIED').length },
+          { key: '2026_FRESHER', label: 'All 2026', count: backendStats.matches2026 ?? jobs.length },
+          { key: 'JAVA_JOBS', label: 'Java', count: backendStats.javaJobs ?? null },
+          { key: 'FULL_STACK', label: 'Full Stack', count: backendStats.javaFullStackJobs ?? null },
+          { key: 'CAREER_HUB', label: 'Career Hub', count: careerSources.length },
+          { key: 'NEW_JOBS', label: 'New', count: backendStats.newToday ?? 18 },
+          { key: 'REMOTE', label: 'Remote', count: null },
+          { key: 'SAVED', label: 'Saved', count: savedJobIds.length },
+          { key: 'APPLIED', label: 'Applied', count: Object.values(applicationStatuses).filter((s) => s === 'APPLIED').length },
         ].map((cat) => {
           const isActive = activeCategory === cat.key;
           return (
             <button
               key={cat.key}
               onClick={() => setActiveCategory(cat.key as JobCategory)}
-              className={`px-3.5 py-2.5 text-xs font-bold transition-all relative cursor-pointer flex items-center gap-2 ${
-                isActive ? 'text-[#00c2ff]' : 'text-slate-400 hover:text-slate-200'
+              className={`px-3.5 py-2.5 text-xs font-medium transition-colors relative cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 ${
+                isActive
+                  ? 'text-blue-600 dark:text-sky-400 font-semibold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
               }`}
             >
               <span>{cat.label}</span>
               {cat.count !== null && (
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono ${
-                    isActive ? 'bg-[#00c2ff]/20 text-[#00c2ff]' : 'bg-[#181d28] text-slate-400'
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full tabular-nums ${
+                    isActive
+                      ? 'bg-blue-500/15 text-blue-700 dark:text-sky-300'
+                      : 'bg-slate-200/80 dark:bg-[#1a1a20] text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   {cat.count}
                 </span>
               )}
-              {isActive && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-[#00c2ff] rounded-t-full" />}
+              {isActive && <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 dark:bg-sky-400 rounded-t-full" />}
             </button>
           );
         })}
@@ -674,16 +664,16 @@ export const JobsPage: React.FC = () => {
 
       {/* ==================== 3. CAREER HUB SECTION (SPECIALIZED VIEW) ==================== */}
       {activeCategory === 'CAREER_HUB' && (
-        <div className="space-y-6">
-          <div className="bg-[#0c0e12] border border-[#1f2430] rounded-2xl p-6 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-4">
+          <div className="bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] rounded-2xl p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                  <Building2 className="w-5 h-5 text-blue-400" />
-                  Monitored Company Career Portals
+                <h3 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-blue-600 dark:text-sky-400" />
+                  Company Career Portals
                 </h3>
-                <p className="text-xs text-slate-400 mt-1">
-                  The Career Hub continuously extracts verified 2026 fresher openings in the background. Student requests never wait on external site scraping.
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                  Monitored official hiring pages synced automatically in the background.
                 </p>
               </div>
 
@@ -691,40 +681,40 @@ export const JobsPage: React.FC = () => {
                 <button
                   onClick={handleTriggerCareerHubSync}
                   disabled={isSyncingCareerHub}
-                  className="px-4 py-2 bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/40 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer disabled:opacity-60"
+                  className="px-3.5 py-2 bg-slate-100 dark:bg-[#16161a] hover:bg-slate-200 dark:hover:bg-[#1c1c22] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#24242b] rounded-xl text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isSyncingCareerHub ? 'animate-spin' : ''}`} />
-                  <span>{isSyncingCareerHub ? 'Checking Sites...' : 'Sync Career Hub'}</span>
+                  <span>{isSyncingCareerHub ? 'Checking...' : 'Sync Portals'}</span>
                 </button>
 
                 <button
                   onClick={() => setShowAddSourceModal(true)}
-                  className="px-4 py-2 bg-gradient-to-r from-blue-600 to-[#00c2ff] hover:from-blue-500 hover:to-[#00c2ff]/90 text-slate-950 font-bold rounded-xl text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-md"
+                  className="px-3.5 py-2 bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-xl text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>Add Company Site</span>
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Company</span>
                 </button>
               </div>
             </div>
 
             {/* Career Sources Table */}
-            <div className="overflow-x-auto rounded-xl border border-[#1f2430]">
+            <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-[#1f1f24]">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#12151c] text-slate-400 border-b border-[#1f2430]">
+                <thead className="bg-slate-50 dark:bg-[#16161a] text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-[#1f1f24]">
                   <tr>
-                    <th className="p-3 font-semibold">Company Name</th>
-                    <th className="p-3 font-semibold">Career Site Link</th>
-                    <th className="p-3 font-semibold">Extractor Status</th>
-                    <th className="p-3 font-semibold">Matching 2026 Jobs</th>
-                    <th className="p-3 font-semibold">New Found</th>
-                    <th className="p-3 font-semibold">Last Checked</th>
+                    <th className="p-3 font-semibold">Company</th>
+                    <th className="p-3 font-semibold">Career URL</th>
+                    <th className="p-3 font-semibold">Status</th>
+                    <th className="p-3 font-semibold">Jobs</th>
+                    <th className="p-3 font-semibold">New</th>
+                    <th className="p-3 font-semibold">Checked</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#181c26] text-slate-300">
+                <tbody className="divide-y divide-slate-200 dark:divide-[#1a1a20] text-slate-700 dark:text-slate-300">
                   {careerSources.map((source) => (
-                    <tr key={source.id} className="hover:bg-[#121620]/60 transition-colors">
-                      <td className="p-3 font-bold text-white flex items-center gap-2">
-                        <Building2 className="w-4 h-4 text-[#00c2ff]" />
+                    <tr key={source.id} className="hover:bg-slate-50 dark:hover:bg-[#16161a] transition-colors">
+                      <td className="p-3 font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                        <Building2 className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
                         <span>{source.companyName}</span>
                       </td>
                       <td className="p-3">
@@ -732,20 +722,20 @@ export const JobsPage: React.FC = () => {
                           href={source.careerUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[#00c2ff] hover:underline flex items-center gap-1 max-w-[280px] truncate"
+                          className="text-blue-600 dark:text-sky-400 hover:underline flex items-center gap-1 max-w-[260px] truncate"
                         >
                           <span className="truncate">{source.careerUrl}</span>
                           <ExternalLink className="w-3 h-3 shrink-0" />
                         </a>
                       </td>
                       <td className="p-3">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                           {source.status}
                         </span>
                       </td>
-                      <td className="p-3 font-mono font-bold text-white">{source.matchingJobsCount}</td>
-                      <td className="p-3 font-mono text-emerald-400 font-bold">+{source.newJobsFound}</td>
+                      <td className="p-3 font-mono font-semibold text-slate-900 dark:text-white">{source.matchingJobsCount}</td>
+                      <td className="p-3 font-mono text-emerald-600 dark:text-emerald-400 font-semibold">+{source.newJobsFound}</td>
                       <td className="p-3 text-slate-500 font-mono text-[11px]">
                         {formatRelativeTime(source.lastCheckedAt)}
                       </td>
@@ -759,21 +749,21 @@ export const JobsPage: React.FC = () => {
       )}
 
       {/* ==================== 4. SEARCH & FILTER CONTROLS ==================== */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
         {/* Search Input */}
         <div className="lg:col-span-2 relative">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
-            placeholder="Search Java, Spring Boot, MySQL, Company, or Location..."
+            placeholder="Search role, company, or skill..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-[#0c0e12] border border-[#1f2430] focus:border-[#00c2ff] rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none transition-all"
+            className="w-full pl-10 pr-8 py-2.5 bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] focus:border-blue-500 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none transition-colors"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-900 dark:hover:text-white"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -781,64 +771,58 @@ export const JobsPage: React.FC = () => {
         </div>
 
         {/* Location Selector */}
-        <div>
-          <select
-            value={selectedCity}
-            onChange={(e) => setSelectedCity(e.target.value)}
-            className="w-full px-3 py-2.5 bg-[#0c0e12] border border-[#1f2430] focus:border-[#00c2ff] rounded-xl text-xs text-slate-300 focus:outline-none cursor-pointer"
-          >
-            <option value="ALL">All Locations</option>
-            <option value="Bangalore">Bangalore</option>
-            <option value="Hyderabad">Hyderabad</option>
-            <option value="Pune">Pune</option>
-            <option value="Chennai">Chennai</option>
-            <option value="Noida / Gurgaon">Noida / Gurgaon</option>
-            <option value="Mumbai">Mumbai</option>
-            <option value="Remote">Remote</option>
-          </select>
-        </div>
+        <select
+          value={selectedCity}
+          onChange={(e) => setSelectedCity(e.target.value)}
+          className="w-full px-3 py-2.5 bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] focus:border-blue-500 rounded-xl text-xs text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
+        >
+          <option value="ALL">All Locations</option>
+          <option value="Bangalore">Bangalore</option>
+          <option value="Hyderabad">Hyderabad</option>
+          <option value="Pune">Pune</option>
+          <option value="Chennai">Chennai</option>
+          <option value="Noida / Gurgaon">Noida / Gurgaon</option>
+          <option value="Mumbai">Mumbai</option>
+          <option value="Remote">Remote</option>
+        </select>
 
         {/* Tech Skill Selector */}
-        <div>
-          <select
-            value={selectedTech}
-            onChange={(e) => setSelectedTech(e.target.value)}
-            className="w-full px-3 py-2.5 bg-[#0c0e12] border border-[#1f2430] focus:border-[#00c2ff] rounded-xl text-xs text-slate-300 focus:outline-none cursor-pointer"
-          >
-            <option value="ALL">All Tech Skills</option>
-            <option value="Java">Core Java</option>
-            <option value="Spring Boot">Spring Boot / Spring</option>
-            <option value="Hibernate">Hibernate / JPA</option>
-            <option value="MySQL">MySQL &amp; Database</option>
-            <option value="Full Stack">Java Full Stack</option>
-            <option value="Microservices">Microservices &amp; REST</option>
-          </select>
-        </div>
+        <select
+          value={selectedTech}
+          onChange={(e) => setSelectedTech(e.target.value)}
+          className="w-full px-3 py-2.5 bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] focus:border-blue-500 rounded-xl text-xs text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
+        >
+          <option value="ALL">All Skills</option>
+          <option value="Java">Core Java</option>
+          <option value="Spring Boot">Spring Boot</option>
+          <option value="Hibernate">Hibernate / JPA</option>
+          <option value="MySQL">MySQL</option>
+          <option value="Full Stack">Full Stack</option>
+          <option value="Microservices">Microservices</option>
+        </select>
 
         {/* Source Selector */}
-        <div>
-          <select
-            value={selectedSource}
-            onChange={(e) => setSelectedSource(e.target.value)}
-            className="w-full px-3 py-2.5 bg-[#0c0e12] border border-[#1f2430] focus:border-[#00c2ff] rounded-xl text-xs text-slate-300 focus:outline-none cursor-pointer"
-          >
-            <option value="ALL">All Job Sources</option>
-            <option value="Company Careers">Company Careers</option>
-            <option value="Adzuna">Adzuna Verified</option>
-            <option value="LinkedIn">LinkedIn</option>
-            <option value="Naukri">Naukri</option>
-            <option value="Shine">Shine</option>
-            <option value="Indeed">Indeed</option>
-          </select>
-        </div>
+        <select
+          value={selectedSource}
+          onChange={(e) => setSelectedSource(e.target.value)}
+          className="w-full px-3 py-2.5 bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] focus:border-blue-500 rounded-xl text-xs text-slate-700 dark:text-slate-200 focus:outline-none cursor-pointer"
+        >
+          <option value="ALL">All Sources</option>
+          <option value="Company Careers">Company Careers</option>
+          <option value="Adzuna">Adzuna</option>
+          <option value="LinkedIn">LinkedIn</option>
+          <option value="Naukri">Naukri</option>
+          <option value="Shine">Shine</option>
+          <option value="Indeed">Indeed</option>
+        </select>
       </div>
 
       {/* Results Count & Reset Filter */}
-      <div className="flex items-center justify-between text-xs text-slate-400 px-1">
+      <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
         <span>
-          Showing <strong className="text-white">{filteredJobs.length}</strong> matching 2026 fresher openings
+          Showing <strong className="text-slate-900 dark:text-white tabular-nums">{filteredJobs.length}</strong> openings
           {selectedCity !== 'ALL' && ` in ${selectedCity}`}
-          {selectedTech !== 'ALL' && ` for ${selectedTech}`}
+          {selectedTech !== 'ALL' && ` · ${selectedTech}`}
         </span>
         {(selectedCity !== 'ALL' || selectedTech !== 'ALL' || selectedSource !== 'ALL' || searchQuery) && (
           <button
@@ -848,25 +832,25 @@ export const JobsPage: React.FC = () => {
               setSelectedSource('ALL');
               setSearchQuery('');
             }}
-            className="text-[#00c2ff] hover:underline cursor-pointer"
+            className="text-blue-600 dark:text-sky-400 hover:underline font-medium cursor-pointer"
           >
-            Reset Filters
+            Clear filters
           </button>
         )}
       </div>
 
-      {/* ==================== 5. JOB CARDS GRID ==================== */}
+      {/* ==================== 5. CONCISE JOB CARDS GRID ==================== */}
       {isLoading ? (
-        <div className="bg-[#0c0e12] border border-[#1f2430] rounded-2xl p-12 text-center space-y-3">
-          <RefreshCw className="w-8 h-8 text-[#00c2ff] animate-spin mx-auto" />
-          <p className="text-xs text-slate-400">Loading processed 2026 Fresher Java listings...</p>
+        <div className="bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] rounded-2xl p-12 text-center space-y-3">
+          <RefreshCw className="w-7 h-7 text-blue-600 dark:text-sky-400 animate-spin mx-auto" />
+          <p className="text-xs text-slate-500 dark:text-slate-400">Loading 2026 fresher openings...</p>
         </div>
       ) : filteredJobs.length === 0 ? (
-        <div className="bg-[#0c0e12] border border-[#1f2430] rounded-2xl p-12 text-center space-y-3">
-          <Briefcase className="w-10 h-10 text-slate-600 mx-auto" />
-          <h3 className="text-sm font-bold text-white">No listings match this category</h3>
-          <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
-            The background collector continuously checks company career sites and aggregators for fresh 2026 openings. Try resetting your search filters or switching tabs.
+        <div className="bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] rounded-2xl p-12 text-center space-y-2.5">
+          <Briefcase className="w-9 h-9 text-slate-400 dark:text-slate-600 mx-auto" />
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">No listings match this filter</h3>
+          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+            Try clearing your filters or switching category tabs to browse more 2026 openings.
           </p>
         </div>
       ) : (
@@ -874,112 +858,95 @@ export const JobsPage: React.FC = () => {
           {filteredJobs.map((job) => {
             const isSaved = savedJobIds.includes(job.id);
             const userStatus = applicationStatuses[job.id] || 'NOT_APPLIED';
-            const isCopied = copiedJobId === job.id;
             const matchScore = job.relevanceScore ?? 88;
             const isNew = isNewJob(job);
-            const reasons =
-              job.matchReasons && job.matchReasons.length > 0
-                ? job.matchReasons
-                : ['✓ Core Java', '✓ 2026 Batch', '✓ Fresher (0-1 yrs)'];
 
             return (
               <div
                 key={job.id}
                 onClick={() => setSelectedJobForModal(job)}
-                className="bg-[#0c0e12] border border-[#1f2430] hover:border-blue-500/50 rounded-2xl p-5 space-y-4 transition-all duration-200 flex flex-col justify-between group cursor-pointer hover:shadow-xl hover:shadow-black/70 relative"
+                className="bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] hover:border-blue-500/45 dark:hover:border-sky-500/40 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all duration-200 group cursor-pointer hover:-translate-y-0.5"
               >
-                {/* Top strip */}
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {/* Source Tag */}
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-[11px] font-bold border bg-blue-500/10 text-blue-300 border-blue-500/30">
-                      {job.sources || job.source || 'Adzuna'}
-                    </span>
-
-                    {/* NEW Badge */}
-                    {isNew && (
-                      <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md text-[10px] font-black bg-emerald-500 text-slate-950">
-                        NEW
+                <div className="space-y-3">
+                  {/* Minimal Top Meta */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-medium bg-slate-100 dark:bg-[#18181c] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-[#24242b]">
+                        {job.sources || job.source || 'Career Portal'}
                       </span>
-                    )}
 
-                    {/* 2026 Fresher Pill */}
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30">
-                      2026 Fresher
-                    </span>
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 tabular-nums">
+                        {matchScore}% Fit
+                      </span>
 
-                    {/* Match Score */}
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                      {matchScore}% Match
-                    </span>
+                      {isNew && (
+                        <span className="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-blue-600 text-white">
+                          New
+                        </span>
+                      )}
 
-                    {/* Status badge */}
-                    {renderStatusBadge(userStatus)}
+                      {renderStatusBadge(userStatus)}
+                    </div>
+
+                    <button
+                      onClick={(e) => toggleSaveJob(job.id, e)}
+                      title={isSaved ? 'Remove bookmark' : 'Save job'}
+                      className="text-slate-400 hover:text-blue-600 dark:hover:text-sky-400 transition-colors p-1 shrink-0"
+                    >
+                      {isSaved ? (
+                        <BookmarkCheck className="w-4 h-4 text-blue-600 dark:text-sky-400" />
+                      ) : (
+                        <Bookmark className="w-4 h-4" />
+                      )}
+                    </button>
                   </div>
 
-                  <button
-                    onClick={(e) => toggleSaveJob(job.id, e)}
-                    title={isSaved ? 'Remove from saved' : 'Save job'}
-                    className="text-slate-500 hover:text-[#00c2ff] transition-colors p-1"
-                  >
-                    {isSaved ? <BookmarkCheck className="w-4 h-4 text-[#00c2ff]" /> : <Bookmark className="w-4 h-4" />}
-                  </button>
-                </div>
-
-                {/* Company & Role */}
-                <div className="space-y-2">
+                  {/* Role & Company */}
                   <div>
-                    <h3 className="text-sm font-bold text-white group-hover:text-blue-400 transition-colors line-clamp-2">
+                    <h3 className="text-[15px] font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-sky-400 transition-colors line-clamp-1">
                       {job.title}
                     </h3>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="text-xs font-bold text-slate-200">{job.company || 'Hiring Partner'}</span>
+                    <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-600 dark:text-slate-400">
+                      <span className="font-medium text-slate-700 dark:text-slate-300 truncate">
+                        {job.company || 'Hiring Partner'}
+                      </span>
                       {job.companyCareerUrl && (
-                        <span className="text-[10px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded border border-emerald-500/20">
-                          Official Career Portal
+                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 shrink-0">
+                          · Direct
                         </span>
                       )}
                     </div>
                   </div>
 
-                  {/* Location & Salary */}
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-                    <span className="inline-flex items-center gap-1 bg-[#141822] px-2 py-0.5 rounded-md border border-[#1f2430]">
-                      <MapPin className="w-3 h-3 text-[#00c2ff]" />
+                  {/* Location & Compensation */}
+                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5 text-slate-400" />
                       {job.location || 'India'}
                     </span>
-
-                    <span className="inline-flex items-center gap-1 bg-[#141822] px-2 py-0.5 rounded-md border border-[#1f2430] text-emerald-400 font-mono">
-                      <DollarSign className="w-3 h-3" />
+                    <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">
+                      <DollarSign className="w-3.5 h-3.5" />
                       {formatSalary(job.salaryMin, job.salaryMax)}
+                    </span>
+                    <span className="inline-flex items-center gap-1 ml-auto text-[10px] text-slate-400">
+                      <Clock className="w-3 h-3" />
+                      {formatRelativeTime(job.postedAt)}
                     </span>
                   </div>
 
-                  {/* Description snippet */}
+                  {/* 1-2 line concise summary */}
                   {job.description && (
-                    <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
                       {job.description}
                     </p>
                   )}
 
-                  {/* Match Criteria Checklist */}
-                  <div className="bg-[#121620] p-2.5 rounded-xl border border-[#1e2533] space-y-1">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">2026 Match Criteria</div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {reasons.slice(0, 3).map((reason, idx) => (
-                        <span key={idx} className="text-[10px] text-emerald-400 font-bold">
-                          {reason}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Tech Tags */}
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {(job.skills && job.skills.length > 0 ? job.skills : ['Java', 'Spring Boot', 'MySQL']).slice(0, 4).map((tech, idx) => (
+                  {/* Up to 3 clean skill tags */}
+                  <div className="flex flex-wrap gap-1.5">
+                    {(job.skills && job.skills.length > 0 ? job.skills : ['Java', 'Spring Boot', 'MySQL']).slice(0, 3).map((tech, idx) => (
                       <span
                         key={idx}
-                        className="px-2 py-0.5 rounded-md bg-[#141a24] text-[#00c2ff] text-[10px] font-semibold border border-[#1f2b3e]"
+                        className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#16161a] text-slate-700 dark:text-slate-300 text-[10px] font-medium border border-slate-200 dark:border-[#24242b]"
                       >
                         {tech}
                       </span>
@@ -987,80 +954,42 @@ export const JobsPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Footer action bar */}
-                <div className="pt-3 border-t border-[#181c26] space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    {/* Status Dropdown */}
-                    <div onClick={(e) => e.stopPropagation()}>
-                      <select
-                        value={userStatus}
-                        onChange={(e) => updateJobStatus(job.id, e.target.value as ApplicationStatus, e)}
-                        className="px-2 py-1 bg-[#161922] text-[10px] font-semibold text-slate-300 rounded-lg border border-[#222734] focus:outline-none focus:border-[#00c2ff] cursor-pointer"
-                      >
-                        <option value="NOT_APPLIED">⚪ Not Applied</option>
-                        <option value="SAVED">🟡 Saved</option>
-                        <option value="APPLIED">🔵 Applied</option>
-                        <option value="TEST_INVITE">🟣 Test Invite</option>
-                        <option value="INTERVIEWING">🔷 Interviewing</option>
-                        <option value="OFFER_RECEIVED">🟢 Offer Received</option>
-                        <option value="REJECTED">🔴 Archived</option>
-                      </select>
-                    </div>
+                {/* Clean Single-Row Footer Actions */}
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="pt-3 border-t border-slate-200 dark:border-[#1c1c22] flex items-center justify-between gap-2"
+                >
+                  <select
+                    value={userStatus}
+                    onChange={(e) => updateJobStatus(job.id, e.target.value as ApplicationStatus, e)}
+                    className="px-2 py-1.5 bg-slate-50 dark:bg-[#16161a] text-[11px] font-medium text-slate-700 dark:text-slate-300 rounded-lg border border-slate-200 dark:border-[#24242b] focus:outline-none focus:border-blue-500 cursor-pointer max-w-[115px]"
+                  >
+                    <option value="NOT_APPLIED">Not Applied</option>
+                    <option value="SAVED">Saved</option>
+                    <option value="APPLIED">Applied</option>
+                    <option value="TEST_INVITE">Test Invite</option>
+                    <option value="INTERVIEWING">Interviewing</option>
+                    <option value="OFFER_RECEIVED">Offer</option>
+                    <option value="REJECTED">Archived</option>
+                  </select>
 
-                    <span className="text-[10px] text-slate-500 flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {formatRelativeTime(job.postedAt)}
-                    </span>
-                  </div>
-
-                  {/* Primary Direct Apply Button & Fit Analyzer */}
-                  <div onClick={(e) => e.stopPropagation()} className="space-y-1.5">
+                  <div className="flex items-center gap-1.5">
                     <button
                       onClick={() => setSuitabilityJob(job)}
-                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-[#00c2ff]/10 hover:bg-[#00c2ff]/20 text-[#00c2ff] border border-[#00c2ff]/30 transition-all cursor-pointer shadow-sm active:scale-98"
-                      title="Analyze your skills & suitability for this job"
+                      className="p-2 rounded-lg bg-slate-100 dark:bg-[#16161a] hover:bg-slate-200 dark:hover:bg-[#1c1c22] text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-sky-400 border border-slate-200 dark:border-[#24242b] transition-colors cursor-pointer"
+                      title="Analyze Job Fit"
                     >
-                      <Target className="w-3.5 h-3.5 text-[#00c2ff]" />
-                      <span>Analyze Job Fit</span>
-                      <Sparkles className="w-3 h-3 text-cyan-400" />
+                      <Target className="w-3.5 h-3.5" />
                     </button>
 
                     <button
                       onClick={() => handleApplyClick(job)}
-                      className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs bg-blue-600 hover:bg-blue-500 text-white font-bold transition-all shadow-lg active:scale-98 cursor-pointer"
-                      title="Opens the exact employer application page in a new tab"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs bg-blue-600 hover:bg-blue-500 text-white font-medium transition-colors cursor-pointer"
+                      title="Apply on employer page"
                     >
-                      <span>APPLY NOW</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>Apply</span>
+                      <ExternalLink className="w-3 h-3" />
                     </button>
-
-                    {/* Secondary buttons: Copy Link & View Details */}
-                    <div className="grid grid-cols-2 gap-1.5 pt-1">
-                      <button
-                        onClick={(e) => copyDirectLink(job, e)}
-                        className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-[#141a24] hover:bg-[#1f2838] text-slate-300 border border-[#222b3d] transition-all cursor-pointer"
-                      >
-                        {isCopied ? (
-                          <>
-                            <Check className="w-3 h-3 text-emerald-400" />
-                            <span className="text-emerald-400">Copied!</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="w-3 h-3 text-slate-400" />
-                            <span>Copy Link</span>
-                          </>
-                        )}
-                      </button>
-
-                      <button
-                        onClick={() => setSelectedJobForModal(job)}
-                        className="inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-[#141a24] hover:bg-[#1f2838] text-[#00c2ff] border border-[#00c2ff]/30 transition-all cursor-pointer"
-                      >
-                        <FileText className="w-3 h-3" />
-                        <span>View Details</span>
-                      </button>
-                    </div>
                   </div>
                 </div>
               </div>
@@ -1072,65 +1001,65 @@ export const JobsPage: React.FC = () => {
       {/* ==================== 6. EXPANDED JOB DETAILS MODAL ==================== */}
       {selectedJobForModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
           onClick={() => setSelectedJobForModal(null)}
         >
           <div
-            className="bg-[#0c0e12] border border-[#1f2430] w-full max-w-2xl rounded-2xl p-6 sm:p-8 space-y-5 max-h-[90vh] overflow-y-auto relative shadow-2xl"
+            className="bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] w-full max-w-2xl rounded-2xl p-6 space-y-5 max-h-[90vh] overflow-y-auto relative shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setSelectedJobForModal(null)}
-              className="absolute top-5 right-5 text-slate-400 hover:text-white p-1 rounded-lg bg-[#161922] border border-[#222734]"
+              className="absolute top-5 right-5 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white p-1.5 rounded-lg bg-slate-100 dark:bg-[#16161a] border border-slate-200 dark:border-[#24242b]"
             >
               <X className="w-4 h-4" />
             </button>
 
-            <div className="space-y-2">
+            <div className="space-y-2 pr-8">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-md bg-blue-500/15 text-blue-300 border border-blue-500/40 text-xs font-bold">
-                  {selectedJobForModal.sources || selectedJobForModal.source || 'Adzuna'}
+                <span className="px-2.5 py-0.5 rounded-md bg-slate-100 dark:bg-[#18181c] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#24242b] text-xs font-medium">
+                  {selectedJobForModal.sources || selectedJobForModal.source || 'Career Portal'}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-md bg-purple-500/15 text-purple-300 border border-purple-500/40 text-xs font-bold">
-                  2026 Batch Eligible
+                <span className="px-2.5 py-0.5 rounded-md bg-blue-500/10 text-blue-700 dark:text-sky-400 border border-blue-500/25 text-xs font-medium">
+                  2026 Fresher
                 </span>
-                <span className="text-slate-500 text-xs font-mono">
-                  Posted: {formatRelativeTime(selectedJobForModal.postedAt)}
+                <span className="text-slate-500 text-xs tabular-nums">
+                  {formatRelativeTime(selectedJobForModal.postedAt)}
                 </span>
               </div>
 
-              <h2 className="text-xl sm:text-2xl font-black text-white">{selectedJobForModal.title}</h2>
-              <div className="text-sm font-bold text-[#00c2ff] flex items-center gap-2">
+              <h2 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white">{selectedJobForModal.title}</h2>
+              <div className="text-sm font-medium text-blue-600 dark:text-sky-400 flex flex-wrap items-center gap-2">
                 <Building2 className="w-4 h-4" />
                 <span>{selectedJobForModal.company}</span>
-                <span className="text-slate-600">&bull;</span>
-                <span className="text-slate-300">{selectedJobForModal.location}</span>
+                <span className="text-slate-400 dark:text-slate-600">&bull;</span>
+                <span className="text-slate-600 dark:text-slate-300">{selectedJobForModal.location}</span>
               </div>
             </div>
 
             {/* Quick stats */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#12151c] p-3.5 rounded-xl border border-[#1e2330] text-xs">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 dark:bg-[#16161a] p-3.5 rounded-xl border border-slate-200 dark:border-[#24242b] text-xs">
               <div>
-                <span className="text-slate-500 text-[10px] uppercase font-bold block">Salary</span>
-                <span className="font-semibold text-emerald-400 mt-0.5 block">
+                <span className="text-slate-500 text-[10px] uppercase font-semibold block">Salary</span>
+                <span className="font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5 block">
                   {formatSalary(selectedJobForModal.salaryMin, selectedJobForModal.salaryMax)}
                 </span>
               </div>
               <div>
-                <span className="text-slate-500 text-[10px] uppercase font-bold block">Eligibility</span>
-                <span className="font-semibold text-slate-200 mt-0.5 block">
-                  Fresher (0-1 yrs) / 2026
+                <span className="text-slate-500 text-[10px] uppercase font-semibold block">Eligibility</span>
+                <span className="font-semibold text-slate-800 dark:text-slate-200 mt-0.5 block">
+                  Fresher (0-1 yrs)
                 </span>
               </div>
               <div>
-                <span className="text-slate-500 text-[10px] uppercase font-bold block">Match Score</span>
-                <span className="font-semibold text-[#00c2ff] mt-0.5 block">
-                  {selectedJobForModal.relevanceScore ?? 88}% Match
+                <span className="text-slate-500 text-[10px] uppercase font-semibold block">Match Score</span>
+                <span className="font-semibold text-blue-600 dark:text-sky-400 mt-0.5 block tabular-nums">
+                  {selectedJobForModal.relevanceScore ?? 88}%
                 </span>
               </div>
               <div>
-                <span className="text-slate-500 text-[10px] uppercase font-bold block">Source</span>
-                <span className="font-semibold text-slate-200 mt-0.5 block">
+                <span className="text-slate-500 text-[10px] uppercase font-semibold block">Source</span>
+                <span className="font-semibold text-slate-800 dark:text-slate-200 mt-0.5 block">
                   {selectedJobForModal.sources || selectedJobForModal.source}
                 </span>
               </div>
@@ -1138,7 +1067,7 @@ export const JobsPage: React.FC = () => {
 
             {/* Match Reasons */}
             <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">2026 Match Analysis</h4>
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Eligibility Highlights</h4>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 bg-[#12151c] p-3 rounded-xl border border-[#1e2330] text-xs">
                 {(selectedJobForModal.matchReasons && selectedJobForModal.matchReasons.length > 0
                   ? selectedJobForModal.matchReasons
@@ -1154,67 +1083,57 @@ export const JobsPage: React.FC = () => {
 
             {/* Description */}
             <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Job Overview</h4>
-              <div className="bg-[#12151c] p-4 rounded-xl border border-[#1e2330] text-xs text-slate-300 leading-relaxed max-h-60 overflow-y-auto">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Role Overview</h4>
+              <div className="bg-slate-50 dark:bg-[#16161a] p-4 rounded-xl border border-slate-200 dark:border-[#24242b] text-xs text-slate-700 dark:text-slate-300 leading-relaxed max-h-60 overflow-y-auto">
                 {selectedJobForModal.description || 'No additional description snippet provided.'}
               </div>
             </div>
 
-            {/* Application Flow Note */}
-            <div className="p-3 bg-[#111622] border border-[#1f2838] rounded-xl text-xs text-slate-300 flex items-start gap-2">
-              <Info className="w-4 h-4 text-[#00c2ff] shrink-0 mt-0.5" />
-              <div className="space-y-0.5">
-                <span className="font-bold text-white block">Exact Application Redirection</span>
-                <span className="text-slate-400 text-[11px] block">
-                  Clicking the button below opens the exact application link in a new tab where you can submit your resume and details directly to the hiring employer.
-                </span>
-              </div>
-            </div>
-
             {/* Modal Action Bar */}
-            <div className="pt-3 border-t border-[#1f2430] flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="pt-3 border-t border-slate-200 dark:border-[#1f1f24] flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-400">My Status:</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">Status:</span>
                 <select
                   value={applicationStatuses[selectedJobForModal.id] || 'NOT_APPLIED'}
                   onChange={(e) => updateJobStatus(selectedJobForModal.id, e.target.value as ApplicationStatus, e)}
-                  className="px-2.5 py-1 bg-[#161922] text-xs font-semibold text-slate-200 rounded-lg border border-[#222734] focus:outline-none focus:border-[#00c2ff]"
+                  className="px-2.5 py-1.5 bg-slate-50 dark:bg-[#16161a] text-xs font-medium text-slate-800 dark:text-slate-200 rounded-lg border border-slate-200 dark:border-[#24242b] focus:outline-none focus:border-blue-500"
                 >
-                  <option value="NOT_APPLIED">⚪ Not Applied</option>
-                  <option value="SAVED">🟡 Saved</option>
-                  <option value="APPLIED">🔵 Applied</option>
-                  <option value="TEST_INVITE">🟣 Test Invite</option>
-                  <option value="INTERVIEWING">🔷 Interviewing</option>
-                  <option value="OFFER_RECEIVED">🟢 Offer Received</option>
-                  <option value="REJECTED">🔴 Archived</option>
+                  <option value="NOT_APPLIED">Not Applied</option>
+                  <option value="SAVED">Saved</option>
+                  <option value="APPLIED">Applied</option>
+                  <option value="TEST_INVITE">Test Invite</option>
+                  <option value="INTERVIEWING">Interviewing</option>
+                  <option value="OFFER_RECEIVED">Offer Received</option>
+                  <option value="REJECTED">Archived</option>
                 </select>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <button
+                  onClick={(e) => copyDirectLink(selectedJobForModal, e)}
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-100 dark:bg-[#16161a] hover:bg-slate-200 dark:hover:bg-[#1c1c22] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#24242b] rounded-xl text-xs font-medium transition-colors cursor-pointer"
+                >
+                  {copiedJobId === selectedJobForModal.id ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedJobId === selectedJobForModal.id ? 'Copied' : 'Copy Link'}</span>
+                </button>
+
                 <button
                   onClick={() => {
                     const j = selectedJobForModal;
                     setSelectedJobForModal(null);
                     setSuitabilityJob(j);
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#00c2ff]/10 hover:bg-[#00c2ff]/20 text-[#00c2ff] border border-[#00c2ff]/40 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-sky-400 border border-blue-500/30 rounded-xl text-xs font-medium transition-colors cursor-pointer"
                 >
-                  <Target className="w-3.5 h-3.5 text-[#00c2ff]" />
-                  <span>Analyze Job Fit</span>
-                </button>
-
-                <button
-                  onClick={() => setSelectedJobForModal(null)}
-                  className="px-4 py-2.5 bg-[#161922] hover:bg-[#1f2430] text-slate-300 rounded-xl text-xs font-bold border border-[#222734] transition-all cursor-pointer"
-                >
-                  Close
+                  <Target className="w-3.5 h-3.5" />
+                  <span>Analyze Fit</span>
                 </button>
 
                 <button
                   onClick={() => handleApplyClick(selectedJobForModal)}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-lg cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-500 text-white cursor-pointer"
                 >
-                  <span>Apply on Employer Page</span>
+                  <span>Apply on Employer Site</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -1226,52 +1145,52 @@ export const JobsPage: React.FC = () => {
       {/* ==================== 7. ADD CAREER SOURCE MODAL ==================== */}
       {showAddSourceModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
           onClick={() => setShowAddSourceModal(false)}
         >
           <div
-            className="bg-[#0c0e12] border border-[#1f2430] w-full max-w-md rounded-2xl p-6 space-y-4 shadow-2xl relative"
+            className="bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] w-full max-w-md rounded-2xl p-6 space-y-4 shadow-2xl relative"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setShowAddSourceModal(false)}
-              className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg bg-[#161922]"
+              className="absolute top-4 right-4 text-slate-400 hover:text-slate-900 dark:hover:text-white p-1 rounded-lg bg-slate-100 dark:bg-[#16161a]"
             >
               <X className="w-4 h-4" />
             </button>
 
             <div className="space-y-1">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-[#00c2ff]" />
+              <h3 className="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                <Building2 className="w-4 h-4 text-blue-600 dark:text-sky-400" />
                 Add Company Career Portal
               </h3>
-              <p className="text-xs text-slate-400">
-                Register a new company career portal URL for background 2026 Java fresher extraction.
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Add an official company career URL to monitor 2026 openings.
               </p>
             </div>
 
             <form onSubmit={handleAddCareerSource} className="space-y-3.5 text-xs">
               <div className="space-y-1.5">
-                <label className="text-slate-300 font-bold block">Company Name</label>
+                <label className="text-slate-700 dark:text-slate-300 font-semibold block">Company Name</label>
                 <input
                   type="text"
-                  placeholder="e.g. Oracle India, Morgan Stanley, Amdocs"
+                  placeholder="e.g. Oracle India, Morgan Stanley"
                   value={newCompanyName}
                   onChange={(e) => setNewCompanyName(e.target.value)}
                   required
-                  className="w-full px-3 py-2 bg-[#141822] border border-[#222734] rounded-xl text-white focus:outline-none focus:border-[#00c2ff]"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#16161a] border border-slate-200 dark:border-[#24242b] rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-slate-300 font-bold block">Official Career URL</label>
+                <label className="text-slate-700 dark:text-slate-300 font-semibold block">Official Career URL</label>
                 <input
                   type="url"
                   placeholder="https://company.com/careers/jobs"
                   value={newCareerUrl}
                   onChange={(e) => setNewCareerUrl(e.target.value)}
                   required
-                  className="w-full px-3 py-2 bg-[#141822] border border-[#222734] rounded-xl text-white focus:outline-none focus:border-[#00c2ff]"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-[#16161a] border border-slate-200 dark:border-[#24242b] rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
                 />
               </div>
 
@@ -1279,13 +1198,13 @@ export const JobsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowAddSourceModal(false)}
-                  className="px-4 py-2 bg-[#161922] hover:bg-[#1f2430] text-slate-300 rounded-xl text-xs font-bold"
+                  className="px-4 py-2 bg-slate-100 dark:bg-[#16161a] hover:bg-slate-200 dark:hover:bg-[#1c1c22] text-slate-700 dark:text-slate-300 rounded-xl text-xs font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold shadow-md cursor-pointer"
+                  className="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-medium cursor-pointer"
                 >
                   Add Source
                 </button>

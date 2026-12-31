@@ -156,10 +156,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
       <aside
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
-        className={`fixed top-0 bottom-0 left-0 z-50 h-screen bg-[#0c0e12] border-r border-[#191c24] transition-all duration-300 ease-in-out flex flex-col justify-between select-none ${
+        className={`fixed top-0 bottom-0 left-0 z-50 h-screen bg-white dark:bg-[#0c0e12] border-r border-slate-200 dark:border-[#191c24] transition-all duration-300 ease-in-out flex flex-col justify-between select-none ${
           isOpen
-            ? 'translate-x-0 w-72 sm:w-80 max-w-[85vw] shadow-2xl shadow-black/90'
-            : '-translate-x-full lg:translate-x-0 ' + (isHovered ? 'lg:w-72 shadow-2xl shadow-black/90' : 'lg:w-[84px]')
+            ? 'translate-x-0 w-72 sm:w-80 max-w-[85vw] shadow-2xl shadow-slate-900/20 dark:shadow-black/90'
+            : '-translate-x-full lg:translate-x-0 ' + (isHovered ? 'lg:w-72 shadow-2xl shadow-slate-900/15 dark:shadow-black/90' : 'lg:w-[84px]')
         }`}
       >
         {/* Top Header & Navigation */}
@@ -177,7 +177,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                 </div>
                 {/* Dynamic Notification Badge on Logo (only when collapsed icon-only) */}
                 {unreadCount > 0 && !isExpanded && (
-                  <span className="absolute -top-1 -right-1.5 px-1.5 py-0.2 min-w-[18px] h-4.5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center border-2 border-[#0c0e12] animate-pulse shadow-md shadow-rose-950/60">
+                  <span className="absolute -top-1 -right-1.5 px-1.5 py-0.2 min-w-[18px] h-4.5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center border-2 border-white dark:border-[#0c0e12] animate-pulse shadow-md">
                     {unreadCount > 99 ? '99+' : unreadCount}
                   </span>
                 )}
@@ -185,10 +185,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
 
               {isExpanded && (
                 <div className="flex flex-col overflow-hidden animate-in fade-in duration-200">
-                  <span className="font-semibold text-base tracking-tight text-slate-100 leading-none whitespace-nowrap flex items-center">
+                  <span className="font-semibold text-base tracking-tight text-slate-900 dark:text-slate-100 leading-none whitespace-nowrap flex items-center">
                     <span>Skill</span>
-                    <span className="text-blue-400 font-bold">X</span>
-                    <span className="ml-1 text-slate-300 font-medium">
+                    <span className="text-blue-600 dark:text-blue-400 font-bold">X</span>
+                    <span className="ml-1 text-slate-600 dark:text-slate-300 font-medium">
                       Academy
                     </span>
                   </span>
@@ -205,12 +205,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                 <div className="relative animate-in fade-in duration-200">
                   <button
                     onClick={() => setShowNotificationsModal(true)}
-                    className="p-2 text-slate-300 hover:text-white hover:bg-[#141722] rounded-xl transition-colors relative"
+                    className="p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#141722] rounded-xl transition-colors relative"
                     title={unreadCount > 0 ? `${unreadCount} unread notification(s)` : 'Notifications'}
                   >
-                    <Bell className="w-5 h-5 text-slate-300" />
+                    <Bell className="w-5 h-5" />
                     {unreadCount > 0 && (
-                      <span className="absolute -top-0.5 -right-0.5 px-1.5 min-w-[18px] h-4.5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center border-2 border-[#0c0e12] shadow-md shadow-rose-950/50 animate-pulse">
+                      <span className="absolute -top-0.5 -right-0.5 px-1.5 min-w-[18px] h-4.5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center border-2 border-white dark:border-[#0c0e12] shadow-md animate-pulse">
                         {unreadCount > 99 ? '99+' : unreadCount}
                       </span>
                     )}
@@ -221,7 +221,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
               {/* Close Button on Mobile Devices */}
               <button
                 onClick={onCloseMobile}
-                className="p-2 text-slate-400 hover:text-white hover:bg-[#141722] rounded-xl transition-colors lg:hidden"
+                className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#141722] rounded-xl transition-colors lg:hidden"
                 aria-label="Close Sidebar"
               >
                 <X className="w-5 h-5" />
@@ -234,12 +234,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
             <div className="flex justify-center pb-2">
               <button
                 onClick={() => setShowNotificationsModal(true)}
-                className="w-12 h-12 rounded-xl bg-[#141722] hover:bg-[#1c2232] border border-[#1e2535] hover:border-cyan-500/40 flex items-center justify-center text-slate-300 hover:text-white transition-all relative group shadow-sm"
+                className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-[#141722] hover:bg-slate-200 dark:hover:bg-[#1c2232] border border-slate-200 dark:border-[#1e2535] hover:border-blue-500/40 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all relative group shadow-sm"
                 title={unreadCount > 0 ? `${unreadCount} unread notification(s)` : 'Notifications'}
               >
-                <Bell className="w-5 h-5 text-slate-300 group-hover:text-cyan-400 transition-colors" />
+                <Bell className="w-5 h-5 group-hover:text-blue-600 dark:group-hover:text-sky-400 transition-colors" />
                 {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 px-1.5 min-w-[18px] h-4.5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center border-2 border-[#0c0e12] shadow-md shadow-rose-950/50 animate-pulse">
+                  <span className="absolute -top-1 -right-1 px-1.5 min-w-[18px] h-4.5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center border-2 border-white dark:border-[#0c0e12] shadow-md animate-pulse">
                     {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
                 )}
@@ -255,14 +255,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                 <input
                   type="text"
                   placeholder="Search portal, courses, topics..."
-                  className="w-full bg-[#141722] border border-[#1e2535] focus:border-blue-500 text-slate-100 text-sm pl-10 pr-3 py-2 rounded-xl outline-none transition-all placeholder:text-slate-400 font-medium"
+                  className="w-full bg-slate-100 dark:bg-[#141722] border border-slate-200 dark:border-[#1e2535] focus:border-blue-500 text-slate-900 dark:text-slate-100 text-sm pl-10 pr-3 py-2 rounded-xl outline-none transition-all placeholder:text-slate-500 dark:placeholder:text-slate-400 font-medium"
                 />
               </div>
             ) : (
               <div className="flex justify-center">
                 <button
                   onClick={() => setIsHovered(true)}
-                  className="w-12 h-12 rounded-xl bg-[#141722] hover:bg-[#1c2232] border border-[#1e2535] flex items-center justify-center text-slate-400 hover:text-white transition-colors"
+                  className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-[#141722] hover:bg-slate-200 dark:hover:bg-[#1c2232] border border-slate-200 dark:border-[#1e2535] flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
                   title="Search"
                 >
                   <Search className="w-5 h-5" />
@@ -278,16 +278,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                 <NavLink
                   to="/admin/scanner"
                   onClick={onCloseMobile}
-                  className="w-full flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium text-blue-300 hover:text-white bg-blue-950/35 hover:bg-blue-900/40 border border-blue-800/40 rounded-xl transition-all text-left animate-in fade-in duration-200"
+                  className="w-full flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium text-blue-700 dark:text-blue-300 hover:text-blue-900 dark:hover:text-white bg-blue-50 dark:bg-blue-950/35 hover:bg-blue-100 dark:hover:bg-blue-900/40 border border-blue-200 dark:border-blue-800/40 rounded-xl transition-all text-left animate-in fade-in duration-200"
                 >
-                  <ScanLine className="w-5 h-5 text-blue-400 shrink-0" />
+                  <ScanLine className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" />
                   <span className="whitespace-nowrap font-semibold">Admin Scanner</span>
                 </NavLink>
               ) : (
                 <div className="flex justify-center">
                   <NavLink
                     to="/admin/scanner"
-                    className="w-12 h-12 rounded-xl bg-blue-950/35 border border-blue-800/40 flex items-center justify-center text-blue-400 hover:bg-blue-900/40 transition-colors"
+                    className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/35 border border-blue-200 dark:border-blue-800/40 flex items-center justify-center text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-colors"
                     title="Admin Scanner"
                   >
                     <ScanLine className="w-5 h-5" />
@@ -300,16 +300,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                   onCloseMobile();
                   setShowQrModal(true);
                 }}
-                className="w-full flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium text-slate-200 hover:text-white bg-[#141722] hover:bg-[#1c2232] border border-[#1e2535] rounded-xl transition-all text-left animate-in fade-in duration-200"
+                className="w-full flex items-center gap-3 px-3.5 py-2.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-[#141722] hover:bg-slate-200 dark:hover:bg-[#1c2232] border border-slate-200 dark:border-[#1e2535] rounded-xl transition-all text-left animate-in fade-in duration-200"
               >
-                <QrCode className="w-5 h-5 text-blue-400 shrink-0" />
+                <QrCode className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" />
                 <span className="whitespace-nowrap font-medium">My Attendance QR</span>
               </button>
             ) : (
               <div className="flex justify-center">
                 <button
                   onClick={() => setShowQrModal(true)}
-                  className="w-12 h-12 rounded-xl bg-[#141722] hover:bg-[#1c2232] border border-[#1e2535] flex items-center justify-center text-blue-400 hover:text-blue-300 transition-colors"
+                  className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-[#141722] hover:bg-slate-200 dark:hover:bg-[#1c2232] border border-slate-200 dark:border-[#1e2535] flex items-center justify-center text-blue-600 dark:text-blue-400 transition-colors"
                   title="My Attendance QR"
                 >
                   <QrCode className="w-5 h-5" />
@@ -324,11 +324,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
               <div key={section.title} className="space-y-1">
                 {/* Section Title when Hovered / Expanded */}
                 {isExpanded ? (
-                  <div className="px-3 pt-2 pb-1 text-xs font-black tracking-wider text-slate-400 uppercase select-none animate-in fade-in duration-200">
+                  <div className="px-3 pt-2 pb-1 text-xs font-black tracking-wider text-slate-500 dark:text-slate-400 uppercase select-none animate-in fade-in duration-200">
                     {section.title}
                   </div>
                 ) : (
-                  sIdx > 0 && <div className="w-8 h-px bg-[#1a202c] mx-auto my-2" />
+                  sIdx > 0 && <div className="w-8 h-px bg-slate-200 dark:bg-[#1a202c] mx-auto my-2" />
                 )}
 
                 {/* Items in section */}
@@ -348,8 +348,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                               : 'justify-center w-12 h-12 mx-auto'
                           } rounded-xl text-sm transition-all font-bold group select-none ${
                             isActive
-                              ? 'bg-[#161b28] text-white font-semibold border border-[#2a344d]'
-                              : 'text-slate-300 hover:text-white hover:bg-[#141722] border border-transparent hover:border-[#1e2535]'
+                              ? 'bg-blue-50 dark:bg-[#161b28] text-blue-700 dark:text-white font-semibold border border-blue-200 dark:border-[#2a344d]'
+                              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#141722] border border-transparent dark:hover:border-[#1e2535]'
                           }`
                         }
                         title={!isExpanded ? item.label : undefined}
@@ -358,7 +358,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                           <>
                             <Icon
                               className={`w-5 h-5 shrink-0 transition-colors ${
-                                isActive ? 'text-blue-400' : 'text-slate-400 group-hover:text-slate-200'
+                                isActive ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400 group-hover:text-slate-900 dark:group-hover:text-slate-200'
                               }`}
                             />
                             {isExpanded && (
@@ -378,7 +378,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
         </div>
 
         {/* Bottom Section: Placement Readiness Score, Theme Switcher & Profile Card */}
-        <div className="p-3 border-t border-[#191c24] space-y-2.5 bg-[#0a0c10] shrink-0">
+        <div className="p-3 border-t border-slate-200 dark:border-[#191c24] space-y-2.5 bg-slate-50/80 dark:bg-[#0a0c10] shrink-0">
           {/* Placement Readiness Score Widget */}
           {isExpanded ? (
             <div
@@ -386,31 +386,31 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                 onCloseMobile();
                 setShowReadinessModal(true);
               }}
-              className="flex items-center justify-between p-3 rounded-2xl bg-gradient-to-r from-[#12151c] to-[#161c28] border border-emerald-500/30 hover:border-emerald-500/60 transition-all cursor-pointer group shadow-sm animate-in fade-in duration-200"
+              className="flex items-center justify-between p-3 rounded-2xl bg-white dark:bg-[#12151c] border border-emerald-200 dark:border-emerald-500/30 hover:border-emerald-400 dark:hover:border-emerald-500/60 transition-all cursor-pointer group shadow-sm animate-in fade-in duration-200"
               title="Click to view detailed Placement Readiness breakdown"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="relative w-9 h-9 rounded-full bg-emerald-500/10 border-2 border-emerald-500/40 flex items-center justify-center text-xs font-black text-emerald-400 shrink-0 group-hover:scale-105 transition-transform">
+                <div className="relative w-9 h-9 rounded-full bg-emerald-500/10 border-2 border-emerald-500/40 flex items-center justify-center text-xs font-black text-emerald-600 dark:text-emerald-400 shrink-0 group-hover:scale-105 transition-transform">
                   85
                 </div>
                 <div className="flex flex-col min-w-0">
-                  <span className="text-[10px] font-black text-emerald-400 tracking-wider flex items-center gap-1 uppercase whitespace-nowrap">
+                  <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 tracking-wider flex items-center gap-1 uppercase whitespace-nowrap">
                     <span>PLACEMENT READINESS</span>
                   </span>
-                  <span className="text-sm font-black text-white flex items-center gap-1">
-                    85% <span className="text-xs text-slate-400 font-normal">/ 100</span>
+                  <span className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-1">
+                    85% <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">/ 100</span>
                   </span>
                 </div>
               </div>
-              <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[10px] font-black shrink-0 border border-emerald-500/30">
-                Ready ⭐
+              <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-black shrink-0 border border-emerald-500/30">
+                Ready
               </span>
             </div>
           ) : (
             <div className="flex justify-center">
               <button
                 onClick={() => setShowReadinessModal(true)}
-                className="w-12 h-12 rounded-full bg-emerald-500/10 border-2 border-emerald-500/40 flex items-center justify-center text-xs font-black text-emerald-400 hover:scale-105 transition-transform shadow-md shadow-emerald-950/30"
+                className="w-12 h-12 rounded-full bg-emerald-500/10 border-2 border-emerald-500/40 flex items-center justify-center text-xs font-black text-emerald-600 dark:text-emerald-400 hover:scale-105 transition-transform shadow-sm"
                 title="Placement Readiness: 85/100"
               >
                 85
@@ -420,16 +420,16 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
 
           {/* Light / Dark Mode Pill Toggle */}
           {isExpanded ? (
-            <div className="p-1 rounded-xl bg-[#12151c] border border-[#1e2330] flex items-center justify-between text-xs animate-in fade-in duration-200">
+            <div className="p-1 rounded-xl bg-slate-200/70 dark:bg-[#12151c] border border-slate-200 dark:border-[#1e2330] flex items-center justify-between text-xs animate-in fade-in duration-200">
               <button
                 onClick={() => theme === 'dark' && toggleTheme()}
                 className={`flex-1 py-1.5 px-3 rounded-lg font-bold flex items-center justify-center gap-2 transition-all text-xs ${
                   theme === 'light'
                     ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
-                <Sun className="w-4 h-4" />
+                <Sun className={`w-4 h-4 ${theme === 'light' ? 'text-amber-500' : ''}`} />
                 <span>Light</span>
               </button>
               <button
@@ -437,10 +437,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                 className={`flex-1 py-1.5 px-3 rounded-lg font-bold flex items-center justify-center gap-2 transition-all text-xs ${
                   theme === 'dark'
                     ? 'bg-[#000000] text-white shadow-sm border border-slate-700'
-                    : 'text-slate-400 hover:text-slate-200'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                 }`}
               >
-                <Moon className="w-4 h-4 text-[#38bdf8]" />
+                <Moon className="w-4 h-4 text-sky-400" />
                 <span>Dark</span>
               </button>
             </div>
@@ -448,7 +448,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
             <div className="flex justify-center">
               <button
                 onClick={toggleTheme}
-                className="w-12 h-12 rounded-xl bg-[#12151c] hover:bg-[#1a202c] border border-[#1e2330] flex items-center justify-center text-[#38bdf8] hover:scale-105 transition-transform"
+                className="w-12 h-12 rounded-xl bg-white dark:bg-[#12151c] hover:bg-slate-100 dark:hover:bg-[#1a202c] border border-slate-200 dark:border-[#1e2330] flex items-center justify-center text-amber-500 dark:text-sky-400 hover:scale-105 transition-transform shadow-sm"
                 title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
               >
                 {theme === 'dark' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
@@ -464,7 +464,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                   <img
                     src={user.avatarUrl}
                     alt={user.fullName || 'Student'}
-                    className="w-10 h-10 rounded-full object-cover shrink-0 border border-sky-400/40"
+                    className="w-10 h-10 rounded-full object-cover shrink-0 border border-blue-500/40"
                   />
                 ) : (
                   <div className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-bold shrink-0 border border-blue-400/30">
@@ -473,12 +473,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                 )}
                 <div className="flex flex-col min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-sm font-black text-slate-100 uppercase truncate whitespace-nowrap">
+                    <span className="text-sm font-black text-slate-900 dark:text-slate-100 uppercase truncate whitespace-nowrap">
                       {user?.fullName || 'PRAJWAL'}
                     </span>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 fill-emerald-500/20" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 fill-emerald-500/20" />
                   </div>
-                  <span className="text-xs text-slate-400 truncate whitespace-nowrap">
+                  <span className="text-xs text-slate-500 dark:text-slate-400 truncate whitespace-nowrap">
                     {user?.email || 'student@skillportal.com'}
                   </span>
                 </div>
@@ -489,7 +489,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                   onCloseMobile();
                   handleLogout();
                 }}
-                className="p-2 text-slate-400 hover:text-rose-400 hover:bg-[#1a1f2c] rounded-xl transition-colors shrink-0"
+                className="p-2 text-slate-500 dark:text-slate-400 hover:text-rose-500 hover:bg-slate-200/70 dark:hover:bg-[#1a1f2c] rounded-xl transition-colors shrink-0"
                 title="Sign Out"
               >
                 <LogOut className="w-4.5 h-4.5" />

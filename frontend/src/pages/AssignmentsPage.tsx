@@ -444,7 +444,7 @@ export const AssignmentsPage: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search assignments"
-            className="w-full bg-[#0c0e12] border border-[#1f2430] rounded-xl pl-9 pr-4 py-2 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-[#00c2ff] transition-colors"
+            className="w-full bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] rounded-xl pl-9 pr-4 py-2 text-xs text-slate-900 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:border-blue-500 transition-colors"
           />
         </div>
       </div>
@@ -455,7 +455,7 @@ export const AssignmentsPage: React.FC = () => {
           <Link
             key={ass.id}
             to={`/assignments/${ass.id}`}
-            className="bg-[#111318] hover:bg-[#151821] border border-[#1e222d] hover:border-blue-500/40 transition-all duration-200 rounded-2xl p-4 sm:p-5 flex flex-col justify-between group"
+            className="bg-white dark:bg-[#111113] hover:bg-slate-50 dark:hover:bg-[#16161a] border border-slate-200 dark:border-[#1f1f24] hover:border-blue-500/40 transition-all duration-200 rounded-2xl p-4 sm:p-5 flex flex-col justify-between group"
           >
             <div>
               {/* Header: Icon + Title + Difficulty Badge */}
@@ -503,12 +503,12 @@ export const AssignmentsPage: React.FC = () => {
             {/* Progress Bar & Solved Details */}
             <div>
               <div className="flex items-center justify-between text-xs mb-1.5">
-                <span className="text-slate-400 font-medium">Progress</span>
-                <span className="font-bold text-[#00c2ff]">{ass.progressPercentage}%</span>
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Progress</span>
+                <span className="font-bold text-blue-600 dark:text-sky-400">{ass.progressPercentage}%</span>
               </div>
-              <div className="h-1.5 w-full bg-[#181c26] rounded-full overflow-hidden">
+              <div className="h-1.5 w-full bg-slate-200 dark:bg-[#181c26] rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-[#00b4d8] to-[#00c2ff] rounded-full transition-all duration-500"
+                  className="h-full bg-blue-600 dark:bg-sky-400 rounded-full transition-all duration-500"
                   style={{ width: `${Math.min(100, Math.max(0, ass.progressPercentage))}%` }}
                 />
               </div>

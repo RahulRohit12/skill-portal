@@ -126,8 +126,8 @@ Welcome to this recorded technical masterclass. In this lesson, we break down co
           <span>Back to Course Curriculum</span>
         </Link>
 
-        <span className="text-[11px] font-medium text-slate-400">
-          Status: <strong className="text-[#00c2ff]">{syncStatus}</strong>
+        <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+          Status: <strong className="text-blue-600 dark:text-sky-400">{syncStatus}</strong>
         </span>
       </div>
 
@@ -162,7 +162,7 @@ Welcome to this recorded technical masterclass. In this lesson, we break down co
                 href={currentVideoUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-[#00c2ff] font-semibold flex items-center gap-1 transition-colors text-slate-300"
+                className="hover:text-blue-600 dark:hover:text-sky-400 font-semibold flex items-center gap-1 transition-colors text-slate-600 dark:text-slate-300"
               >
                 <span>Open in YouTube</span>
                 <ExternalLink className="w-3 h-3" />
@@ -188,8 +188,8 @@ Welcome to this recorded technical masterclass. In this lesson, we break down co
               onClick={() => saveVideoProgress(true)}
               className={`px-4 py-2 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 shrink-0 shadow-sm ${
                 completed
-                  ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/60'
-                  : 'bg-[#00c2ff] hover:bg-[#38bdf8] text-slate-950 shadow-md shadow-cyan-500/20'
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30'
+                  : 'bg-blue-600 hover:bg-blue-500 text-white'
               }`}
             >
               <CheckCircle2 className="w-4 h-4" />
@@ -204,26 +204,26 @@ Welcome to this recorded technical masterclass. In this lesson, we break down co
                 onClick={() => setActiveTab('notes')}
                 className={`text-xs font-bold pb-2 transition-all relative ${
                   activeTab === 'notes'
-                    ? 'text-[#00c2ff]'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'text-blue-600 dark:text-sky-400'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Lesson Notes & Summary
                 {activeTab === 'notes' && (
-                  <span className="absolute bottom-0 left-0 w-full h-0.5 bg-[#00c2ff] rounded-full" />
+                  <span className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600 dark:bg-sky-400 rounded-full" />
                 )}
               </button>
               <button
                 onClick={() => setActiveTab('materials')}
                 className={`text-xs font-bold pb-2 transition-all relative ${
                   activeTab === 'materials'
-                    ? 'text-[#00c2ff]'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'text-blue-600 dark:text-sky-400'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Study Materials & Slides ({topic.materials?.length || 0})
                 {activeTab === 'materials' && (
-                  <span className="absolute bottom-0 left-0 w-full h-0.5 bg-[#00c2ff] rounded-full" />
+                  <span className="absolute bottom-0 left-0 w-full h-0.5 bg-blue-600 dark:bg-sky-400 rounded-full" />
                 )}
               </button>
             </div>
@@ -242,7 +242,7 @@ Welcome to this recorded technical masterclass. In this lesson, we break down co
                         className="p-3.5 rounded-xl bg-[#090b0e] border border-[#1f2430] flex items-center justify-between"
                       >
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-xl bg-[#181c26] flex items-center justify-center text-[#00c2ff]">
+                          <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-[#181c26] flex items-center justify-center text-blue-600 dark:text-sky-400">
                             <FileText className="w-4 h-4" />
                           </div>
                           <div>

@@ -1231,7 +1231,7 @@ class Solution {
                   type="button"
                   disabled={selectedMcqLabels.length === 0}
                   onClick={handleSubmitMcqAnswer}
-                  className="px-6 py-2.5 rounded-xl bg-[#00c2ff] hover:bg-[#38bdf8] text-slate-950 font-black text-xs shadow-lg shadow-cyan-500/20 disabled:opacity-40 transition-all flex items-center gap-2"
+                  className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs disabled:opacity-40 transition-colors flex items-center gap-2"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>Check Answer &amp; Submit</span>
@@ -1244,13 +1244,13 @@ class Solution {
           <div className="h-10 border-b border-[#1f2430] px-4 flex items-center justify-between bg-[#0a0c10] shrink-0">
             {isWebLab ? (
               <div className="flex items-center gap-2">
-                <Globe className="w-4 h-4 text-[#00c2ff]" />
+                <Globe className="w-4 h-4 text-blue-600 dark:text-sky-400" />
                 <div className="flex items-center bg-[#121620] p-0.5 rounded-lg border border-[#1f2430]">
                   <button
                     onClick={() => setWebFileTab('html')}
-                    className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all ${
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
                       webFileTab === 'html'
-                        ? 'bg-[#00c2ff] text-[#090b0e] shadow-sm'
+                        ? 'bg-blue-600 text-white shadow-sm'
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
@@ -1258,29 +1258,29 @@ class Solution {
                   </button>
                   <button
                     onClick={() => setWebFileTab('css')}
-                    className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all ${
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
                       webFileTab === 'css'
-                        ? 'bg-[#00c2ff] text-[#090b0e] shadow-sm'
+                        ? 'bg-blue-600 text-white shadow-sm'
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
                     styles.css
                   </button>
                 </div>
-                <span className="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-cyan-950/60 text-cyan-300 border border-cyan-800/60">
+                <span className="hidden sm:inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-sky-400 border border-blue-500/25">
                   Live Web Lab
                 </span>
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <Code2 className="w-4 h-4 text-[#00c2ff]" />
+                <Code2 className="w-4 h-4 text-blue-600 dark:text-sky-400" />
                 <div className="flex items-center bg-[#121620] p-0.5 rounded-lg border border-[#1f2430]">
                   <button
                     type="button"
                     onClick={() => handleLanguageChange('java')}
-                    className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all ${
+                    className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
                       language === 'java'
-                        ? 'bg-[#00c2ff] text-[#090b0e] shadow-sm'
+                        ? 'bg-blue-600 text-white shadow-sm'
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
@@ -1398,11 +1398,11 @@ class Solution {
                     onClick={() => setActiveConsoleTab('preview')}
                     className={`text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all whitespace-nowrap ${
                       activeConsoleTab === 'preview'
-                        ? 'border-[#00c2ff] text-[#00c2ff]'
+                        ? 'border-blue-600 dark:border-sky-400 text-blue-600 dark:text-sky-400'
                         : 'border-transparent text-slate-400 hover:text-white'
                     }`}
                   >
-                    <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                    <Globe className="w-3.5 h-3.5 text-emerald-500" />
                     <span>Live Browser Preview</span>
                   </button>
                 )}
@@ -1412,11 +1412,11 @@ class Solution {
                     onClick={() => setActiveConsoleTab('sample')}
                     className={`text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all whitespace-nowrap ${
                       activeConsoleTab === 'sample'
-                        ? 'border-[#00c2ff] text-[#00c2ff]'
+                        ? 'border-blue-600 dark:border-sky-400 text-blue-600 dark:text-sky-400'
                         : 'border-transparent text-slate-400 hover:text-white'
                     }`}
                   >
-                    <span className="text-emerald-400">✓</span>
+                    <span className="text-emerald-500">✓</span>
                     <span>Sample Cases</span>
                   </button>
                 )}
@@ -1425,7 +1425,7 @@ class Solution {
                   onClick={() => setActiveConsoleTab('cases')}
                   className={`text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all whitespace-nowrap ${
                     activeConsoleTab === 'cases'
-                      ? 'border-[#00c2ff] text-[#00c2ff]'
+                      ? 'border-blue-600 dark:border-sky-400 text-blue-600 dark:text-sky-400'
                       : 'border-transparent text-slate-400 hover:text-white'
                   }`}
                 >
@@ -1437,7 +1437,7 @@ class Solution {
                     onClick={() => setActiveConsoleTab('custom')}
                     className={`text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all whitespace-nowrap ${
                       activeConsoleTab === 'custom'
-                        ? 'border-[#00c2ff] text-[#00c2ff]'
+                        ? 'border-blue-600 dark:border-sky-400 text-blue-600 dark:text-sky-400'
                         : 'border-transparent text-slate-400 hover:text-white'
                     }`}
                   >
@@ -1449,7 +1449,7 @@ class Solution {
                   onClick={() => setActiveConsoleTab('result')}
                   className={`text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all whitespace-nowrap ${
                     activeConsoleTab === 'result'
-                      ? 'border-[#00c2ff] text-[#00c2ff]'
+                      ? 'border-blue-600 dark:border-sky-400 text-blue-600 dark:text-sky-400'
                       : 'border-transparent text-slate-400 hover:text-white'
                   }`}
                 >

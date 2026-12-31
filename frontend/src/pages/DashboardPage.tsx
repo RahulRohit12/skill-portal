@@ -309,7 +309,7 @@ export const DashboardPage: React.FC = () => {
           <div
             key={idx}
             className={`w-1.5 h-3.5 rounded-[2px] transition-all duration-500 ${
-              idx < filledSegments ? fillClass : 'bg-[#25252b]'
+              idx < filledSegments ? fillClass : 'bg-slate-200 dark:bg-[#25252b]'
             }`}
           />
         ))}
@@ -333,9 +333,9 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-5 max-w-[1460px] mx-auto pb-12">
       {/* 1. INTERACTIVE ARCHITECTURAL HERO SECTION */}
-      <section className="animate-fade-up relative rounded-2xl bg-[#111113] border border-[#1f1f24] hover:border-[#2a2a32] transition-colors p-5 sm:p-6 overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(#26262c_1px,transparent_1px)] [background-size:20px_20px] opacity-30 pointer-events-none" />
-        <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-sky-500/45 to-transparent pointer-events-none" />
+      <section className="animate-fade-up relative rounded-2xl bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] hover:border-slate-300 dark:hover:border-[#2a2a32] transition-colors p-5 sm:p-6 overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] dark:bg-[radial-gradient(#26262c_1px,transparent_1px)] [background-size:20px_20px] opacity-35 dark:opacity-30 pointer-events-none" />
+        <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-blue-500/40 dark:via-sky-500/45 to-transparent pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="space-y-3 min-w-0">
@@ -509,7 +509,7 @@ export const DashboardPage: React.FC = () => {
 
                   <div className="relative w-10 h-10 flex items-center justify-center shrink-0">
                     <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
-                      <circle cx="18" cy="18" r="14" fill="none" stroke="#25252c" strokeWidth="3" />
+                      <circle cx="18" cy="18" r="14" fill="none" stroke="currentColor" className="text-slate-200 dark:text-[#25252c]" strokeWidth="3" />
                       <circle
                         cx="18"
                         cy="18"
@@ -555,7 +555,7 @@ export const DashboardPage: React.FC = () => {
 
                   <div className="relative w-10 h-10 flex items-center justify-center shrink-0">
                     <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
-                      <circle cx="18" cy="18" r="14" fill="none" stroke="#25252c" strokeWidth="3" />
+                      <circle cx="18" cy="18" r="14" fill="none" stroke="currentColor" className="text-slate-200 dark:text-[#25252c]" strokeWidth="3" />
                       <circle
                         cx="18"
                         cy="18"
@@ -727,8 +727,8 @@ export const DashboardPage: React.FC = () => {
                         {topStudents[1].points.toLocaleString()} <span className="text-[10px] text-slate-500">pts</span>
                       </div>
                     </div>
-                    <div className="w-full h-20 mt-2 rounded-t-lg bg-gradient-to-b from-[#54637a] via-[#2b3342] to-[#131418] border-t border-[#7a8ca8]/60 flex items-center justify-center transition-transform duration-200 group-hover:-translate-y-0.5">
-                      <span className="text-2xl font-bold text-white/90">2</span>
+                    <div className="w-full h-20 mt-2 rounded-t-lg bg-gradient-to-b from-slate-400 via-slate-500 to-slate-600 dark:from-[#54637a] dark:via-[#2b3342] dark:to-[#131418] border-t border-slate-300 dark:border-[#7a8ca8]/60 flex items-center justify-center transition-transform duration-200 group-hover:-translate-y-0.5">
+                      <span className="preserve-white text-2xl font-bold text-white/95">2</span>
                     </div>
                   </button>
                 )}
@@ -749,8 +749,8 @@ export const DashboardPage: React.FC = () => {
                         {topStudents[0].points.toLocaleString()} <span className="text-[10px] text-slate-400 font-normal">pts</span>
                       </div>
                     </div>
-                    <div className="w-full h-28 mt-2 rounded-t-lg bg-gradient-to-b from-[#b8862d] via-[#7c591d] to-[#141315] border-t border-amber-300/70 flex items-center justify-center transition-transform duration-200 group-hover:-translate-y-1">
-                      <span className="text-3xl font-bold text-white">1</span>
+                    <div className="w-full h-28 mt-2 rounded-t-lg bg-gradient-to-b from-amber-400 via-amber-500 to-amber-700 dark:from-[#b8862d] dark:via-[#7c591d] dark:to-[#141315] border-t border-amber-300/80 dark:border-amber-300/70 flex items-center justify-center transition-transform duration-200 group-hover:-translate-y-1">
+                      <span className="preserve-white text-3xl font-bold text-white">1</span>
                     </div>
                   </button>
                 )}
@@ -771,8 +771,8 @@ export const DashboardPage: React.FC = () => {
                         {topStudents[2].points.toLocaleString()} <span className="text-[10px] text-slate-500">pts</span>
                       </div>
                     </div>
-                    <div className="w-full h-16 mt-2 rounded-t-lg bg-gradient-to-b from-[#4f3a31] via-[#2c211d] to-[#131316] border-t border-[#8a6453]/60 flex items-center justify-center transition-transform duration-200 group-hover:-translate-y-0.5">
-                      <span className="text-2xl font-bold text-white/90">3</span>
+                    <div className="w-full h-16 mt-2 rounded-t-lg bg-gradient-to-b from-orange-400/90 via-amber-700/90 to-stone-700 dark:from-[#4f3a31] dark:via-[#2c211d] dark:to-[#131316] border-t border-orange-300/70 dark:border-[#8a6453]/60 flex items-center justify-center transition-transform duration-200 group-hover:-translate-y-0.5">
+                      <span className="preserve-white text-2xl font-bold text-white/95">3</span>
                     </div>
                   </button>
                 )}
@@ -834,31 +834,31 @@ export const DashboardPage: React.FC = () => {
 
               {/* Current Student ("You") Highlighted Rank Card */}
               {user?.role === 'ROLE_STUDENT' && myRank.rank > 0 && (
-                <div className="mt-3 p-2.5 px-3 rounded-xl bg-[#0e1928] border border-sky-500/40 flex items-center justify-between gap-2 text-xs">
+                <div className="mt-3 p-2.5 px-3 rounded-xl bg-blue-50 dark:bg-[#0e1928] border border-blue-200 dark:border-sky-500/40 flex items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="font-semibold text-slate-300 tabular-nums shrink-0">#{myRank.rank}</span>
+                    <span className="font-semibold text-slate-700 dark:text-slate-300 tabular-nums shrink-0">#{myRank.rank}</span>
                     {user?.avatarUrl ? (
                       <img
                         src={user.avatarUrl}
                         alt={displayName}
-                        className="w-6 h-6 rounded-full object-cover shrink-0 border border-sky-400/50"
+                        className="w-6 h-6 rounded-full object-cover shrink-0 border border-blue-400/50 dark:border-sky-400/50"
                       />
                     ) : (
-                      <div className="w-6 h-6 rounded-full bg-sky-500 text-slate-950 text-[10px] font-bold flex items-center justify-center shrink-0">
+                      <div className="w-6 h-6 rounded-full bg-blue-600 dark:bg-sky-500 text-white dark:text-slate-950 text-[10px] font-bold flex items-center justify-center shrink-0">
                         {userInitial}
                       </div>
                     )}
-                    <span className="font-semibold text-white truncate">{displayName}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-400 text-[10px] font-semibold border border-sky-500/30 shrink-0">
+                    <span className="font-semibold text-slate-900 dark:text-white truncate">{displayName}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-sky-400 text-[10px] font-semibold border border-blue-500/25 dark:border-sky-500/30 shrink-0">
                       You
                     </span>
                   </div>
                   <div className="flex items-center gap-2 shrink-0 tabular-nums">
-                    <span className="text-[10px] text-sky-300/75 hidden sm:inline">
+                    <span className="text-[10px] text-slate-500 dark:text-sky-300/75 hidden sm:inline">
                       {myRank.solvedCount} solved
                     </span>
-                    <span className="font-semibold text-sky-400">
-                      {myRank.points.toLocaleString()} <span className="text-[10px] text-sky-300/70 font-normal">pts</span>
+                    <span className="font-semibold text-blue-700 dark:text-sky-400">
+                      {myRank.points.toLocaleString()} <span className="text-[10px] text-slate-500 dark:text-sky-300/70 font-normal">pts</span>
                     </span>
                   </div>
                 </div>

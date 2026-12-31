@@ -33,12 +33,12 @@ export const MaterialsPage: React.FC = () => {
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-2.5">
-            <FolderArchive className="w-6 h-6 text-[#00c2ff]" />
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900 dark:text-white flex items-center gap-2.5">
+            <FolderArchive className="w-6 h-6 text-blue-600 dark:text-sky-400" />
             Study Materials & Lecture Notes
           </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Download architectural diagrams, presentation slides, and source code repositories.
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+            Download architectural diagrams, slides, and source code repositories.
           </p>
         </div>
 
@@ -48,7 +48,7 @@ export const MaterialsPage: React.FC = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search documents..."
-            className="w-full px-3.5 py-2 text-xs rounded-xl bg-[#0c0e12] border border-[#1f2430] text-slate-100 placeholder-slate-500 focus:border-[#00c2ff] outline-none shadow-sm transition-colors"
+            className="w-full px-3.5 py-2 text-xs rounded-xl bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:border-blue-500 outline-none transition-colors"
           />
         </div>
       </div>
@@ -57,33 +57,33 @@ export const MaterialsPage: React.FC = () => {
         {filtered.map((mat) => (
           <div
             key={mat.id}
-            className="p-5 rounded-2xl bg-[#0c0e12] border border-[#1f2430] hover:border-[#283244] shadow-xl flex flex-col justify-between transition-all"
+            className="p-5 rounded-2xl bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] hover:border-blue-500/40 dark:hover:border-[#2c2c34] flex flex-col justify-between transition-all"
           >
             <div>
               <div className="flex items-center justify-between mb-3">
-                <div className="w-10 h-10 rounded-xl bg-[#181c26] flex items-center justify-center text-[#00c2ff]">
+                <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-[#16161a] border border-slate-200 dark:border-[#24242b] flex items-center justify-center text-blue-600 dark:text-sky-400">
                   {mat.fileType === 'PDF' ? <FileText className="w-5 h-5" /> : <FileCode className="w-5 h-5" />}
                 </div>
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#181c26] text-slate-400 border border-[#263147]">
+                <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 dark:bg-[#16161a] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-[#24242b]">
                   {mat.fileType} • {Math.round(mat.fileSizeBytes / 1024)} KB
                 </span>
               </div>
 
-              <h3 className="font-extrabold text-sm text-white">
+              <h3 className="font-semibold text-sm text-slate-900 dark:text-white">
                 {mat.title}
               </h3>
-              <p className="text-xs text-slate-400 mt-1">
-                Linked to topic: <strong className="text-slate-200">{mat.topicTitle}</strong>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Topic: <strong className="text-slate-700 dark:text-slate-200">{mat.topicTitle}</strong>
               </p>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-[#1a1f2c] flex items-center justify-between">
+            <div className="mt-5 pt-4 border-t border-slate-200 dark:border-[#1f1f24] flex items-center justify-between">
               <span className="text-[11px] text-slate-500">Official Material</span>
               <a
                 href={mat.fileUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="px-3.5 py-1.5 rounded-lg bg-[#181c26] hover:bg-[#202533] border border-[#2a3040] text-slate-200 hover:text-[#00c2ff] font-bold text-xs transition-all flex items-center gap-1.5 shadow-sm"
+                className="px-3.5 py-1.5 rounded-lg bg-slate-100 dark:bg-[#16161a] hover:bg-blue-600 hover:text-white border border-slate-200 dark:border-[#24242b] text-slate-700 dark:text-slate-200 font-medium text-xs transition-colors flex items-center gap-1.5"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Download</span>

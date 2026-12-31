@@ -336,7 +336,7 @@ export const AssignmentDetailPage: React.FC = () => {
               onClick={() => setIsNewTopicPromptOpen(true)}
               className="px-3 py-1.5 rounded-xl bg-[#141822] hover:bg-[#1c2232] border border-[#232c40] text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
             >
-              <Layers className="w-3.5 h-3.5 text-[#00c2ff]" />
+              <Layers className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
               <span>+ Add Topic</span>
             </button>
 
@@ -347,13 +347,13 @@ export const AssignmentDetailPage: React.FC = () => {
               }}
               className="px-3 py-1.5 rounded-xl bg-[#141822] hover:bg-[#1c2232] border border-[#232c40] text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
             >
-              <FolderPlus className="w-3.5 h-3.5 text-emerald-400" />
+              <FolderPlus className="w-3.5 h-3.5 text-emerald-500" />
               <span>+ Add Sub-Topic</span>
             </button>
 
             <button
               onClick={() => setIsAiPdfImportModalOpen(true)}
-              className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-[#00c2ff] to-[#38bdf8] hover:from-[#38bdf8] hover:to-[#00c2ff] text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-md shadow-cyan-500/20 transition-all"
+              className="px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Bulk Import / AI PDF</span>
@@ -406,14 +406,14 @@ export const AssignmentDetailPage: React.FC = () => {
           <div>
             <div className="flex items-center justify-between text-xs">
               <span className="text-slate-400 font-medium">Sub-Topics</span>
-              <span className="text-[#00c2ff] font-bold">{modulesPct}%</span>
+              <span className="text-blue-600 dark:text-sky-400 font-bold">{modulesPct}%</span>
             </div>
             <div className="text-2xl font-black text-white mt-1">{totalSubTopics}</div>
             <div className="text-xs text-slate-500 mt-0.5">across {topics.length} topics ({completedSubTopics} completed)</div>
           </div>
           <div className="h-1 w-full bg-[#181c26] rounded-full overflow-hidden mt-4">
             <div
-              className="h-full bg-[#00c2ff] rounded-full transition-all duration-500"
+              className="h-full bg-blue-600 dark:bg-sky-400 rounded-full transition-all duration-500"
               style={{ width: `${modulesPct}%` }}
             />
           </div>
@@ -566,7 +566,7 @@ export const AssignmentDetailPage: React.FC = () => {
                               onClick={() => setSelectedSectionId(st.id)}
                               className={`w-full text-left p-2.5 rounded-xl transition-all flex items-center justify-between border ${
                                 isSelected
-                                  ? 'bg-[#151d2c] border-[#00c2ff]/40 shadow-sm text-white'
+                                  ? 'bg-[#151d2c] border-blue-500/40 shadow-sm text-white'
                                   : 'bg-transparent hover:bg-[#121620] border-transparent text-slate-400'
                               }`}
                             >
@@ -576,7 +576,7 @@ export const AssignmentDetailPage: React.FC = () => {
                                     isCompleted
                                       ? 'bg-emerald-500/20 text-emerald-400'
                                       : isSelected
-                                      ? 'bg-[#00c2ff]/20 text-[#00c2ff]'
+                                      ? 'bg-blue-500/20 text-blue-600 dark:text-sky-400'
                                       : 'bg-[#181c26] text-slate-400'
                                   }`}
                                 >
@@ -654,7 +654,7 @@ export const AssignmentDetailPage: React.FC = () => {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setIsAiPdfImportModalOpen(true)}
-                  className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#00c2ff] to-[#38bdf8] hover:from-[#38bdf8] hover:to-[#00c2ff] text-slate-950 text-xs font-bold flex items-center gap-1.5 shadow-md shadow-cyan-500/20 transition-all"
+                  className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>AI Import from PDF</span>
@@ -684,7 +684,7 @@ export const AssignmentDetailPage: React.FC = () => {
             </div>
           ) : currentQuestions.length === 0 ? (
             <div className="p-12 text-center flex flex-col items-center justify-center bg-[#090b0e] rounded-2xl border border-dashed border-[#1f2430]">
-              <div className="w-14 h-14 rounded-3xl bg-gradient-to-tr from-[#00c2ff]/10 to-sky-400/10 text-[#00c2ff] border border-[#00c2ff]/20 flex items-center justify-center mb-3">
+              <div className="w-14 h-14 rounded-3xl bg-blue-500/10 text-blue-600 dark:text-sky-400 border border-blue-500/20 flex items-center justify-center mb-3">
                 <Sparkles className="w-7 h-7" />
               </div>
               <h4 className="text-base font-extrabold text-white">No questions in "{currentSection.title}" yet</h4>
@@ -694,10 +694,10 @@ export const AssignmentDetailPage: React.FC = () => {
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setIsAiPdfImportModalOpen(true)}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#00c2ff] to-[#38bdf8] text-slate-950 text-xs font-bold flex items-center gap-2 shadow-lg shadow-cyan-500/20 hover:opacity-95 transition-all"
+                  className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-2 transition-colors"
                 >
                   <Sparkles className="w-4 h-4" />
-                  <span>✨ Upload PDF (AI Auto-Fill)</span>
+                  <span>Upload PDF (Auto-Fill)</span>
                 </button>
                 <button
                   onClick={() => setIsAddQuestionModalOpen(true)}

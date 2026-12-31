@@ -99,29 +99,27 @@ export const NotificationsPage: React.FC = () => {
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-12">
+    <div className="space-y-5 max-w-5xl mx-auto pb-12">
       {/* Top Banner Header */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#0d1422] via-[#0f172a] to-[#0a101f] border border-cyan-500/25 shadow-xl relative overflow-hidden">
-        <div className="absolute -top-24 -left-20 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-
+      <div className="p-6 rounded-2xl bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] relative overflow-hidden">
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-cyan-600 to-blue-600 flex items-center justify-center text-white shadow-xl shadow-cyan-500/30 border border-cyan-300/40 shrink-0">
-              <Bell className="w-7 h-7" />
+            <div className="w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center text-white shrink-0">
+              <Bell className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2.5">
-                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                  Notification Center
+                <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 dark:text-white tracking-tight">
+                  Notifications
                 </h1>
                 {unreadCount > 0 && (
-                  <span className="px-3 py-1 rounded-full bg-rose-500 text-white text-xs font-black shadow-md shadow-rose-500/30 animate-pulse">
+                  <span className="px-2.5 py-0.5 rounded-full bg-rose-500 text-white text-xs font-semibold">
                     {unreadCount} Unread
                   </span>
                 )}
               </div>
-              <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-xl">
-                Stay updated with official domain & batch broadcasts, urgent deadline reminders, and exam dates.
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5 max-w-xl">
+                Official announcements, batch broadcasts, and assignment deadlines.
               </p>
             </div>
           </div>
@@ -130,44 +128,44 @@ export const NotificationsPage: React.FC = () => {
             <button
               onClick={markAllAsRead}
               disabled={markingAll}
-              className="px-4 py-2.5 rounded-xl bg-[#141b2a] hover:bg-[#1a253a] text-cyan-300 hover:text-white border border-cyan-500/30 text-xs font-bold transition-all flex items-center gap-2 shrink-0 self-start sm:self-auto shadow-md"
+              className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-[#16161a] hover:bg-slate-200 dark:hover:bg-[#1c1c22] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#24242b] text-xs font-medium transition-colors flex items-center gap-2 shrink-0 self-start sm:self-auto"
             >
-              <CheckCheck className="w-4 h-4" />
-              <span>Mark All As Read</span>
+              <CheckCheck className="w-4 h-4 text-blue-600 dark:text-sky-400" />
+              <span>Mark All Read</span>
             </button>
           )}
         </div>
       </div>
 
       {/* Toolbar: Search & Filter Tabs */}
-      <div className="p-4 rounded-2xl bg-[#0f131c] border border-[#1d2433] flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm">
+      <div className="p-3.5 rounded-2xl bg-white dark:bg-[#111113] border border-slate-200 dark:border-[#1f1f24] flex flex-col sm:flex-row items-center justify-between gap-3">
         {/* Search */}
         <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-2.5" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by keywords or title..."
-            className="w-full pl-10 pr-4 py-2 rounded-xl bg-[#141824] border border-[#1e2738] focus:border-[#00c2ff] text-slate-100 text-xs outline-none transition-all placeholder:text-slate-400"
+            placeholder="Search notifications..."
+            className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 dark:bg-[#16161a] border border-slate-200 dark:border-[#24242b] focus:border-blue-500 text-slate-900 dark:text-slate-100 text-xs outline-none transition-colors placeholder:text-slate-400"
           />
         </div>
 
         {/* Filter Pills */}
         <div className="flex items-center gap-1.5 self-start sm:self-auto overflow-x-auto w-full sm:w-auto">
           {[
-            { id: 'ALL', label: 'All Notices' },
+            { id: 'ALL', label: 'All' },
             { id: 'UNREAD', label: `Unread (${unreadCount})` },
             { id: 'ANNOUNCEMENT', label: 'Broadcasts' },
-            { id: 'ACADEMIC', label: 'Academic & Tests' }
+            { id: 'ACADEMIC', label: 'Academic' }
           ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setFilterType(tab.id as any)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap ${
                 filterType === tab.id
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-[#151c2c] border border-transparent'
+                  ? 'bg-blue-600 text-white'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#16161a]'
               }`}
             >
               {tab.label}
@@ -179,57 +177,57 @@ export const NotificationsPage: React.FC = () => {
       {/* Notifications List */}
       <div className="space-y-3">
         {loading && notifications.length === 0 ? (
-          <div className="py-24 text-center space-y-3 bg-[#0c1017] rounded-3xl border border-[#1b2230]">
-            <div className="w-8 h-8 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin mx-auto" />
-            <p className="text-xs text-slate-400">Loading your notification stream...</p>
+          <div className="py-24 text-center space-y-3 bg-white dark:bg-[#111113] rounded-2xl border border-slate-200 dark:border-[#1f1f24]">
+            <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
+            <p className="text-xs text-slate-500 dark:text-slate-400">Loading notifications...</p>
           </div>
         ) : filteredList.length === 0 ? (
-          <div className="py-24 text-center space-y-3 bg-[#0c1017] rounded-3xl border border-[#1b2230] p-6">
-            <div className="w-16 h-16 rounded-3xl bg-[#121722] border border-[#1f293d] flex items-center justify-center text-slate-500 mx-auto">
-              <Bell className="w-7 h-7 text-slate-400" />
+          <div className="py-20 text-center space-y-3 bg-white dark:bg-[#111113] rounded-2xl border border-slate-200 dark:border-[#1f1f24] p-6">
+            <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-[#16161a] border border-slate-200 dark:border-[#24242b] flex items-center justify-center text-slate-400 mx-auto">
+              <Bell className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-bold text-white">No Notifications Found</h3>
-            <p className="text-xs text-slate-400 max-w-sm mx-auto">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-white">No Notifications Found</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
               {searchQuery
-                ? `No notifications matching "${searchQuery}". Try a different keyword.`
-                : 'Your notification inbox is clean. Broadcast updates from faculty and administrators will appear here.'}
+                ? `No notifications matching "${searchQuery}".`
+                : 'Your inbox is clean. Updates from faculty and admins appear here.'}
             </p>
           </div>
         ) : (
           filteredList.map((item) => (
             <div
               key={item.id}
-              className={`p-5 rounded-3xl border transition-all duration-200 relative ${
+              className={`p-5 rounded-2xl border transition-all duration-200 relative ${
                 !item.read
-                  ? 'bg-gradient-to-r from-[#0d1524] via-[#0e1628] to-[#0a101b] border-cyan-500/35 shadow-lg shadow-cyan-950/20'
-                  : 'bg-[#0c1017] border-[#1a2232] hover:border-[#222e44]'
+                  ? 'bg-blue-50/60 dark:bg-[#121927] border-blue-200 dark:border-blue-500/35'
+                  : 'bg-white dark:bg-[#111113] border-slate-200 dark:border-[#1f1f24] hover:border-slate-300 dark:hover:border-[#2c2c34]'
               }`}
             >
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                 <div className="flex items-start gap-3.5">
-                  <div className="w-11 h-11 rounded-2xl bg-[#131b2b] border border-[#1f2b44] flex items-center justify-center shrink-0 shadow-md">
+                  <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-[#16161a] border border-slate-200 dark:border-[#24242b] flex items-center justify-center shrink-0">
                     {item.type === 'ALERT' ? (
-                      <AlertCircle className="w-5 h-5 text-rose-400" />
+                      <AlertCircle className="w-5 h-5 text-rose-500" />
                     ) : item.type === 'ASSIGNMENT' ? (
-                      <FileText className="w-5 h-5 text-sky-400" />
+                      <FileText className="w-5 h-5 text-blue-600 dark:text-sky-400" />
                     ) : item.type === 'TEST' ? (
-                      <FileCheck2 className="w-5 h-5 text-emerald-400" />
+                      <FileCheck2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
                     ) : (
-                      <Megaphone className="w-5 h-5 text-cyan-400" />
+                      <Megaphone className="w-5 h-5 text-blue-600 dark:text-sky-400" />
                     )}
                   </div>
 
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2.5 flex-wrap">
-                      <span className="px-2.5 py-0.5 rounded-full bg-cyan-950/80 text-cyan-400 text-[10px] font-black border border-cyan-800/60 uppercase">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-[#18181c] text-slate-700 dark:text-slate-300 text-[10px] font-semibold border border-slate-200 dark:border-[#24242b] uppercase">
                         {item.type || 'NOTICE'}
                       </span>
                       {!item.read && (
-                        <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-[#00c2ff] text-[10px] font-black border border-sky-500/30">
+                        <span className="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-semibold">
                           NEW
                         </span>
                       )}
-                      <span className="text-[11px] text-slate-500 font-semibold flex items-center gap-1">
+                      <span className="text-[11px] text-slate-500 font-medium flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5" />
                         {new Date(item.createdAt).toLocaleString([], {
                           month: 'short',
@@ -240,11 +238,11 @@ export const NotificationsPage: React.FC = () => {
                       </span>
                     </div>
 
-                    <h3 className="text-base font-bold text-white">
+                    <h3 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white">
                       {item.title}
                     </h3>
 
-                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed whitespace-pre-line max-w-3xl">
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed whitespace-pre-line max-w-3xl">
                       {item.message}
                     </p>
                   </div>
@@ -261,9 +259,9 @@ export const NotificationsPage: React.FC = () => {
                           navigate(item.linkUrl);
                         }
                       }}
-                      className="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 text-xs font-bold border border-cyan-500/30 flex items-center gap-1.5 transition-colors"
+                      className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium flex items-center gap-1.5 transition-colors"
                     >
-                      <span>Open Link</span>
+                      <span>Open</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   )}
@@ -271,10 +269,10 @@ export const NotificationsPage: React.FC = () => {
                   {!item.read && (
                     <button
                       onClick={() => markSingleAsRead(item.id)}
-                      className="px-3 py-1.5 rounded-xl bg-[#141b29] hover:bg-[#1a2336] text-slate-300 hover:text-white border border-[#222e44] text-xs font-bold flex items-center gap-1.5 transition-colors"
+                      className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-[#16161a] hover:bg-slate-200 dark:hover:bg-[#1c1c22] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-[#24242b] text-xs font-medium flex items-center gap-1.5 transition-colors"
                       title="Mark as read"
                     >
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                       <span>Mark Read</span>
                     </button>
                   )}

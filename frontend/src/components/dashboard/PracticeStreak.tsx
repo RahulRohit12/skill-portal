@@ -82,11 +82,11 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
   };
 
   const getCellColor = (count: number) => {
-    if (count === 0) return 'bg-[#18181b] border border-[#232329]';
-    if (count === 1) return 'bg-[#14532d] border border-[#166534]'; // Dark green
-    if (count === 2) return 'bg-[#15803d] border border-[#22c55e]'; // Medium green
-    if (count === 3) return 'bg-[#22c55e] border border-[#4ade80]'; // Bright green
-    return 'bg-[#4ade80] border border-[#86efac]'; // Active green
+    if (count === 0) return 'bg-slate-100 border border-slate-200 dark:bg-[#18181b] dark:border-[#232329]';
+    if (count === 1) return 'bg-emerald-200 border border-emerald-300 dark:bg-[#14532d] dark:border-[#166534]';
+    if (count === 2) return 'bg-emerald-400 border border-emerald-500 dark:bg-[#15803d] dark:border-[#22c55e]';
+    if (count === 3) return 'bg-emerald-500 border border-emerald-600 dark:bg-[#22c55e] dark:border-[#4ade80]';
+    return 'bg-emerald-600 border border-emerald-700 dark:bg-[#4ade80] dark:border-[#86efac]';
   };
 
   const months = ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'];
@@ -193,7 +193,7 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
                   title={`${day.date}: ${day.count} correct submissions${day.isToday ? ' (Today)' : ''}`}
                   className={`w-3 h-3 rounded-[3px] transition-all cursor-pointer ${getCellColor(day.count)} ${
                     day.isToday
-                      ? 'ring-2 ring-amber-500 ring-offset-1 ring-offset-[#111318]'
+                      ? 'ring-2 ring-amber-500 ring-offset-1 ring-offset-white dark:ring-offset-[#111318]'
                       : 'hover:scale-125 hover:z-10'
                   }`}
                 />
@@ -228,13 +228,13 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
         </div>
 
         {/* Less / More Legend */}
-        <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+        <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
           <span>Less</span>
-          <div className="w-2.5 h-2.5 rounded-[2px] bg-[#181c24] border border-[#212634]" />
-          <div className="w-2.5 h-2.5 rounded-[2px] bg-[#14532d] border border-[#166534]" />
-          <div className="w-2.5 h-2.5 rounded-[2px] bg-[#15803d] border border-[#22c55e]" />
-          <div className="w-2.5 h-2.5 rounded-[2px] bg-[#22c55e] border border-[#4ade80]" />
-          <div className="w-2.5 h-2.5 rounded-[2px] bg-[#4ade80] border border-[#86efac]" />
+          <div className="w-2.5 h-2.5 rounded-[2px] bg-slate-100 border border-slate-200 dark:bg-[#181c24] dark:border-[#212634]" />
+          <div className="w-2.5 h-2.5 rounded-[2px] bg-emerald-200 border border-emerald-300 dark:bg-[#14532d] dark:border-[#166534]" />
+          <div className="w-2.5 h-2.5 rounded-[2px] bg-emerald-400 border border-emerald-500 dark:bg-[#15803d] dark:border-[#22c55e]" />
+          <div className="w-2.5 h-2.5 rounded-[2px] bg-emerald-500 border border-emerald-600 dark:bg-[#22c55e] dark:border-[#4ade80]" />
+          <div className="w-2.5 h-2.5 rounded-[2px] bg-emerald-600 border border-emerald-700 dark:bg-[#4ade80] dark:border-[#86efac]" />
           <span>More</span>
         </div>
       </div>

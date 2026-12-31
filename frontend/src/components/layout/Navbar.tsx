@@ -94,8 +94,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
               <GraduationCap className="w-5 h-5 text-white" />
             </div>
             <div className="flex flex-col">
-              <span className="font-semibold text-base tracking-tight text-slate-100 flex items-center">
-                Skill<span className="text-blue-400 font-bold">X</span><span className="ml-1 text-slate-300 font-medium">Academy</span>
+              <span className="font-semibold text-base tracking-tight text-slate-900 dark:text-slate-100 flex items-center">
+                Skill<span className="text-blue-600 dark:text-blue-400 font-bold">X</span><span className="ml-1 text-slate-600 dark:text-slate-300 font-medium">Academy</span>
               </span>
               <span className="text-[10px] text-slate-400 -mt-0.5 tracking-wider uppercase font-semibold">
                 Learning Today, Leading Tomorrow
@@ -260,9 +260,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
                     <Link
                       to="/admin"
                       onClick={() => setShowProfileMenu(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 text-xs text-cyan-400 hover:bg-cyan-950/40 rounded-xl font-medium transition-colors"
+                      className="flex items-center gap-2.5 px-3 py-2 text-xs text-blue-600 dark:text-sky-400 hover:bg-blue-50 dark:hover:bg-sky-950/40 rounded-xl font-medium transition-colors"
                     >
-                      <ShieldCheck className="w-4 h-4 text-cyan-400" />
+                      <ShieldCheck className="w-4 h-4 text-blue-600 dark:text-sky-400" />
                       Admin Control Panel
                     </Link>
                   )}
