@@ -358,6 +358,7 @@ export const AiCodeMentor: React.FC<AiCodeMentorProps> = ({
     setApiKey(trimmed);
     try {
       localStorage.setItem('skillportal_gemini_api_key', trimmed);
+      window.dispatchEvent(new Event('skillex-gemini-key-updated'));
     } catch {}
     setShowKeyModal(false);
   };
@@ -367,6 +368,7 @@ export const AiCodeMentor: React.FC<AiCodeMentorProps> = ({
     try {
       localStorage.removeItem('skillportal_gemini_api_key');
       localStorage.removeItem('skillportal_working_gemini_model');
+      window.dispatchEvent(new Event('skillex-gemini-key-updated'));
     } catch {}
     setKeyInput('');
     setKeyTestStatus('idle');

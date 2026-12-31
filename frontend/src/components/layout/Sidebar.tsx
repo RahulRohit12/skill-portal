@@ -156,7 +156,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
       <aside
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
-        className={`fixed top-0 bottom-0 left-0 z-50 h-screen bg-white dark:bg-[#0e0e10] border-r border-zinc-200 dark:border-[#222226] transition-all duration-300 ease-in-out flex flex-col justify-between select-none ${
+        className={`fixed top-0 bottom-0 left-0 z-50 h-screen bg-[#f5f5f7] dark:bg-[#0e0e10] border-r border-[#dcdce2] dark:border-[#222226] transition-all duration-300 ease-in-out flex flex-col justify-between select-none ${
           isOpen
             ? 'translate-x-0 w-72 sm:w-80 max-w-[85vw] shadow-2xl shadow-zinc-900/20 dark:shadow-black/90'
             : '-translate-x-full lg:translate-x-0 ' + (isHovered ? 'lg:w-72 shadow-2xl shadow-zinc-900/15 dark:shadow-black/90' : 'lg:w-[84px]')

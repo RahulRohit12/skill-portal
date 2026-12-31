@@ -8,7 +8,7 @@
   }
 
   body {
-    @apply bg-[#fafafa] text-zinc-900 dark:bg-[#0b0b0d] dark:text-zinc-100 antialiased selection:bg-zinc-900 selection:text-white dark:selection:bg-zinc-200 dark:selection:text-zinc-950 transition-colors duration-200;
+    @apply bg-[#ececef] text-zinc-900 dark:bg-[#0b0b0d] dark:text-zinc-100 antialiased selection:bg-zinc-900 selection:text-white dark:selection:bg-zinc-200 dark:selection:text-zinc-950 transition-colors duration-200;
     overflow-x: clip;
     max-width: 100%;
   }
@@ -16,7 +16,6 @@
 
 /* ============================================================================
    TRUE MATTE BLACK DARK MODE (NO BLUISH TINT)
-   Normalizes any legacy navy/blue-slate hex surfaces to clean neutral obsidian.
    ============================================================================ */
 html.dark {
   color-scheme: dark;
@@ -106,8 +105,9 @@ html.dark :is(
 }
 
 /* ============================================================================
-   CLEAN NEUTRAL LIGHT MODE (ONLY WHEN USER TOGGLES LIGHT)
-   Never covers image thumbnails or white resume sheets.
+   BALANCED STONE DAYLIGHT MODE (NOT STARK ALL-WHITE)
+   Warm neutral stone canvas (#ececef) with elevated crisp cards (#ffffff)
+   and subtle inner surfaces (#f2f2f5) for clear visual depth.
    ============================================================================ */
 html:not(.dark) {
   color-scheme: light;
@@ -119,8 +119,8 @@ html:not(.dark) :is(
   .bg-\[\#090c10\], .bg-\[\#090c12\], .bg-\[\#0a0a0c\], .bg-\[\#0a0c10\],
   .bg-\[\#0a0d13\], .bg-\[\#0a0d14\], .bg-\[\#0d0d0f\]
 ) {
-  background-color: #fafafa;
-  color: #09090b;
+  background-color: #ececef;
+  color: #111114;
 }
 
 html:not(.dark) :is(
@@ -133,8 +133,8 @@ html:not(.dark) :is(
   .bg-\[\#111724\]
 ) {
   background-color: #ffffff;
-  color: #09090b;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  color: #111114;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
 }
 
 html:not(.dark) :is(
@@ -164,13 +164,13 @@ html:not(.dark) :is(
   .bg-\[\#222c3e\], .bg-\[\#222c42\], .bg-\[\#232b3d\], .bg-\[\#242b3a\],
   .bg-\[\#25252b\], .bg-\[\#283247\], .bg-\[\#2a3243\], .bg-\[\#2b354e\]
 ) {
-  background-color: #f4f4f5;
-  color: #09090b;
+  background-color: #f2f2f5;
+  color: #111114;
 }
 
 html:not(.dark) :is(.bg-\[\#0e1928\], .bg-\[\#122236\]) {
-  background-color: #f4f4f5;
-  color: #09090b;
+  background-color: #ebebef;
+  color: #111114;
 }
 
 html:not(.dark) :is(
@@ -202,7 +202,7 @@ html:not(.dark) :is(
   .border-\[\#2c3347\], .border-\[\#2d2d37\], .border-\[\#2e2e38\], .border-\[\#2e3b52\],
   .border-\[\#2f394c\], .border-\[\#334155\], .border-\[\#34343e\]
 ) {
-  border-color: #e4e4e7;
+  border-color: #d8d8df;
 }
 
 html:not(.dark) :is(
@@ -210,11 +210,11 @@ html:not(.dark) :is(
   .divide-\[\#19202e\], .divide-\[\#1a1a20\], .divide-\[\#1b1b20\],
   .divide-\[\#1f2633\]
 ) > :not([hidden]) ~ :not([hidden]) {
-  border-color: #e4e4e7;
+  border-color: #dcdce2;
 }
 
 html:not(.dark) .text-white {
-  color: #09090b;
+  color: #111114;
 }
 
 html:not(.dark) :is(.text-slate-100, .text-slate-200, .text-zinc-100, .text-zinc-200) {
@@ -284,8 +284,8 @@ html:not(.dark) :is(
   [class*="hover:bg-[#1"]:hover,
   [class*="hover:bg-[#2"]:hover
 ) {
-  background-color: #e4e4e7;
-  color: #09090b;
+  background-color: #e4e4ea;
+  color: #111114;
 }
 
 /* Custom modern scrollbar */
@@ -334,6 +334,74 @@ html:not(.dark) :is(
 
 .animate-fade-up {
   animation: fadeSlideUp 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Branded SkillX Cap Loader & Skillex Robot Animations */
+@keyframes orbitSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes orbitSpinReverse {
+  0% { transform: rotate(360deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes capFloat {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-2.5px) scale(1.04); }
+}
+
+@keyframes progressSweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
+
+@keyframes roboHover {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes roboBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.15); }
+}
+
+@keyframes flameFlicker {
+  0%, 100% { transform: scaleY(1); opacity: 0.9; }
+  50% { transform: scaleY(1.22); opacity: 1; }
+}
+
+.animate-orbit {
+  animation: orbitSpin 1.1s linear infinite;
+}
+
+.animate-orbit-reverse {
+  animation: orbitSpinReverse 1.8s linear infinite;
+}
+
+.animate-cap-float {
+  animation: capFloat 1.8s ease-in-out infinite;
+}
+
+.animate-progress-sweep {
+  animation: progressSweep 1.3s ease-in-out infinite;
+}
+
+.animate-robo-hover {
+  animation: roboHover 2.6s ease-in-out infinite;
+}
+
+.animate-robo-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: roboBlink 4s ease-in-out infinite;
+}
+
+.animate-flame {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: flameFlicker 0.55s ease-in-out infinite;
 }
 
 /* Crisp A4 ATS Resume Print Rules */
