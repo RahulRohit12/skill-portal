@@ -30,14 +30,16 @@ import java.util.regex.Pattern;
 public class AiController {
 
     private static final List<String> MODELS = List.of(
+            "gemini-2.5-flash-lite",
             "gemini-2.0-flash",
-            "gemini-2.5-flash",
-            "gemini-1.5-flash-latest",
-            "gemini-1.5-flash"
+            "gemini-2.5-flash"
     );
 
     @Value("${GEMINI_API_KEY:}")
     private String serverGeminiKey;
+
+    @Value("${ELEVENLABS_API_KEY:}")
+    private String serverElevenLabsKey;
 
     private final ObjectMapper objectMapper;
     private final HttpClient httpClient;
@@ -53,9 +55,11 @@ public class AiController {
     @GetMapping("/status")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getStatus() {
         boolean configured = serverGeminiKey != null && !serverGeminiKey.isBlank();
+        boolean elevenConfigured = serverElevenLabsKey != null && !serverElevenLabsKey.isBlank();
         return ResponseEntity.ok(ApiResponse.success(Map.of(
                 "serverKeyConfigured", configured,
-                "defaultModel", "gemini-2.0-flash"
+                "elevenLabsConfigured", elevenConfigured,
+                "defaultModel", "gemini-2.5-flash-lite"
         )));
     }
 
@@ -89,7 +93,7 @@ public class AiController {
                     Map<String, Object> genCfg = new HashMap<>();
                     genCfg.put("responseMimeType", "application/json");
                     genCfg.put("temperature", 0.55);
-                    genCfg.put("maxOutputTokens", 450);
+                    genCfg.put("maxOutputTokens", 260);
                     if (model.contains("2.5")) {
                         genCfg.put("thinkingConfig", Map.of("thinkingBudget", 0));
                     }
@@ -101,7 +105,7 @@ public class AiController {
                 HttpRequest req = HttpRequest.newBuilder()
                         .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/"
                                 + model + ":generateContent?key=" + keyToUse))
-                        .timeout(Duration.ofSeconds(12))
+                        .timeout(Duration.ofSeconds(8))
                         .header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString(payload))
                         .build();
@@ -139,18 +143,62 @@ public class AiController {
         String text = body != null ? body.getOrDefault("text", "").trim() : "";
         String persona = body != null ? body.getOrDefault("persona", "maya").trim().toLowerCase() : "maya";
         String clientKey = body != null ? body.getOrDefault("apiKey", "").trim() : "";
+        String clientElevenKey = body != null ? body.getOrDefault("elevenLabsKey", "").trim() : "";
+        String customVoiceId = body != null ? body.getOrDefault("elevenVoiceId", "").trim() : "";
+        String mode = body != null ? body.getOrDefault("mode", "").trim().toLowerCase() : "";
+
         String keyToUse = (serverGeminiKey != null && !serverGeminiKey.isBlank())
                 ? serverGeminiKey.trim()
                 : clientKey;
+        String elevenKeyToUse = !clientElevenKey.isEmpty()
+                ? clientElevenKey
+                : (serverElevenLabsKey != null ? serverElevenLabsKey.trim() : "");
 
         if (text.isEmpty()) {
             return ResponseEntity.badRequest().build();
         }
         String clippedText = text.length() > 800 ? text.substring(0, 800) : text;
 
-        // Primary: Gemini 2.5 Flash native neural TTS (fast 5s budget so conversational call never stalls)
-        boolean fastMode = body != null && "fast".equalsIgnoreCase(body.getOrDefault("mode", ""));
-        if (!keyToUse.isEmpty() && !fastMode) {
+        // Tier 1: ElevenLabs low-latency Indian English voices (Bunty & Monika via eleven_turbo_v2_5)
+        if (!elevenKeyToUse.isEmpty() && !"indian-fast".equals(mode)) {
+            String voiceId = !customVoiceId.isEmpty()
+                    ? customVoiceId
+                    : ("aarav".equals(persona) ? "2I56yvR6ubAyIbBlNfn7" : "1qEiC6qsybMkmnNdVMbK");
+            try {
+                String elevenPayload = objectMapper.writeValueAsString(Map.of(
+                        "text", clippedText,
+                        "model_id", "eleven_turbo_v2_5",
+                        "voice_settings", Map.of(
+                                "stability", 0.48,
+                                "similarity_boost", 0.78,
+                                "style", 0.15,
+                                "use_speaker_boost", true
+                        )
+                ));
+                HttpRequest elevenReq = HttpRequest.newBuilder()
+                        .uri(URI.create("https://api.elevenlabs.io/v1/text-to-speech/"
+                                + URLEncoder.encode(voiceId, StandardCharsets.UTF_8)
+                                + "?optimize_streaming_latency=4&output_format=mp3_44100_128"))
+                        .timeout(Duration.ofSeconds(6))
+                        .header("xi-api-key", elevenKeyToUse)
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(elevenPayload))
+                        .build();
+                HttpResponse<byte[]> elevenResp = httpClient.send(elevenReq, HttpResponse.BodyHandlers.ofByteArray());
+                if (elevenResp.statusCode() >= 200 && elevenResp.statusCode() < 300 && elevenResp.body().length > 256) {
+                    return ResponseEntity.ok()
+                            .contentType(MediaType.parseMediaType("audio/mpeg"))
+                            .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                            .body(elevenResp.body());
+                }
+            } catch (Exception ignored) {
+                // Fall through cleanly to fast en-IN / Gemini TTS
+            }
+        }
+
+        // Tier 2 (Optional HD): Gemini 2.5 Flash native neural TTS (skipped in fast modes)
+        boolean skipGeminiTts = "fast".equals(mode) || "indian-fast".equals(mode);
+        if (!keyToUse.isEmpty() && !skipGeminiTts) {
             String voiceName = "aarav".equals(persona) ? "Charon" : "Kore";
             try {
                 String payload = objectMapper.writeValueAsString(Map.of(

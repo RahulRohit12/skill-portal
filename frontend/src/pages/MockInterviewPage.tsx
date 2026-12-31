@@ -126,10 +126,9 @@ const KNOWN_SKILLS = [
 ];
 
 const CANDIDATE_MODELS = [
+  'gemini-2.5-flash-lite',
   'gemini-2.0-flash',
   'gemini-2.5-flash',
-  'gemini-1.5-flash-latest',
-  'gemini-1.5-flash',
 ];
 
 function parseResumeLocally(rawText: string, fallbackName: string) {
@@ -221,8 +220,25 @@ export const MockInterviewPage: React.FC = () => {
     }
   });
   const [serverKeyConfigured, setServerKeyConfigured] = useState(false);
+  const [elevenLabsConfigured, setElevenLabsConfigured] = useState(false);
+  const [elevenLabsKey, setElevenLabsKey] = useState<string>(() => {
+    try {
+      return localStorage.getItem('skillportal_elevenlabs_api_key') || '';
+    } catch {
+      return '';
+    }
+  });
+  const [elevenVoiceId, setElevenVoiceId] = useState<string>(() => {
+    try {
+      return localStorage.getItem('skillportal_elevenlabs_voice_id') || '';
+    } catch {
+      return '';
+    }
+  });
   const [showKeyModal, setShowKeyModal] = useState(false);
   const [keyInput, setKeyInput] = useState('');
+  const [elevenInput, setElevenInput] = useState('');
+  const [voiceIdInput, setVoiceIdInput] = useState('');
 
   // Live Call State
   const [secondsLeft, setSecondsLeft] = useState(300);
@@ -243,7 +259,7 @@ export const MockInterviewPage: React.FC = () => {
   const [showCodePad, setShowCodePad] = useState(false);
   const [codeLang, setCodeLang] = useState<'java' | 'sql'>('java');
   const [codeDraft, setCodeDraft] = useState('');
-  const [voiceMode, setVoiceMode] = useState<'hd' | 'fast'>('hd');
+  const [voiceMode, setVoiceMode] = useState<'realtime' | 'hd'>('realtime');
   const [showTranscript, setShowTranscript] = useState(true);
   const [lastLatencyMs, setLastLatencyMs] = useState<number | null>(null);
   const [liveFeed, setLiveFeed] = useState<Array<{ role: 'interviewer' | 'candidate' | 'note'; text: string; tag?: string }>>([]);
@@ -271,7 +287,12 @@ export const MockInterviewPage: React.FC = () => {
   const stageRef = useRef<Stage>('upload');
   const micMutedRef = useRef<boolean>(false);
   const autoSendVoiceRef = useRef<boolean>(true);
-  const voiceModeRef = useRef<'hd' | 'fast'>('hd');
+  const voiceModeRef = useRef<'realtime' | 'hd'>('realtime');
+  const voicesCacheRef = useRef<SpeechSynthesisVoice[]>([]);
+  const speechKeepAliveRef = useRef<number | null>(null);
+  const elevenKeyRef = useRef<string>('');
+  const elevenVoiceRef = useRef<string>('');
+  const elevenServerRef = useRef<boolean>(false);
   const preloadedGreetingRef = useRef<{ persona: string; mode: string; bytes: ArrayBuffer } | null>(null);
   const answerInputRef = useRef<HTMLTextAreaElement>(null);
   const submitLatestRef = useRef<() => void>(() => {});
@@ -301,9 +322,36 @@ export const MockInterviewPage: React.FC = () => {
     voiceModeRef.current = voiceMode;
   }, [voiceMode]);
 
-  // Pre-warm Turn 1 greeting audio right in the lobby so joining starts talking in < 100ms
   useEffect(() => {
-    if (stage !== 'lobby') return;
+    elevenKeyRef.current = elevenLabsKey;
+  }, [elevenLabsKey]);
+
+  useEffect(() => {
+    elevenVoiceRef.current = elevenVoiceId;
+  }, [elevenVoiceId]);
+
+  useEffect(() => {
+    elevenServerRef.current = elevenLabsConfigured;
+  }, [elevenLabsConfigured]);
+
+  // Cache OS/browser neural voices cleanly as soon as available
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const refreshVoices = () => {
+      try {
+        voicesCacheRef.current = window.speechSynthesis.getVoices();
+      } catch {}
+    };
+    refreshVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', refreshVoices);
+    return () => {
+      window.speechSynthesis.removeEventListener?.('voiceschanged', refreshVoices);
+    };
+  }, []);
+
+  // Pre-warm Turn 1 greeting audio only when HD Server Audio is explicitly chosen
+  useEffect(() => {
+    if (stage !== 'lobby' || voiceMode !== 'hd') return;
     const greeting = 'Good morning! Welcome to the interview. How are you doing today?';
     if (
       preloadedGreetingRef.current?.persona === selectedPersonaId &&
@@ -315,8 +363,8 @@ export const MockInterviewPage: React.FC = () => {
     api
       .post(
         '/ai/tts',
-        { text: greeting, persona: selectedPersonaId, apiKey: apiKey.trim(), mode: voiceMode },
-        { responseType: 'arraybuffer', timeout: 10000 }
+        { text: greeting, persona: selectedPersonaId, apiKey: apiKey.trim(), mode: 'hd' },
+        { responseType: 'arraybuffer', timeout: 8000 }
       )
       .then((resp) => {
         if (!cancelled && resp.data && (resp.data as ArrayBuffer).byteLength > 256) {
@@ -333,12 +381,15 @@ export const MockInterviewPage: React.FC = () => {
     };
   }, [stage, selectedPersonaId, voiceMode, apiKey]);
 
-  // Check if backend Render server has GEMINI_API_KEY configured
+  // Check if backend Render server has GEMINI_API_KEY / ELEVENLABS_API_KEY configured
   useEffect(() => {
     api.get('/ai/status')
       .then((res) => {
         if (res.data?.data?.serverKeyConfigured) {
           setServerKeyConfigured(true);
+        }
+        if (res.data?.data?.elevenLabsConfigured) {
+          setElevenLabsConfigured(true);
         }
       })
       .catch(() => {});
@@ -410,8 +461,12 @@ export const MockInterviewPage: React.FC = () => {
 
   const stopSpeaking = () => {
     speechRunIdRef.current += 1;
+    if (speechKeepAliveRef.current) {
+      window.clearInterval(speechKeepAliveRef.current);
+      speechKeepAliveRef.current = null;
+    }
     try {
-      avatarHandleRef.current?.stopAudio();
+      avatarHandleRef.current?.stopLipSync();
     } catch {}
     try {
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -419,13 +474,59 @@ export const MockInterviewPage: React.FC = () => {
     setInterviewerSpeaking(false);
   };
 
-  const fetchTtsAudioBytes = async (spokenText: string, modeOverride?: 'hd' | 'fast'): Promise<ArrayBuffer | null> => {
-    const chosenMode = modeOverride ?? voiceModeRef.current;
+  const fetchTtsAudioBytes = async (
+    spokenText: string,
+    modeOverride?: 'hd' | 'indian-fast'
+  ): Promise<ArrayBuffer | null> => {
+    const localElevenKey = elevenKeyRef.current.trim();
+    const customVoice = elevenVoiceRef.current.trim();
+
+    // Zero-hop direct ElevenLabs Turbo v2.5 (Bunty / Monika Indian English ~250ms) when user enters key
+    if (localElevenKey && modeOverride !== 'indian-fast') {
+      const voiceId =
+        customVoice || (persona.id === 'aarav' ? '2I56yvR6ubAyIbBlNfn7' : '1qEiC6qsybMkmnNdVMbK');
+      try {
+        const res = await fetch(
+          `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(
+            voiceId
+          )}?optimize_streaming_latency=4&output_format=mp3_44100_128`,
+          {
+            method: 'POST',
+            headers: {
+              'xi-api-key': localElevenKey,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              text: spokenText.slice(0, 800),
+              model_id: 'eleven_turbo_v2_5',
+              voice_settings: {
+                stability: 0.48,
+                similarity_boost: 0.78,
+                style: 0.15,
+                use_speaker_boost: true,
+              },
+            }),
+          }
+        );
+        if (res.ok) {
+          const buf = await res.arrayBuffer();
+          if (buf.byteLength > 256) return buf;
+        }
+      } catch {}
+    }
+
     try {
       const resp = await api.post(
         '/ai/tts',
-        { text: spokenText, persona: persona.id, apiKey: apiKey.trim(), mode: chosenMode },
-        { responseType: 'arraybuffer', timeout: 10000 }
+        {
+          text: spokenText,
+          persona: persona.id,
+          apiKey: apiKey.trim(),
+          elevenLabsKey: localElevenKey,
+          elevenVoiceId: customVoice,
+          mode: modeOverride || 'hd',
+        },
+        { responseType: 'arraybuffer', timeout: 7000 }
       );
       if (resp.data && (resp.data as ArrayBuffer).byteLength > 256) {
         return resp.data as ArrayBuffer;
@@ -476,8 +577,8 @@ export const MockInterviewPage: React.FC = () => {
   };
 
   /**
-   * Speaks one or more queued segments concurrently pre-fetched in parallel so
-   * short micro-reactions begin immediately while the main question streams behind it.
+   * Instant 0ms Realtime voice + 3D phoneme lip-sync locked word-by-word (`onboundary`),
+   * or optional pre-rendered HD server audio when `voiceMode === 'hd'`.
    */
   const speakInterviewer = async (textOrParts: string | string[], onEndCallback?: () => void) => {
     const rawList = Array.isArray(textOrParts) ? textOrParts : [textOrParts];
@@ -490,8 +591,29 @@ export const MockInterviewPage: React.FC = () => {
     stopSpeaking();
     const runId = ++speechRunIdRef.current;
 
-    // Primary: Play neural studio voice directly through 3D WebGL CNN lip-sync avatar
-    if (avatarHandleRef.current) {
+    const voices =
+      voicesCacheRef.current.length > 0
+        ? voicesCacheRef.current
+        : typeof window !== 'undefined' && 'speechSynthesis' in window
+        ? window.speechSynthesis.getVoices()
+        : [];
+
+    const hasElevenLabs = Boolean(elevenKeyRef.current.trim() || elevenServerRef.current);
+    const hasNativeIndianVoice = voices.some((v) =>
+      /en[-_]?in|neerja|prabhat|rishi|veena|sangeeta|heera|ravi|lekha|india/i.test(v.lang + ' ' + v.name)
+    );
+
+    // Use Cloud audio when:
+    // 1) User toggled HD/Studio audio
+    // 2) ElevenLabs (Bunty / Monika) is active
+    // 3) Device browser has no native en-IN voice (e.g. Windows Chrome only has US voices) -> auto en-IN ~250ms!
+    const useCloudAudio =
+      avatarHandleRef.current &&
+      (voiceModeRef.current === 'hd' || hasElevenLabs || !hasNativeIndianVoice);
+
+    if (useCloudAudio && avatarHandleRef.current) {
+      const cloudMode: 'hd' | 'indian-fast' =
+        voiceModeRef.current === 'hd' || hasElevenLabs ? 'hd' : 'indian-fast';
       const greetingExact = 'Good morning! Welcome to the interview. How are you doing today?';
       const audioPromises = parts.map((segment) => {
         if (
@@ -501,7 +623,7 @@ export const MockInterviewPage: React.FC = () => {
         ) {
           return Promise.resolve(preloadedGreetingRef.current.bytes.slice(0));
         }
-        return fetchTtsAudioBytes(segment);
+        return fetchTtsAudioBytes(segment, cloudMode);
       });
 
       let playedAnyAudio = false;
@@ -532,7 +654,7 @@ export const MockInterviewPage: React.FC = () => {
       setInterviewerSpeaking(false);
     }
 
-    // Secondary: Browser Web Speech API fallback (for offline / speaker test in lobby)
+    // Zero-latency 0ms Native Indian English OS Voice + 3D phoneme lip-sync
     const combinedText = parts.join(' ');
     try {
       if (!('speechSynthesis' in window)) {
@@ -540,34 +662,74 @@ export const MockInterviewPage: React.FC = () => {
         return;
       }
       window.speechSynthesis.cancel();
-      const utt = new SpeechSynthesisUtterance(combinedText);
-      const voices = window.speechSynthesis.getVoices();
+      const genderRegex =
+        persona.id === 'maya'
+          ? /neerja|veena|sangeeta|heera|lekha|aria|jenny|zira|samantha|victoria|female/i
+          : /prabhat|rishi|ravi|hemant|guy|david|daniel|alex|male/i;
+
       const picked =
-        voices.find((v) => v.lang.startsWith('en-IN') && persona.voiceHint.test(v.name)) ||
+        voices.find((v) => /en[-_]?in/i.test(v.lang) && /natural|online|google/i.test(v.name) && genderRegex.test(v.name)) ||
+        voices.find((v) => /en[-_]?in/i.test(v.lang) && genderRegex.test(v.name)) ||
+        voices.find((v) => /en[-_]?in/i.test(v.lang)) ||
+        voices.find((v) => v.lang.startsWith('en') && genderRegex.test(v.name)) ||
         voices.find((v) => v.lang.startsWith('en') && persona.voiceHint.test(v.name)) ||
         voices.find((v) => v.lang.startsWith('en'));
+
+      const utt = new SpeechSynthesisUtterance(combinedText);
       if (picked) utt.voice = picked;
-      utt.rate = 1.04;
-      utt.pitch = persona.pitch;
-      utt.onstart = () => {
-        if (runId === speechRunIdRef.current) setInterviewerSpeaking(true);
+      utt.lang = picked?.lang || 'en-IN';
+      utt.rate = 0.99;
+      utt.pitch = persona.id === 'maya' ? 1.04 : 0.94;
+
+      const cleanupWatchdog = () => {
+        if (speechKeepAliveRef.current) {
+          window.clearInterval(speechKeepAliveRef.current);
+          speechKeepAliveRef.current = null;
+        }
       };
-      utt.onboundary = () => {
-        if (runId === speechRunIdRef.current) setWordPulseCount((c) => c + 1);
+
+      // Chrome pauses long SpeechSynthesis silently after ~14s without pause/resume pulse
+      speechKeepAliveRef.current = window.setInterval(() => {
+        try {
+          if (window.speechSynthesis.speaking) {
+            window.speechSynthesis.pause();
+            window.speechSynthesis.resume();
+          }
+        } catch {}
+      }, 6000);
+
+      utt.onstart = () => {
+        if (runId !== speechRunIdRef.current) return;
+        setInterviewerSpeaking(true);
+        avatarHandleRef.current?.startTextLipSync(combinedText);
+      };
+      utt.onboundary = (ev: SpeechSynthesisEvent) => {
+        if (runId !== speechRunIdRef.current) return;
+        setWordPulseCount((c) => c + 1);
+        avatarHandleRef.current?.syncCharIndex(ev.charIndex);
       };
       utt.onend = () => {
+        cleanupWatchdog();
         if (runId !== speechRunIdRef.current) return;
+        avatarHandleRef.current?.stopLipSync();
         setInterviewerSpeaking(false);
         onEndCallback?.();
       };
       utt.onerror = () => {
+        cleanupWatchdog();
         if (runId !== speechRunIdRef.current) return;
+        avatarHandleRef.current?.stopLipSync();
         setInterviewerSpeaking(false);
         onEndCallback?.();
       };
+
+      // Start lip-sync immediately on same frame and speak with zero HTTP wait
+      setInterviewerSpeaking(true);
+      avatarHandleRef.current?.startTextLipSync(combinedText);
       window.speechSynthesis.speak(utt);
     } catch {
       if (runId === speechRunIdRef.current) {
+        avatarHandleRef.current?.stopLipSync();
         setInterviewerSpeaking(false);
         onEndCallback?.();
       }
@@ -625,7 +787,7 @@ export const MockInterviewPage: React.FC = () => {
         silenceTimerRef.current = window.setTimeout(() => {
           clearAutoSendTimers();
           submitLatestRef.current();
-        }, 1450);
+        }, 1000);
       };
 
       rec.onstart = () => setIsListening(true);
@@ -971,47 +1133,28 @@ Projects:
     }
 
     const transcriptText = historyTurns
-      .slice(-6)
-      .map((t, i) => `Turn ${i + 1} [${t.category}]: Q="${t.question}" | A="${t.answer}" (Score ${t.score})`)
+      .slice(-4)
+      .map((t, i) => `T${i + 1}[${t.category}]: Q="${t.question.slice(0, 90)}" | A="${t.answer.slice(0, 140)}"`)
       .join('\n');
 
     const roundGuidance =
       nextIdx === 2
-        ? `Candidate just answered your greeting. Briefly respond warmly, introduce yourself as ${persona.name} (${persona.role}), mention you will assess their ${skills.slice(0, 3).join(', ')} fundamentals and projects, and ask them to introduce themselves.`
+        ? `Candidate answered your greeting. Briefly reply warmly, introduce yourself as ${persona.name} (${persona.role}), mention you will assess ${skills.slice(0, 3).join(', ')}, and ask them to introduce themselves.`
         : isFinalQ
-        ? `This is the FINAL question (turn ${nextIdx} of ${totalQuestions}). Ask a realistic Indian IT closing HR question (relocation/office/joining readiness + "Do you have any questions for us?").`
+        ? `FINAL turn (${nextIdx}/${totalQuestions}): ask realistic Indian IT closing HR readiness + "Do you have any questions for us?"`
         : focusType === 'Behavioral & HR'
-        ? `Keep questioning naturally across HR, team conflict, strengths/weaknesses, project ownership, and company readiness.`
-        : `Conduct an adaptive Indian IT technical & project interview grounded STRICTLY in the candidate's declared skills (${skills.join(', ')}) and resume. Ask ONE sharp follow-up OR transition smoothly across Core Fundamentals/OOP -> Coding/DSA -> SQL/Database -> Project Architecture & Real-World Production Scenarios (never assume frameworks they didn't list). If asking to write Java code or an SQL query, set "needsCodePad": true.`;
+        ? `Ask one sharp behavioral/ownership question based on their latest answer.`
+        : `Probe ONLY declared skills (${skills.join(', ')}) & resume projects. Ask ONE crisp follow-up OR transition smoothly (Fundamentals -> Coding -> SQL -> Project Scenarios). Set "needsCodePad":true if asking to write code/SQL.`;
 
-    const systemCtx = `You are ${persona.name} (${persona.role}), a realistic Senior Technical Interviewer / HR Manager at an Indian IT company interviewing ${candidateFirst} for "${primaryRole}" (${level}).
-Be perceptive, human-like, responsive, and objective—reference the exact technical words the candidate just spoke or coded! Challenge shallow or textbook answers with a sharp follow-up; do NOT flatter wrong answers; accept "I don't know" gracefully.
-If the candidate asks to repeat, clarify, or give a small hint, respond helpfully, set "advanceTurn": false, and keep the SAME topic/question rephrased so they don't lose a question!
-Declared Skills (ONLY probe these): ${skills.join(', ')}
-Resume Highlights: ${projectHighlights.join(' | ')}
-Resume Text: ${resumeText.slice(0, 2200)}
-Interview Focus: ${focusType}
-Turn Progress: Question ${nextIdx} of ${totalQuestions}
-
-Conversation History:
-${transcriptText || 'Turn 1: Good morning! Welcome to the interview. How are you doing today?'}
-
-Latest Question Asked: "${prevQuestion}"
-Candidate's Latest Spoken/Coded Answer: "${candidateAnswer}"
-
-Instruction: ${roundGuidance}
-
-Return STRICT JSON only:
-{
-  "reaction": "1 short natural spoken reaction showing you directly understood what they just said (max 18 words)",
-  "score": 78,
-  "category": "HR & Communication|Core Technical|Coding & DSA|SQL & Database|Project & Scenarios",
-  "strength": "1 crisp specific strength in their answer",
-  "fix": "1 concrete technical mistake or improvement tip (empty if greeting or clarification)",
-  "needsCodePad": false,
-  "advanceTurn": true,
-  "question": "Your single natural spoken next question or rephrased clarification (max 30 words)"
-}`;
+    const systemCtx = `You are ${persona.name} (${persona.role}), Indian IT interviewer interviewing ${candidateFirst} for ${primaryRole} (${level}).
+Evaluate objectively—reference candidate's exact words; probe shallow answers; accept "I don't know". If candidate asks to repeat/clarify/hint, set "advanceTurn":false & rephrase same question.
+Skills: ${skills.join(', ')}
+Projects: ${projectHighlights.slice(0, 2).join(' | ')}
+History:\n${transcriptText || 'T1: Greeting'}
+Asked: "${prevQuestion}"
+Answer: "${(candidateAnswer || '').slice(0, 700)}"
+Rule: ${roundGuidance}
+JSON only: {"reaction":"max 14w direct reaction","score":75,"category":"HR & Communication|Core Technical|Coding & DSA|SQL & Database|Project & Scenarios","strength":"short strength","fix":"short fix","needsCodePad":false,"advanceTurn":true,"question":"max 26w spoken next question"}`;
 
     const parseJsonReply = (rawOut: string) => {
       const match = rawOut.match(/\{[\s\S]*\}/);
@@ -1047,7 +1190,7 @@ Return STRICT JSON only:
         const genCfg: Record<string, any> = {
           responseMimeType: 'application/json',
           temperature: 0.55,
-          maxOutputTokens: 450,
+          maxOutputTokens: 260,
         };
         if (model.includes('2.5')) {
           genCfg.thinkingConfig = { thinkingBudget: 0 };
@@ -1524,41 +1667,71 @@ Return STRICT JSON only:
               type="button"
               onClick={() => {
                 setKeyInput(apiKey);
+                setElevenInput(elevenLabsKey);
+                setVoiceIdInput(elevenVoiceId);
                 setShowKeyModal((v) => !v);
               }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer"
             >
               <Key className={`w-3.5 h-3.5 ${apiKey || serverKeyConfigured ? 'text-emerald-500' : 'text-amber-500'}`} />
               <span>
-                {apiKey || serverKeyConfigured ? 'Gemini Real-Time Ready' : 'Link Gemini Key'}
+                {elevenLabsKey || elevenLabsConfigured
+                  ? 'ElevenLabs Indian + Gemini Ready'
+                  : apiKey || serverKeyConfigured
+                  ? 'Gemini + Voice Keys'
+                  : 'Link AI & Voice Keys'}
               </span>
             </button>
           </div>
 
           {showKeyModal && (
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] flex flex-col sm:flex-row items-center gap-2.5 text-xs">
-              <input
-                type="password"
-                value={keyInput}
-                onChange={(e) => setKeyInput(e.target.value)}
-                placeholder="Paste your Gemini API key (AIza...) — shared with AI Mentor & Skillex"
-                className="flex-1 w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2a2a30] text-zinc-900 dark:text-white outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  const trimmed = keyInput.trim();
-                  setApiKey(trimmed);
-                  try {
-                    localStorage.setItem('skillportal_gemini_api_key', trimmed);
-                    window.dispatchEvent(new Event('skillex-gemini-key-updated'));
-                  } catch {}
-                  setShowKeyModal(false);
-                }}
-                className="px-4 py-2 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 font-semibold cursor-pointer"
-              >
-                Save Key
-              </button>
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] space-y-2.5 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input
+                  type="password"
+                  value={keyInput}
+                  onChange={(e) => setKeyInput(e.target.value)}
+                  placeholder="Gemini API Key (AIza...) — fast AI interview engine"
+                  className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2a2a30] text-zinc-900 dark:text-white outline-none"
+                />
+                <input
+                  type="password"
+                  value={elevenInput}
+                  onChange={(e) => setElevenInput(e.target.value)}
+                  placeholder="Optional ElevenLabs Key (for Bunty / Monika Indian voice)"
+                  className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2a2a30] text-zinc-900 dark:text-white outline-none"
+                />
+              </div>
+              <div className="flex flex-col sm:flex-row items-center gap-2.5">
+                <input
+                  type="text"
+                  value={voiceIdInput}
+                  onChange={(e) => setVoiceIdInput(e.target.value)}
+                  placeholder="Optional ElevenLabs Voice ID (blank = Bunty 2I56yvR6ubAyIbBlNfn7 / Monika)"
+                  className="flex-1 w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2a2a30] text-zinc-900 dark:text-white outline-none font-mono text-[11px]"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const trimmed = keyInput.trim();
+                    const trimmedEleven = elevenInput.trim();
+                    const trimmedVoice = voiceIdInput.trim();
+                    setApiKey(trimmed);
+                    setElevenLabsKey(trimmedEleven);
+                    setElevenVoiceId(trimmedVoice);
+                    try {
+                      localStorage.setItem('skillportal_gemini_api_key', trimmed);
+                      localStorage.setItem('skillportal_elevenlabs_api_key', trimmedEleven);
+                      localStorage.setItem('skillportal_elevenlabs_voice_id', trimmedVoice);
+                      window.dispatchEvent(new Event('skillex-gemini-key-updated'));
+                    } catch {}
+                    setShowKeyModal(false);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 font-semibold cursor-pointer shrink-0"
+                >
+                  Save Keys
+                </button>
+              </div>
             </div>
           )}
 
@@ -1748,6 +1921,17 @@ Return STRICT JSON only:
                   <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#26262a]">
                     <button
                       type="button"
+                      onClick={() => setVoiceMode('realtime')}
+                      className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                        voiceMode === 'realtime'
+                          ? 'bg-white dark:bg-[#141416] text-emerald-600 dark:text-emerald-400 shadow-sm'
+                          : 'text-zinc-500 dark:text-zinc-400'
+                      }`}
+                    >
+                      Instant (0ms)
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setVoiceMode('hd')}
                       className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold cursor-pointer ${
                         voiceMode === 'hd'
@@ -1755,18 +1939,7 @@ Return STRICT JSON only:
                           : 'text-zinc-500 dark:text-zinc-400'
                       }`}
                     >
-                      HD Neural
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setVoiceMode('fast')}
-                      className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold cursor-pointer ${
-                        voiceMode === 'fast'
-                          ? 'bg-white dark:bg-[#141416] text-emerald-600 dark:text-emerald-400 shadow-sm'
-                          : 'text-zinc-500 dark:text-zinc-400'
-                      }`}
-                    >
-                      Ultra-Fast
+                      HD Audio
                     </button>
                   </div>
                 </div>
@@ -1822,11 +1995,11 @@ Return STRICT JSON only:
 
               <button
                 type="button"
-                onClick={() => setVoiceMode((m) => (m === 'hd' ? 'fast' : 'hd'))}
+                onClick={() => setVoiceMode((m) => (m === 'realtime' ? 'hd' : 'realtime'))}
                 className="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-[11px] font-semibold text-zinc-700 dark:text-zinc-200 cursor-pointer"
-                title="Switch between studio neural voice and ultra-fast ~250ms voice"
+                title="Instant 0ms live voice vs HD server audio"
               >
-                {voiceMode === 'fast' ? 'Ultra-Fast Voice' : 'HD Neural Voice'}
+                {voiceMode === 'realtime' ? 'Instant Voice (0ms)' : 'HD Audio'}
               </button>
 
               <span className="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-xs font-mono font-semibold text-zinc-900 dark:text-white tabular-nums flex items-center gap-1.5">
