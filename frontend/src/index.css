@@ -422,6 +422,47 @@ html:not(.dark) :is(
   animation: flameFlicker 0.55s ease-in-out infinite;
 }
 
+@keyframes crownFloat {
+  0%, 100% { transform: translateY(0px) rotate(-2deg); }
+  50% { transform: translateY(-4px) rotate(2deg); }
+}
+
+@keyframes streakFlame {
+  0%, 100% { transform: scale(1) rotate(-2deg); }
+  50% { transform: scale(1.1) rotate(3deg); }
+}
+
+.animate-crown-float {
+  animation: crownFloat 2.8s ease-in-out infinite;
+}
+
+.animate-streak-flame {
+  animation: streakFlame 2.2s ease-in-out infinite;
+}
+
+.dashboard-spotlight {
+  position: relative;
+}
+
+.dashboard-spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(56, 189, 248, 0.08),
+    transparent 65%
+  );
+}
+
+.dashboard-spotlight:hover::after {
+  opacity: 1;
+}
+
 /* Crisp A4 ATS Resume Print Rules */
 @page {
   size: A4 portrait;

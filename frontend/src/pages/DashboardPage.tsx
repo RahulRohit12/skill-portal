@@ -15,7 +15,8 @@ import {
   ArrowRight,
   Trophy,
   X,
-  Search
+  Search,
+  Mic
 } from 'lucide-react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -104,7 +105,7 @@ const PodiumAvatar: React.FC<{
   return (
     <div className="relative flex flex-col items-center">
       {isGold && (
-        <svg className="w-5 h-5 text-amber-400 mb-1" viewBox="0 0 24 24" fill="currentColor">
+        <svg className="w-5 h-5 text-amber-400 mb-1 animate-crown-float drop-shadow-[0_2px_6px_rgba(251,191,36,0.45)]" viewBox="0 0 24 24" fill="currentColor">
           <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm0 2h14v2H5v-2z" />
         </svg>
       )}
@@ -299,16 +300,23 @@ export const DashboardPage: React.FC = () => {
     fetchLiveLeaderboard(false, 100);
   };
 
+  const handleSpotlightMove = (e: React.MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  };
+
   const renderDashBar = (percentage: number, fillClass = 'bg-sky-400') => {
     const totalSegments = 12;
     const filledSegments = percentage > 0 ? Math.max(1, Math.round((percentage / 100) * totalSegments)) : 0;
 
     return (
-      <div className="flex items-center gap-[3px]">
+      <div className="group/bar flex items-center gap-[3px]">
         {Array.from({ length: totalSegments }).map((_, idx) => (
           <div
             key={idx}
-            className={`w-1.5 h-3.5 rounded-[2px] transition-all duration-500 ${
+            style={{ transitionDelay: `${idx * 18}ms` }}
+            className={`w-1.5 h-3.5 rounded-[2px] transition-all duration-300 group-hover/bar:scale-y-125 ${
               idx < filledSegments ? fillClass : 'bg-slate-200 dark:bg-[#25252b]'
             }`}
           />
@@ -333,7 +341,10 @@ export const DashboardPage: React.FC = () => {
   return (
     <div className="space-y-5 max-w-[1460px] mx-auto pb-12">
       {/* 1. INTERACTIVE ARCHITECTURAL HERO SECTION */}
-      <section className="animate-fade-up relative rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] hover:border-zinc-300 dark:hover:border-[#323238] transition-colors p-5 sm:p-6 overflow-hidden">
+      <section
+        onMouseMove={handleSpotlightMove}
+        className="animate-fade-up dashboard-spotlight relative rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] hover:border-zinc-300 dark:hover:border-[#323238] transition-colors p-5 sm:p-6 overflow-hidden"
+      >
         <div className="absolute inset-0 bg-[radial-gradient(#d4d4d8_1px,transparent_1px)] dark:bg-[radial-gradient(#27272a_1px,transparent_1px)] [background-size:20px_20px] opacity-35 dark:opacity-30 pointer-events-none" />
         <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-zinc-400/50 dark:via-zinc-500/40 to-transparent pointer-events-none" />
 
@@ -383,6 +394,13 @@ export const DashboardPage: React.FC = () => {
               >
                 <ScrollText className="w-3.5 h-3.5 text-emerald-400" />
                 <span>ATS Resume</span>
+              </Link>
+              <Link
+                to="/mock-interview"
+                className="px-3.5 py-2 rounded-xl bg-[#18181c] hover:bg-[#212128] active:scale-[0.98] border border-[#26262d] hover:border-rose-500/40 text-slate-200 text-xs font-medium inline-flex items-center gap-1.5 transition-all duration-150"
+              >
+                <Mic className="w-3.5 h-3.5 text-rose-400" />
+                <span>Mock Interview</span>
               </Link>
               <button
                 type="button"
@@ -450,7 +468,8 @@ export const DashboardPage: React.FC = () => {
         <div className="lg:col-span-7 space-y-5 min-w-0">
           {/* Card 1: My Learning */}
           <div
-            className="animate-fade-up bg-[#111113] border border-[#1f1f24] rounded-2xl p-5 space-y-5"
+            onMouseMove={handleSpotlightMove}
+            className="animate-fade-up dashboard-spotlight bg-[#111113] border border-[#1f1f24] hover:border-[#2c2c34] rounded-2xl p-5 space-y-5 transition-colors"
             style={{ animationDelay: '60ms' }}
           >
             <div className="flex items-center justify-between gap-2">
@@ -660,7 +679,8 @@ export const DashboardPage: React.FC = () => {
 
         {/* RIGHT COLUMN (5 Cols): REAL-TIME LIVE COHORT LEADERBOARD WITH STUDENT PORTRAITS */}
         <div
-          className="animate-fade-up lg:col-span-5 bg-[#111113] border border-[#1f1f24] rounded-2xl p-5 sm:p-6 min-w-0"
+          onMouseMove={handleSpotlightMove}
+          className="animate-fade-up dashboard-spotlight lg:col-span-5 bg-[#111113] border border-[#1f1f24] hover:border-[#2c2c34] rounded-2xl p-5 sm:p-6 min-w-0 transition-colors"
           style={{ animationDelay: '90ms' }}
         >
           <div className="flex items-center justify-between mb-4 gap-2">

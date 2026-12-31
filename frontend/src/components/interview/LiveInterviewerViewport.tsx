@@ -66,47 +66,65 @@ const ALL_VISEMES: VisemeKey[] = [
 ];
 
 const ROCKETBOX_MORPH_MAP: Record<string, string[]> = {
-  viseme_sil: [],
-  viseme_PP: ['h_expressions.MPB_Up_h', 'h_expressions.MPB_Down_h'],
-  viseme_FF: ['h_expressions.FV_h'],
-  viseme_TH: ['h_expressions.TD_I_h'],
-  viseme_DD: ['h_expressions.TD_I_h'],
-  viseme_kk: ['h_expressions.KG_h'],
-  viseme_CH: ['h_expressions.SH_CH_h'],
-  viseme_SS: ['h_expressions.S_h'],
-  viseme_nn: ['h_expressions.TD_I_h'],
-  viseme_RR: ['h_expressions.UH_OO_h'],
-  viseme_aa: ['h_expressions.AE_AA_h'],
-  viseme_E: ['h_expressions.Ax_E_h'],
-  viseme_I: ['h_expressions.TD_I_h'],
-  viseme_O: ['h_expressions.AO_a_h'],
-  viseme_U: ['h_expressions.UW_U_h'],
-  eyeBlinkLeft: ['h_expressions.LeyeClose_h'],
-  eyeBlinkRight: ['h_expressions.ReyeClose_h'],
-  browInnerUp: ['h_expressions.LbrowUp_h', 'h_expressions.RbrowUp_h'],
-  jawOpen: ['h_expressions.MouthOpen_h'],
-  mouthPucker: ['h_expressions.Kiss_h'],
-  mouthFunnel: [],
-  mouthRollLower: [],
-  mouthClose: [],
-  mouthPressLeft: [],
-  mouthPressRight: [],
+  viseme_sil: ['viseme_sil'],
+  viseme_PP: ['viseme_PP', 'h_expressions.MPB_Up_h', 'h_expressions.MPB_Down_h'],
+  viseme_FF: ['viseme_FF', 'h_expressions.FV_h'],
+  viseme_TH: ['viseme_TH', 'h_expressions.TD_I_h'],
+  viseme_DD: ['viseme_DD', 'h_expressions.TD_I_h'],
+  viseme_kk: ['viseme_kk', 'h_expressions.KG_h'],
+  viseme_CH: ['viseme_CH', 'h_expressions.SH_CH_h'],
+  viseme_SS: ['viseme_SS', 'h_expressions.S_h'],
+  viseme_nn: ['viseme_nn', 'h_expressions.TD_I_h'],
+  viseme_RR: ['viseme_RR', 'h_expressions.UH_OO_h'],
+  viseme_aa: ['viseme_aa', 'h_expressions.AE_AA_h'],
+  viseme_E: ['viseme_E', 'h_expressions.Ax_E_h'],
+  viseme_I: ['viseme_I', 'h_expressions.TD_I_h'],
+  viseme_O: ['viseme_O', 'h_expressions.AO_a_h'],
+  viseme_U: ['viseme_U', 'h_expressions.UW_U_h'],
+  eyeBlinkLeft: ['eyeBlinkLeft', 'h_expressions.LeyeClose_h'],
+  eyeBlinkRight: ['eyeBlinkRight', 'h_expressions.ReyeClose_h'],
+  eyeSquintLeft: ['eyeSquintLeft'],
+  eyeSquintRight: ['eyeSquintRight'],
+  eyeLookDownLeft: ['eyeLookDownLeft'],
+  eyeLookDownRight: ['eyeLookDownRight'],
+  eyeLookUpLeft: ['eyeLookUpLeft'],
+  eyeLookUpRight: ['eyeLookUpRight'],
+  eyeLookInLeft: ['eyeLookInLeft'],
+  eyeLookInRight: ['eyeLookInRight'],
+  eyeLookOutLeft: ['eyeLookOutLeft'],
+  eyeLookOutRight: ['eyeLookOutRight'],
+  browInnerUp: ['browInnerUp', 'h_expressions.LbrowUp_h', 'h_expressions.RbrowUp_h'],
+  browOuterUpLeft: ['browOuterUpLeft'],
+  browOuterUpRight: ['browOuterUpRight'],
+  cheekSquintLeft: ['cheekSquintLeft'],
+  cheekSquintRight: ['cheekSquintRight'],
+  jawOpen: ['jawOpen', 'h_expressions.MouthOpen_h'],
+  mouthPucker: ['mouthPucker', 'h_expressions.Kiss_h'],
+  mouthFunnel: ['mouthFunnel'],
+  mouthRollLower: ['mouthRollLower'],
+  mouthClose: ['mouthClose'],
+  mouthPressLeft: ['mouthPressLeft'],
+  mouthPressRight: ['mouthPressRight'],
+  mouthSmileLeft: ['mouthSmileLeft'],
+  mouthSmileRight: ['mouthSmileRight'],
+  mouthLowerDownLeft: ['mouthLowerDownLeft'],
+  mouthLowerDownRight: ['mouthLowerDownRight'],
 };
 
 const VISEME_GAIN: Partial<Record<VisemeKey, number>> = {
-  aa: 0.62,
-  E: 0.92,
-  I: 0.9,
-  O: 0.78,
+  aa: 0.72,
+  E: 0.95,
+  I: 0.92,
+  O: 0.85,
   U: 0.95,
-  PP: 1.05,
+  PP: 1.0,
   FF: 1.0,
-  TH: 0.75,
-  DD: 0.7,
-  kk: 0.7,
-  RR: 0.72,
-  SS: 0.75,
-  CH: 0.82,
+  TH: 0.82,
+  DD: 0.78,
+  kk: 0.76,
+  RR: 0.78,
+  SS: 0.82,
+  CH: 0.86,
 };
 
 function buildPhonemeTimeline(text: string): PhonemeFrame[] {
@@ -782,12 +800,21 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
             if (totalEnergy < 0.14) targetVisemes.PP = 0.45;
           }
         }
+        // 2.5 Safety lip cadence whenever speaking flag is true without explicit stream cursor
+        else if (st.speaking && !st.audioPlaying && !st.textLipSyncActive) {
+          isSpeakingNow = true;
+          const syll = Math.max(0, Math.sin(t * 10.5));
+          const alt = Math.max(0, Math.cos(t * 7.2));
+          targetVisemes.aa = syll * 0.55;
+          targetVisemes.E = alt * 0.45;
+          targetVisemes.O = Math.max(0, Math.sin(t * 5.3)) * 0.35;
+        }
 
         // Apply mouth & jaw morphs smoothly at 60fps
         for (const v of ALL_VISEMES) {
           const gain = VISEME_GAIN[v] ?? 1;
           const val = (targetVisemes[v] ?? 0) * gain;
-          const speed = dtMs / (v === 'PP' || v === 'FF' ? 58 : 88);
+          const speed = dtMs / (v === 'PP' || v === 'FF' ? 52 : 78);
           setMorphSmooth(`viseme_${v}`, val, speed);
         }
 
@@ -798,11 +825,21 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
           targetVisemes.O ?? 0,
           targetVisemes.U ?? 0
         );
-        setMorphSmooth('jawOpen', 0.22 * vowelOpen * (1 - (targetVisemes.PP ?? 0)), dtMs / 85);
-        setMorphSmooth('mouthPucker', (targetVisemes.U ?? 0) * 0.85 + (targetVisemes.O ?? 0) * 0.5, dtMs / 100);
+        const jawAmount = 0.28 * vowelOpen * (1 - (targetVisemes.PP ?? 0));
+        setMorphSmooth('jawOpen', jawAmount, dtMs / 75);
+        setMorphSmooth('mouthLowerDownLeft', jawAmount * 0.55, dtMs / 80);
+        setMorphSmooth('mouthLowerDownRight', jawAmount * 0.55, dtMs / 80);
+        setMorphSmooth('mouthPucker', (targetVisemes.U ?? 0) * 0.8 + (targetVisemes.O ?? 0) * 0.45, dtMs / 95);
+        setMorphSmooth('mouthFunnel', (targetVisemes.O ?? 0) * 0.45 + (targetVisemes.CH ?? 0) * 0.35, dtMs / 95);
 
-        // Warm empathetic facial micro-smile while listening/welcoming
-        const smileTarget = st.thinking ? 0.05 : st.listening ? 0.24 : isSpeakingNow ? 0.14 : 0.18;
+        // Warm empathetic Duchenne smile + eye/cheek squint while welcoming & listening
+        const smileTarget = st.thinking ? 0.08 : st.listening ? 0.28 : isSpeakingNow ? 0.16 : 0.22;
+        setMorphLerp('mouthSmileLeft', smileTarget, 1 - Math.exp(-dtSec * 4.5));
+        setMorphLerp('mouthSmileRight', smileTarget, 1 - Math.exp(-dtSec * 4.5));
+        setMorphLerp('cheekSquintLeft', smileTarget * 0.65, 1 - Math.exp(-dtSec * 4));
+        setMorphLerp('cheekSquintRight', smileTarget * 0.65, 1 - Math.exp(-dtSec * 4));
+        setMorphLerp('eyeSquintLeft', smileTarget * 0.4, 1 - Math.exp(-dtSec * 4));
+        setMorphLerp('eyeSquintRight', smileTarget * 0.4, 1 - Math.exp(-dtSec * 4));
         for (const sm of smileMorphTargets) {
           const inf = sm.mesh.morphTargetInfluences;
           if (inf) inf[sm.idx] = THREE.MathUtils.lerp(inf[sm.idx], smileTarget, 1 - Math.exp(-dtSec * 4));
@@ -820,25 +857,41 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
         setMorphLerp('eyeBlinkLeft', blinkWeight, 1);
         setMorphLerp('eyeBlinkRight', blinkWeight, 1);
 
-        const browTarget = st.thinking ? 0.18 : st.listening ? 0.1 : isSpeakingNow ? 0.09 + 0.07 * vowelOpen : 0.05;
-        browLevel += (browTarget - browLevel) * (1 - Math.exp(-dtMs / 320));
+        const browTarget = st.thinking ? 0.24 : st.listening ? 0.14 : isSpeakingNow ? 0.12 + 0.08 * vowelOpen : 0.06;
+        browLevel += (browTarget - browLevel) * (1 - Math.exp(-dtMs / 300));
         setMorphLerp('browInnerUp', browLevel, 1 - Math.exp(-dtMs / 70));
+        setMorphLerp('browOuterUpLeft', browLevel * 0.6, 1 - Math.exp(-dtMs / 80));
+        setMorphLerp('browOuterUpRight', browLevel * 0.6, 1 - Math.exp(-dtMs / 80));
 
-        // Realistic human gaze micro-saccades + thinking upward glance + eye-to-eye lock
+        // Realistic human gaze micro-saccades + ARKit eyeLook blendshapes + bone eye-to-eye lock
         if (t >= nextSaccadeAt) {
           nextSaccadeAt = t + 1.8 + Math.random() * 2.4;
           saccadeX = (Math.random() - 0.5) * 0.025;
           saccadeY = (Math.random() - 0.5) * 0.018;
         }
         const desiredEyeYaw = st.thinking
-          ? 0.11 + saccadeX
-          : pointerLookX * 0.09 + saccadeX;
+          ? 0.12 + saccadeX
+          : pointerLookX * 0.11 + saccadeX;
         const desiredEyePitch = st.thinking
-          ? -0.07 + saccadeY
-          : pointerLookY * 0.06 + saccadeY;
+          ? -0.08 + saccadeY
+          : pointerLookY * 0.07 + saccadeY;
         const eyeSmooth = 1 - Math.exp(-dtSec * 13);
         eyeYaw += (desiredEyeYaw - eyeYaw) * eyeSmooth;
         eyePitch += (desiredEyePitch - eyePitch) * eyeSmooth;
+
+        // Drive both Eye bones AND ARKit eyeLook* morph targets for crisp visible eye contact!
+        const lookUp = Math.max(0, -eyePitch * 3.2);
+        const lookDown = Math.max(0, eyePitch * 3.2);
+        const lookLeft = Math.max(0, -eyeYaw * 3.2);
+        const lookRight = Math.max(0, eyeYaw * 3.2);
+        setMorphLerp('eyeLookUpLeft', lookUp, 0.35);
+        setMorphLerp('eyeLookUpRight', lookUp, 0.35);
+        setMorphLerp('eyeLookDownLeft', lookDown, 0.35);
+        setMorphLerp('eyeLookDownRight', lookDown, 0.35);
+        setMorphLerp('eyeLookOutLeft', lookLeft, 0.35);
+        setMorphLerp('eyeLookInRight', lookLeft, 0.35);
+        setMorphLerp('eyeLookInLeft', lookRight, 0.35);
+        setMorphLerp('eyeLookOutRight', lookRight, 0.35);
 
         const eyeDelta = new THREE.Quaternion().setFromEuler(new THREE.Euler(eyePitch, eyeYaw, 0, 'YXZ'));
         for (const eb of eyeBones) {

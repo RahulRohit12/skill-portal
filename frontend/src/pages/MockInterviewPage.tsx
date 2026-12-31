@@ -878,20 +878,27 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
     if (useCloudAudio) {
       const cloudMode: 'hd' | 'indian-fast' = hasStudioNeuralCloud ? 'hd' : 'indian-fast';
       const greetingExact = 'Good morning! Welcome to the interview. How are you doing today?';
-      // Keep reaction + question unified into a single coherent TTS call (<= 240 chars)
-      // to avoid concurrent Gemini TTS 429 rate-limits on Turn 2+!
+      // Keep reaction + question unified into a single fluent audio clip (<= 380 chars)
+      // and pipeline any second chunk while the first plays to eliminate mid-sentence dead air.
       const mergedTurn = parts.join(' ');
-      const sentenceQueue = splitSpeechSentences(mergedTurn, 240);
+      const sentenceQueue = splitSpeechSentences(mergedTurn, 380);
+
+      const loadSegment = (seg: string): Promise<ArrayBuffer | null> =>
+        seg === greetingExact &&
+        preloadedGreetingRef.current?.persona === persona.id &&
+        preloadedGreetingRef.current?.mode === voiceModeRef.current
+          ? Promise.resolve(preloadedGreetingRef.current.bytes.slice(0))
+          : fetchTtsAudioBytes(seg, cloudMode);
+
+      let nextAudioPromise: Promise<ArrayBuffer | null> | null =
+        sentenceQueue.length > 0 ? loadSegment(sentenceQueue[0]) : null;
 
       let playedAnyAudio = false;
       for (let i = 0; i < sentenceQueue.length; i++) {
         const segment = sentenceQueue[i];
-        const audioBytes =
-          segment === greetingExact &&
-          preloadedGreetingRef.current?.persona === persona.id &&
-          preloadedGreetingRef.current?.mode === voiceModeRef.current
-            ? preloadedGreetingRef.current.bytes.slice(0)
-            : await fetchTtsAudioBytes(segment, cloudMode);
+        const curPromise = nextAudioPromise || loadSegment(segment);
+        nextAudioPromise = i + 1 < sentenceQueue.length ? loadSegment(sentenceQueue[i + 1]) : null;
+        const audioBytes = await curPromise;
         if (runId !== speechRunIdRef.current) return;
         if (!audioBytes) {
           playedAnyAudio = false;
@@ -908,7 +915,7 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
           playedAnyAudio = true;
           if (runId !== speechRunIdRef.current) return;
           if (i < sentenceQueue.length - 1) {
-            await new Promise<void>((r) => window.setTimeout(r, 140));
+            await new Promise<void>((r) => window.setTimeout(r, 90));
             if (runId !== speechRunIdRef.current) return;
           }
         } catch {
@@ -930,14 +937,14 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
       setInterviewerSpeaking(false);
     }
 
-    // Native Indian English OS Voice (sentence-by-sentence conversational rhythm + breathing pauses + 3D lip-sync)
+    // Native Indian English OS Voice (fluent phrasing + natural breathing + immediate 3D lip-sync)
     const combinedRaw = parts.join(' ');
     const spokenFormatted = formatSpeechForNaturalIndianVoice(combinedRaw);
-    const osSentences = splitSpeechSentences(spokenFormatted, 155);
+    const osSentences = splitSpeechSentences(spokenFormatted, 240);
     if (osSentences.length === 0) osSentences.push(spokenFormatted || combinedRaw);
 
     const paceRate =
-      speechPaceRef.current === 'calm' ? 0.87 : speechPaceRef.current === 'natural' ? 0.94 : 1.01;
+      speechPaceRef.current === 'calm' ? 0.89 : speechPaceRef.current === 'natural' ? 0.95 : 1.02;
 
     try {
       if (!('speechSynthesis' in window)) {
@@ -952,18 +959,24 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
       }
       const genderRegex =
         persona.id === 'maya'
-          ? /neerja|veena|sangeeta|heera|lekha|aria|jenny|zira|samantha|victoria|female/i
-          : /prabhat|rishi|ravi|hemant|guy|david|daniel|alex|male/i;
+          ? /neerja|veena|sangeeta|heera|lekha|aria|sonia|libby|jenny|zira|samantha|victoria|female/i
+          : /prabhat|rishi|ravi|hemant|ryan|guy|david|daniel|alex|male/i;
+
+      const isNaturalQuality = (v: SpeechSynthesisVoice) =>
+        /natural|online|google|rishi|veena|samantha|daniel/i.test(v.name);
 
       const picked =
-        voices.find((v) => /en[-_]?in/i.test(v.lang) && /natural|online|google/i.test(v.name) && genderRegex.test(v.name)) ||
+        voices.find((v) => /en[-_]?in/i.test(v.lang) && isNaturalQuality(v) && genderRegex.test(v.name)) ||
+        voices.find((v) => /en[-_]?in/i.test(v.lang) && isNaturalQuality(v)) ||
         voices.find((v) => /en[-_]?in/i.test(v.lang) && genderRegex.test(v.name)) ||
         voices.find((v) => /en[-_]?in/i.test(v.lang)) ||
+        voices.find((v) => /en[-_]?gb/i.test(v.lang) && isNaturalQuality(v) && genderRegex.test(v.name)) ||
+        voices.find((v) => v.lang.startsWith('en') && isNaturalQuality(v) && genderRegex.test(v.name)) ||
         voices.find((v) => v.lang.startsWith('en') && genderRegex.test(v.name)) ||
         voices.find((v) => v.lang.startsWith('en') && persona.voiceHint.test(v.name)) ||
         voices.find((v) => v.lang.startsWith('en'));
 
-      const isNeuralVoice = Boolean(picked && /natural|online|google|rishi|veena/i.test(picked.name));
+      const isNeuralVoice = Boolean(picked && isNaturalQuality(picked));
       const basePitch = isNeuralVoice ? 1.0 : persona.id === 'maya' ? 1.02 : 0.96;
 
       interviewerSpeakingRef.current = true;
@@ -994,7 +1007,7 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
             if (voiceToUse) u.voice = voiceToUse;
             u.lang = voiceToUse?.lang || 'en-IN';
             u.rate = isQuestion
-              ? Math.max(0.84, paceRate - 0.02)
+              ? Math.max(0.85, paceRate - 0.02)
               : isWarmReaction
               ? Math.min(1.04, paceRate + 0.02)
               : paceRate;
@@ -1033,6 +1046,8 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
           };
 
           const firstUtt = makeUtterance(picked);
+          // Start lip timeline immediately so 3D lips move smoothly even if browser delays onstart
+          avatarHandleRef.current?.startTextLipSync(sentence);
           if (isFirst && wasSpeaking) {
             window.setTimeout(() => {
               if (runId !== speechRunIdRef.current) {
@@ -1051,7 +1066,7 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
         await speakSentence(osSentences[i], i === 0);
         if (runId !== speechRunIdRef.current) return;
         if (i < osSentences.length - 1) {
-          await new Promise<void>((r) => window.setTimeout(r, 135));
+          await new Promise<void>((r) => window.setTimeout(r, 75));
         }
       }
 

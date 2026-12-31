@@ -13,8 +13,9 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
   initialTotalSubmissions = 495,
 }) => {
   const [showHowWeCount, setShowHowWeCount] = useState(false);
-  const [selectedYear, setSelectedYear] = useState('2026');
+  const [selectedYear] = useState('2026');
   const [copiedShare, setCopiedShare] = useState(false);
+  const [hoveredDay, setHoveredDay] = useState<{ date: string; count: number } | null>(null);
 
   // Check if student practiced today
   const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
@@ -121,7 +122,7 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
           {/* Flame Icon Container */}
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
-              <Flame className="w-5 h-5" />
+              <Flame className="w-5 h-5 animate-streak-flame" />
             </div>
             <div>
               <div className="text-2xl sm:text-3xl font-black text-white leading-none">
@@ -185,16 +186,20 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
           </div>
 
           {/* 52 Columns */}
-          <div className="grid grid-flow-col grid-rows-7 gap-[3.5px] flex-1">
+          <div
+            className="grid grid-flow-col grid-rows-7 gap-[3.5px] flex-1"
+            onMouseLeave={() => setHoveredDay(null)}
+          >
             {calendarData.map((week, wIdx) =>
               week.map((day, dIdx) => (
                 <div
                   key={`${wIdx}-${dIdx}`}
+                  onMouseEnter={() => setHoveredDay({ date: day.date, count: day.count })}
                   title={`${day.date}: ${day.count} correct submissions${day.isToday ? ' (Today)' : ''}`}
-                  className={`w-3 h-3 rounded-[3px] transition-all cursor-pointer ${getCellColor(day.count)} ${
+                  className={`w-3 h-3 rounded-[3px] transition-all duration-150 cursor-pointer hover:scale-125 hover:z-10 ${getCellColor(day.count)} ${
                     day.isToday
                       ? 'ring-2 ring-amber-500 ring-offset-1 ring-offset-white dark:ring-offset-[#111318]'
-                      : 'hover:scale-125 hover:z-10'
+                      : ''
                   }`}
                 />
               ))
@@ -203,11 +208,15 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
         </div>
       </div>
 
-      {/* Footer Row (Status + Legend) */}
+      {/* Footer Row (Status + Live Hovered Day + Legend) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#181c26] text-xs">
         {/* Today's Practice Status */}
-        <div className="flex items-center gap-2">
-          {practicedToday ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {hoveredDay ? (
+            <span className="px-2 py-0.5 rounded-lg bg-[#18181c] border border-[#2a2a32] text-slate-200 text-[11px] font-medium tabular-nums">
+              {hoveredDay.date}: <strong className="text-emerald-400">{hoveredDay.count}</strong> solved
+            </span>
+          ) : practicedToday ? (
             <span className="flex items-center gap-1.5 text-emerald-400 font-bold">
               <span className="w-2 h-2 rounded-full bg-emerald-400" />
               <span>Practiced today</span>
