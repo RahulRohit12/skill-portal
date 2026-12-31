@@ -44,8 +44,9 @@ export const AI_PROVIDERS: ProviderMetadata[] = [
     helpHint: 'Free key at Google AI Studio · Supports direct spoken audio listening',
     models: [
       { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite' },
-      { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' },
       { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+      { id: 'gemini-3-flash-preview', label: 'Gemini 3 Flash Preview' },
+      { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' },
     ],
   },
   {
@@ -57,8 +58,8 @@ export const AI_PROVIDERS: ProviderMetadata[] = [
     helpUrl: 'https://console.groq.com/keys',
     helpHint: 'Free key at console.groq.com · Includes fast Whisper voice recognition',
     models: [
-      { id: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B Versatile' },
-      { id: 'llama-3.1-8b-instant', label: 'Llama 3.1 8B Instant' },
+      { id: 'openai/gpt-oss-120b', label: 'GPT-OSS 120B (Free Production)' },
+      { id: 'openai/gpt-oss-20b', label: 'GPT-OSS 20B (Ultra Fast)' },
       { id: 'meta-llama/llama-4-scout-17b-16e-instruct', label: 'Llama 4 Scout 17B' },
     ],
   },
@@ -71,9 +72,9 @@ export const AI_PROVIDERS: ProviderMetadata[] = [
     helpUrl: 'https://openrouter.ai/keys',
     helpHint: 'Uses strictly :free models automatically (zero credit spend)',
     models: [
+      { id: 'openrouter/free', label: 'OpenRouter Free Auto-Router (:free)' },
+      { id: 'nvidia/nemotron-3.5-lightning:free', label: 'Nemotron 3.5 Lightning (:free)' },
       { id: 'meta-llama/llama-3.3-70b-instruct:free', label: 'Llama 3.3 70B (:free)' },
-      { id: 'google/gemini-2.0-flash-exp:free', label: 'Gemini 2.0 Flash Exp (:free)' },
-      { id: 'qwen/qwen-2.5-72b-instruct:free', label: 'Qwen 2.5 72B (:free)' },
       { id: 'mistralai/mistral-small-3.1-24b-instruct:free', label: 'Mistral Small 3.1 24B (:free)' },
     ],
   },
@@ -249,8 +250,33 @@ export function hasAnyKeyConfigured(
  * pronounce Java, SQL, JDBC, Spring Boot, Hibernate, acronyms and pauses calmly and naturally,
  * while on-screen captions remain clean standard technical English.
  */
+export function disconnectProviderKey(
+  prev: AiProviderConfig,
+  provider: Exclude<AiProviderId, 'auto'> | 'all'
+): AiProviderConfig {
+  const next: AiProviderConfig = {
+    ...prev,
+    selectedModels: { ...prev.selectedModels },
+  };
+  if (provider === 'all' || provider === 'gemini') next.geminiKey = '';
+  if (provider === 'all' || provider === 'groq') next.groqKey = '';
+  if (provider === 'all' || provider === 'openrouter') next.openrouterKey = '';
+  if (provider === 'all' || provider === 'mistral') next.mistralKey = '';
+  if (provider === 'all' || provider === 'cloudflare') {
+    next.cloudflareToken = '';
+    next.cloudflareAccountId = '';
+  }
+  if (provider === 'all') {
+    next.activeProvider = 'auto';
+  } else if (next.activeProvider === provider) {
+    next.activeProvider = 'auto';
+  }
+  return next;
+}
+
 export function formatSpeechForNaturalIndianVoice(text: string): string {
   return text
+    .replace(/[*_`#]/g, '')
     .replace(/\s*\/\s*/g, ' or ')
     .replace(/\bO\(n log n\)/gi, 'Big O of n log n')
     .replace(/\bO\(log n\)/gi, 'Big O of log n')
@@ -280,8 +306,8 @@ export function formatSpeechForNaturalIndianVoice(text: string): string {
     .replace(/\bJSON\b/g, 'Jason')
     .replace(/\bJWT\b/g, 'J-W-T')
     .replace(/\bHTTP\b/g, 'H-T-T-P')
-    .replace(/^(Right|Okay|Got it|Sure|Fair enough|Actually|Good|Nice|Great)[,!.]?\s+/i, '$1... ')
-    .replace(/\s*—\s*/g, '... ')
+    .replace(/^(Alright|I see|That's interesting|Right|Okay|Got it|Sure|Fair enough|Actually|Good|Nice|Great)[,!.]?\s+/i, '$1... ')
+    .replace(/\s*—\s*/g, ', ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -430,8 +456,9 @@ export async function callUnifiedAi(req: UnifiedAiRequest): Promise<UnifiedAiRes
       const models = [
         config.selectedModels.gemini || '',
         'gemini-2.5-flash-lite',
-        'gemini-2.0-flash',
         'gemini-2.5-flash',
+        'gemini-3-flash-preview',
+        'gemini-2.0-flash',
       ].filter((m, idx, a) => Boolean(m) && a.indexOf(m) === idx);
       for (const model of models) {
         try {
@@ -439,9 +466,9 @@ export async function callUnifiedAi(req: UnifiedAiRequest): Promise<UnifiedAiRes
             ? {
                 responseMimeType: 'application/json',
                 temperature: 0.55,
-                maxOutputTokens: audio?.base64 ? 420 : 280,
+                maxOutputTokens: audio?.base64 ? 600 : 520,
               }
-            : { temperature: 0.55, maxOutputTokens: 380 };
+            : { temperature: 0.55, maxOutputTokens: 520 };
           if (model.includes('2.5')) genCfg.thinkingConfig = { thinkingBudget: 0 };
           const parts: any[] = [{ text: enrichedPrompt }];
           if (audio?.base64) {
@@ -474,8 +501,9 @@ export async function callUnifiedAi(req: UnifiedAiRequest): Promise<UnifiedAiRes
     if (p === 'groq' && config.groqKey.trim()) {
       const models = [
         config.selectedModels.groq || '',
-        'llama-3.3-70b-versatile',
-        'llama-3.1-8b-instant',
+        'openai/gpt-oss-120b',
+        'openai/gpt-oss-20b',
+        'meta-llama/llama-4-scout-17b-16e-instruct',
       ].filter((m, idx, a) => Boolean(m) && a.indexOf(m) === idx);
       for (const model of models) {
         try {
@@ -492,7 +520,7 @@ export async function callUnifiedAi(req: UnifiedAiRequest): Promise<UnifiedAiRes
                 { role: 'user', content: enrichedPrompt },
               ],
               temperature: 0.55,
-              max_tokens: 380,
+              max_tokens: 560,
               ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
             }),
           });
@@ -514,12 +542,14 @@ export async function callUnifiedAi(req: UnifiedAiRequest): Promise<UnifiedAiRes
 
     if (p === 'openrouter' && config.openrouterKey.trim()) {
       const freeModels = [
-        config.selectedModels.openrouter && config.selectedModels.openrouter.endsWith(':free')
+        config.selectedModels.openrouter &&
+        (config.selectedModels.openrouter.endsWith(':free') ||
+          config.selectedModels.openrouter === 'openrouter/free')
           ? config.selectedModels.openrouter
           : '',
+        'openrouter/free',
+        'nvidia/nemotron-3.5-lightning:free',
         'meta-llama/llama-3.3-70b-instruct:free',
-        'google/gemini-2.0-flash-exp:free',
-        'qwen/qwen-2.5-72b-instruct:free',
         'mistralai/mistral-small-3.1-24b-instruct:free',
       ].filter((m, idx, a) => Boolean(m) && a.indexOf(m) === idx);
       for (const safeFreeModel of freeModels) {
@@ -539,7 +569,7 @@ export async function callUnifiedAi(req: UnifiedAiRequest): Promise<UnifiedAiRes
                 { role: 'user', content: enrichedPrompt },
               ],
               temperature: 0.55,
-              max_tokens: 380,
+              max_tokens: 560,
             }),
           });
           const j = await r.json().catch(() => ({}));
@@ -580,7 +610,7 @@ export async function callUnifiedAi(req: UnifiedAiRequest): Promise<UnifiedAiRes
                 { role: 'user', content: enrichedPrompt },
               ],
               temperature: 0.55,
-              max_tokens: 380,
+              max_tokens: 560,
               ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
             }),
           });

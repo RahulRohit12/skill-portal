@@ -87,7 +87,7 @@ public class SecurityConfig {
         configuration.setAllowedOriginPatterns(List.of("*"));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "X-Requested-With", "Accept", "Origin"));
-        configuration.setExposedHeaders(Arrays.asList("Authorization", "X-Response-Time-Millis"));
+        configuration.setExposedHeaders(Arrays.asList("Authorization", "X-Response-Time-Millis", "X-TTS-Provider", "X-TTS-Fallback-Reason"));
         configuration.setAllowCredentials(true);
         configuration.setMaxAge(3600L);
 

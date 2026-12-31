@@ -31,20 +31,22 @@ public class AiController {
 
     private static final List<String> GEMINI_MODELS = List.of(
             "gemini-2.5-flash-lite",
-            "gemini-2.0-flash",
-            "gemini-2.5-flash"
+            "gemini-2.5-flash",
+            "gemini-3-flash-preview",
+            "gemini-2.0-flash"
     );
 
     private static final List<String> GROQ_MODELS = List.of(
-            "llama-3.3-70b-versatile",
-            "llama-3.1-8b-instant",
-            "meta-llama/llama-4-scout-17b-16e-instruct"
+            "openai/gpt-oss-120b",
+            "openai/gpt-oss-20b",
+            "meta-llama/llama-4-scout-17b-16e-instruct",
+            "llama-3.3-70b-versatile"
     );
 
     private static final List<String> OPENROUTER_FREE_MODELS = List.of(
+            "openrouter/free",
+            "nvidia/nemotron-3.5-lightning:free",
             "meta-llama/llama-3.3-70b-instruct:free",
-            "google/gemini-2.0-flash-exp:free",
-            "qwen/qwen-2.5-72b-instruct:free",
             "mistralai/mistral-small-3.1-24b-instruct:free"
     );
 
@@ -56,8 +58,11 @@ public class AiController {
 
     private static final List<String> CLOUDFLARE_MODELS = List.of(
             "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-            "@cf/meta/llama-3.1-8b-instruct-fast"
+            "@cf/meta/llama-3.1-8b-instruct-fast",
+            "@cf/qwen/qwen2.5-coder-32b-instruct"
     );
+
+    private volatile long geminiTtsCooldownUntilMs = 0L;
 
     @Value("${GEMINI_API_KEY:}")
     private String serverGeminiKey;
@@ -310,7 +315,7 @@ public class AiController {
     private static List<String> buildModelList(String preferred, List<String> defaults, boolean requireFreeSuffix) {
         List<String> list = new ArrayList<>();
         if (preferred != null && !preferred.isEmpty()) {
-            if (!requireFreeSuffix || preferred.endsWith(":free")) {
+            if (!requireFreeSuffix || preferred.endsWith(":free") || "openrouter/free".equals(preferred)) {
                 list.add(preferred);
             }
         }
@@ -348,7 +353,7 @@ public class AiController {
                     Map<String, Object> genCfg = new HashMap<>();
                     genCfg.put("responseMimeType", "application/json");
                     genCfg.put("temperature", 0.55);
-                    genCfg.put("maxOutputTokens", (audioBase64 != null && !audioBase64.isEmpty()) ? 420 : 280);
+                    genCfg.put("maxOutputTokens", (audioBase64 != null && !audioBase64.isEmpty()) ? 600 : 520);
                     if (model.contains("2.5")) {
                         genCfg.put("thinkingConfig", Map.of("thinkingBudget", 0));
                     }
@@ -407,7 +412,7 @@ public class AiController {
                         Map.of("role", "user", "content", prompt)
                 ));
                 reqBody.put("temperature", 0.55);
-                reqBody.put("max_tokens", 380);
+                reqBody.put("max_tokens", 560);
                 if (jsonMode && !"openrouter".equals(providerName)) {
                     reqBody.put("response_format", Map.of("type", "json_object"));
                 }
@@ -461,7 +466,7 @@ public class AiController {
                         Map.of("role", "user", "content", prompt)
                 ));
                 reqBody.put("temperature", 0.55);
-                reqBody.put("max_tokens", 380);
+                reqBody.put("max_tokens", 560);
 
                 String payload = objectMapper.writeValueAsString(reqBody);
                 String url = "https://api.cloudflare.com/client/v4/accounts/" + safeAccount + "/ai/run/" + model;
@@ -596,8 +601,10 @@ public class AiController {
         String clientSarvamKey = body != null ? body.getOrDefault("sarvamKey", "").trim() : "";
         String clientGroqKey = body != null ? body.getOrDefault("groqKey", "").trim() : "";
         String mode = body != null ? body.getOrDefault("mode", "").trim().toLowerCase() : "";
+        String preferredProvider = body != null ? body.getOrDefault("preferredProvider", "").trim().toLowerCase() : "";
+        boolean strictIndianAccent = !"false".equalsIgnoreCase(body != null ? body.getOrDefault("strictIndianAccent", "true") : "true");
 
-        String keyToUse = firstNonBlank(serverGeminiKey, clientKey);
+        String keyToUse = firstNonBlank(clientKey, serverGeminiKey);
         String elevenKeyToUse = firstNonBlank(clientElevenKey, serverElevenLabsKey);
         String sarvamKeyToUse = firstNonBlank(clientSarvamKey, serverSarvamKey);
         String groqKeyToUse = firstNonBlank(clientGroqKey, serverGroqKey);
@@ -605,10 +612,13 @@ public class AiController {
         if (text.isEmpty()) {
             return ResponseEntity.badRequest().build();
         }
-        String clippedText = text.length() > 800 ? text.substring(0, 800) : text;
+        String clippedText = text.length() > 950 ? text.substring(0, 950) : text;
+        StringBuilder fallbackReason = new StringBuilder();
 
         // Tier 1: ElevenLabs low-latency Indian English voices (Bunty & Monika via eleven_turbo_v2_5)
-        if (!elevenKeyToUse.isEmpty() && !"indian-fast".equals(mode)) {
+        boolean tryEleven = !elevenKeyToUse.isEmpty() && !"indian-fast".equals(mode)
+                && (preferredProvider.isEmpty() || "elevenlabs".equals(preferredProvider));
+        if (tryEleven) {
             String voiceId = !customVoiceId.isEmpty()
                     ? customVoiceId
                     : ("aarav".equals(persona) ? "2I56yvR6ubAyIbBlNfn7" : "1qEiC6qsybMkmnNdVMbK");
@@ -617,17 +627,17 @@ public class AiController {
                         "text", clippedText,
                         "model_id", "eleven_turbo_v2_5",
                         "voice_settings", Map.of(
-                                "stability", 0.50,
+                                "stability", 0.52,
                                 "similarity_boost", 0.80,
-                                "style", 0.28,
+                                "style", 0.25,
                                 "use_speaker_boost", true
                         )
                 ));
                 HttpRequest elevenReq = HttpRequest.newBuilder()
                         .uri(URI.create("https://api.elevenlabs.io/v1/text-to-speech/"
                                 + URLEncoder.encode(voiceId, StandardCharsets.UTF_8)
-                                + "?optimize_streaming_latency=4&output_format=mp3_44100_128"))
-                        .timeout(Duration.ofSeconds(6))
+                                + "?optimize_streaming_latency=3&output_format=mp3_44100_128"))
+                        .timeout(Duration.ofSeconds(8))
                         .header("xi-api-key", elevenKeyToUse)
                         .header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString(elevenPayload))
@@ -640,13 +650,16 @@ public class AiController {
                             .header("X-TTS-Provider", "elevenlabs")
                             .body(elevenResp.body());
                 }
-            } catch (Exception ignored) {
-                // Fall through cleanly
+                fallbackReason.append("elevenlabs-http-").append(elevenResp.statusCode()).append(";");
+            } catch (Exception ex) {
+                fallbackReason.append("elevenlabs-err;");
             }
         }
 
-        // Tier 2: Sarvam AI Bulbul v3 (authentic expressive Indian English voices: kavya / shubh)
-        if (!sarvamKeyToUse.isEmpty() && !"indian-fast".equals(mode)) {
+        // Tier 2: Sarvam AI Bulbul v3 (consistent expressive Indian English voices: kavya / shubh)
+        boolean trySarvam = !sarvamKeyToUse.isEmpty() && !"indian-fast".equals(mode)
+                && (preferredProvider.isEmpty() || "sarvam-en-in".equals(preferredProvider) || "sarvam".equals(preferredProvider));
+        if (trySarvam) {
             try {
                 String speaker = "aarav".equals(persona) ? "shubh" : "kavya";
                 Map<String, Object> sarvamBody = new HashMap<>();
@@ -655,14 +668,14 @@ public class AiController {
                 sarvamBody.put("model", "bulbul:v3");
                 sarvamBody.put("speaker", speaker);
                 sarvamBody.put("pace", 0.94);
-                sarvamBody.put("temperature", 0.72);
+                sarvamBody.put("temperature", 0.68);
                 sarvamBody.put("speech_sample_rate", 24000);
                 sarvamBody.put("output_audio_codec", "wav");
 
                 String payload = objectMapper.writeValueAsString(sarvamBody);
                 HttpRequest req = HttpRequest.newBuilder()
                         .uri(URI.create("https://api.sarvam.ai/text-to-speech"))
-                        .timeout(Duration.ofSeconds(8))
+                        .timeout(Duration.ofSeconds(9))
                         .header("api-subscription-key", sarvamKeyToUse)
                         .header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString(payload))
@@ -679,24 +692,27 @@ public class AiController {
                                 .body(wav);
                     }
                 }
-            } catch (Exception ignored) {
-                // Fall through cleanly
+                fallbackReason.append("sarvam-http-").append(resp.statusCode()).append(";");
+            } catch (Exception ex) {
+                fallbackReason.append("sarvam-err;");
             }
         }
 
-        // Tier 3 (HD): Gemini 2.5 Flash Native Neural TTS with Structured Indian Audio Profile & Director's Notes
-        boolean skipGeminiTts = "fast".equals(mode) || "indian-fast".equals(mode);
-        if (!keyToUse.isEmpty() && !skipGeminiTts) {
+        // Tier 3 (HD): Gemini 2.5 Flash Native Neural TTS with consistent Indian Audio Profile
+        boolean skipGeminiTts = "fast".equals(mode) || "indian-fast".equals(mode)
+                || "google-en-in".equals(preferredProvider)
+                || (System.currentTimeMillis() < geminiTtsCooldownUntilMs && !clientKey.isEmpty() && serverGeminiKey.equals(keyToUse));
+        boolean geminiCoolingDown = System.currentTimeMillis() < geminiTtsCooldownUntilMs && clientKey.isEmpty();
+        if (!keyToUse.isEmpty() && !skipGeminiTts && !geminiCoolingDown) {
             String voiceName = "aarav".equals(persona) ? "Orus" : "Aoede";
             String speakerLabel = "aarav".equals(persona) ? "Aarav Mehta, Indian Senior Tech Lead" : "Maya Sharma, Indian Engineering Hiring Manager";
             String directorScript =
                     "# AUDIO PROFILE: " + speakerLabel + "\n"
                             + "## THE SCENE\n"
-                            + "Sitting across a wooden desk in a quiet Bengaluru software office, having an encouraging one-on-one conversation.\n"
+                            + "Sitting across a wooden desk in a quiet Bengaluru software office, conducting a calm one-on-one technical interview.\n"
                             + "### DIRECTOR'S NOTES\n"
-                            + "* Accent: Authentic educated Indian English (IndE)—syllable-timed clarity retaining full vowels in function words (to, for, that), crisp gentle retroflex T/D stops on technical words (data, database, status, debug), natural Indian corporate hammock-shaped intonation contour—never American schwa-slurred and never theatrical caricature.\n"
-                            + "* Style & Feeling: Warm vocal smile, genuinely empathetic, patient, reassuring human colleague energy.\n"
-                            + "* Pacing: Calm, unhurried rhythm with soft breathing pauses after transitional openers ('Right,', 'Okay,', 'So,').\n"
+                            + "* Accent: Authentic educated Indian English (IndE)—syllable-timed clarity retaining full vowels in function words, crisp gentle retroflex T/D stops on technical terms (Java, SQL, JDBC, OOP, Spring Boot, Hibernate, database), warm natural Indian corporate cadence.\n"
+                            + "* Style & Pacing: Calm, patient, conversational rhythm with soft pauses after natural transitions ('Alright,', 'I see,', 'Right,'). Avoid theatrical caricature or hurried delivery.\n"
                             + "#### TRANSCRIPT\n"
                             + "[warm] " + clippedText;
             for (boolean useMinimalCfg : new boolean[]{false, true}) {
@@ -705,7 +721,7 @@ public class AiController {
                     Map<String, Object> genCfg = new HashMap<>();
                     genCfg.put("responseModalities", List.of("AUDIO"));
                     if (!useMinimalCfg) {
-                        genCfg.put("temperature", 0.55);
+                        genCfg.put("temperature", 0.48);
                     }
                     genCfg.put("speechConfig", Map.of(
                             "voiceConfig", Map.of(
@@ -724,7 +740,7 @@ public class AiController {
                     HttpRequest req = HttpRequest.newBuilder()
                             .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/"
                                     + "gemini-2.5-flash-preview-tts:generateContent?key=" + keyToUse))
-                            .timeout(Duration.ofSeconds(10))
+                            .timeout(Duration.ofSeconds(11))
                             .header("Content-Type", "application/json")
                             .POST(HttpRequest.BodyPublishers.ofString(payload))
                             .build();
@@ -748,20 +764,27 @@ public class AiController {
                             return ResponseEntity.ok()
                                     .header(HttpHeaders.CONTENT_TYPE, "audio/wav")
                                     .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                                    .header("X-TTS-Provider", useMinimalCfg ? "gemini-tts-plain" : "gemini-tts-indian")
+                                    .header("X-TTS-Provider", "gemini-tts-indian")
                                     .body(wav);
                         }
-                    } else if (resp.statusCode() != 400) {
-                        break;
+                    } else {
+                        if (resp.statusCode() == 429) {
+                            geminiTtsCooldownUntilMs = System.currentTimeMillis() + 90_000L;
+                        }
+                        fallbackReason.append("gemini-tts-http-").append(resp.statusCode()).append(";");
+                        if (resp.statusCode() != 400) {
+                            break;
+                        }
                     }
                 } catch (Exception ignored) {
+                    fallbackReason.append("gemini-tts-err;");
                     if (useMinimalCfg) break;
                 }
             }
         }
 
-        // Tier 4: Groq Orpheus Expressive Neural TTS (human warmth + vocal emotion when student links free Groq key)
-        if (!groqKeyToUse.isEmpty() && !"indian-fast".equals(mode)) {
+        // Only allow US-accented Groq Orpheus when explicitly requested (never silently swap mid-session from Indian accent)
+        if (!strictIndianAccent && !groqKeyToUse.isEmpty() && !"indian-fast".equals(mode)) {
             try {
                 String groqVoice = "aarav".equals(persona) ? "troy" : "hannah";
                 String expressiveInput = "[warm] " + clippedText;
@@ -784,14 +807,15 @@ public class AiController {
                             .header(HttpHeaders.CONTENT_TYPE, "audio/wav")
                             .header(HttpHeaders.CACHE_CONTROL, "no-store")
                             .header("X-TTS-Provider", "groq-orpheus")
+                            .header("X-TTS-Fallback-Reason", fallbackReason.toString())
                             .body(groqResp.body());
                 }
             } catch (Exception ignored) {
-                // Fall through cleanly
+                fallbackReason.append("groq-tts-err;");
             }
         }
 
-        // Secondary: Free Indian-English TTS stream (chunks <= 180 chars combined into MP3)
+        // Consistent free Indian-English stream fallback (if no studio TTS succeeded or mode is indian-fast)
         try {
             List<String> chunks = splitForTts(clippedText, 180);
             ByteArrayOutputStream mp3Out = new ByteArrayOutputStream();
@@ -801,7 +825,7 @@ public class AiController {
                 HttpRequest ttsReq = HttpRequest.newBuilder()
                         .uri(URI.create(url))
                         .timeout(Duration.ofSeconds(8))
-                        .header("User-Agent", "Mozilla/5.0")
+                        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
                         .GET()
                         .build();
                 HttpResponse<byte[]> ttsResp = httpClient.send(ttsReq, HttpResponse.BodyHandlers.ofByteArray());
@@ -818,13 +842,16 @@ public class AiController {
                         .contentType(MediaType.parseMediaType("audio/mpeg"))
                         .header(HttpHeaders.CACHE_CONTROL, "no-store")
                         .header("X-TTS-Provider", "google-en-in")
+                        .header("X-TTS-Fallback-Reason", fallbackReason.toString())
                         .body(mp3Bytes);
             }
         } catch (Exception ignored) {
-            // Frontend will seamlessly handle final fallback
+            // Frontend will seamlessly use locked Indian OS voice
         }
 
-        return ResponseEntity.status(503).build();
+        return ResponseEntity.status(503)
+                .header("X-TTS-Fallback-Reason", fallbackReason.toString())
+                .build();
     }
 
     private static List<String> splitForTts(String text, int maxLen) {

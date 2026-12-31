@@ -466,6 +466,7 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
               done = true;
               window.clearTimeout(safetyTimer);
               st.textLipSyncActive = false;
+              st.audioPlaying = false;
               if (ac.htmlAudio === el) ac.htmlAudio = null;
               if (ac.htmlBlobUrl === url) {
                 URL.revokeObjectURL(url);
@@ -474,7 +475,12 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
               if (failed) reject(new Error('HTMLAudio playback blocked'));
               else resolve();
             };
-            const safetyTimer = window.setTimeout(() => cleanup(false), 14000);
+            const safetyTimer = window.setTimeout(() => cleanup(false), 45000);
+            el.onloadedmetadata = () => {
+              if (Number.isFinite(el.duration) && el.duration > 0) {
+                st.audioPlaying = true;
+              }
+            };
             el.onended = () => cleanup(false);
             el.onerror = () => cleanup(true);
             el.play().catch(() => cleanup(true));
@@ -985,24 +991,31 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
     }, [personaId]);
 
     return (
-      <div className="relative w-full h-full overflow-hidden select-none bg-[#0b0d12]">
-        {/* Architectural dark studio backdrop with soft key lighting */}
+      <div className="relative w-full h-full overflow-hidden select-none bg-[#0b0b0d]">
+        {/* Realistic modern Bengaluru glass-office depth studio backdrop (charcoal matte, zero neon glare) */}
         <div
           className="absolute inset-0 pointer-events-none"
           style={{
             background:
-              'radial-gradient(ellipse 68% 62% at 50% 42%, rgba(56, 70, 98, 0.38) 0%, rgba(18, 21, 29, 0.92) 60%, #090a0f 100%)',
+              'radial-gradient(ellipse 72% 66% at 50% 42%, rgba(44, 46, 52, 0.42) 0%, rgba(16, 16, 19, 0.94) 64%, #09090b 100%)',
+          }}
+        />
+        {/* Subtle acoustic wall slat & frosted conference glass depth panels */}
+        <div
+          className="absolute inset-0 pointer-events-none opacity-25"
+          style={{
+            backgroundImage:
+              'linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px), radial-gradient(circle at 76% 24%, rgba(245, 196, 130, 0.10), transparent 44%), radial-gradient(circle at 22% 38%, rgba(255, 255, 255, 0.05), transparent 48%)',
+            backgroundSize: '44px 100%, 100% 100%, 100% 100%',
           }}
         />
         <div
           className={`absolute inset-0 pointer-events-none transition-opacity duration-300 ${
-            speaking ? 'opacity-95' : 'opacity-45'
+            speaking ? 'opacity-90' : 'opacity-40'
           }`}
           style={{
             background:
-              personaId === 'aarav'
-                ? 'radial-gradient(circle at 28% 35%, rgba(59, 130, 246, 0.16), transparent 52%), radial-gradient(circle at 75% 30%, rgba(251, 191, 36, 0.08), transparent 45%)'
-                : 'radial-gradient(circle at 28% 35%, rgba(244, 63, 94, 0.14), transparent 52%), radial-gradient(circle at 75% 30%, rgba(251, 191, 36, 0.09), transparent 45%)',
+              'radial-gradient(circle at 30% 34%, rgba(245, 196, 130, 0.10), transparent 52%), radial-gradient(circle at 74% 32%, rgba(212, 212, 216, 0.07), transparent 46%)',
           }}
         />
 
@@ -1013,9 +1026,9 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
             <div
               className={`w-36 h-36 rounded-full p-1 transition-all duration-300 ${
                 speaking
-                  ? 'ring-4 ring-rose-500/70 shadow-2xl shadow-rose-500/20 scale-105'
+                  ? 'ring-4 ring-amber-400/70 shadow-2xl shadow-amber-500/15 scale-105'
                   : listening
-                  ? 'ring-2 ring-emerald-500/50'
+                  ? 'ring-2 ring-emerald-500/60'
                   : 'ring-1 ring-white/15'
               }`}
             >
@@ -1030,10 +1043,10 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
         )}
 
         {!ready && !webglError && (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 bg-[#0b0d12]/85 backdrop-blur-sm text-zinc-300">
-            <div className="w-9 h-9 rounded-full border-2 border-white/15 border-t-blue-400 animate-spin" />
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2.5 bg-[#0b0b0d]/90 backdrop-blur-sm text-zinc-300">
+            <div className="w-9 h-9 rounded-full border-2 border-white/15 border-t-emerald-400 animate-spin" />
             <span className="text-xs font-medium tracking-wide text-zinc-300">
-              Loading 3D interviewer model...
+              Joining interviewer video stream...
             </span>
           </div>
         )}

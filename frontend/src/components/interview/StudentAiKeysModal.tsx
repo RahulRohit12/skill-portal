@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Key, X, CheckCircle2, AlertCircle, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
+import { Key, X, CheckCircle2, AlertCircle, Loader2, ChevronDown, ChevronUp, Unplug, FlaskConical } from 'lucide-react';
 import {
   AI_PROVIDERS,
   AiProviderConfig,
@@ -7,6 +7,7 @@ import {
   buildConfigFromSingleKey,
   callUnifiedAi,
   detectProviderFromKey,
+  disconnectProviderKey,
   getActiveKeyForConfig,
 } from '../../utils/aiProviderHub';
 
@@ -33,8 +34,12 @@ export const StudentAiKeysModal: React.FC<StudentAiKeysModalProps> = ({
   const [elevenKey, setElevenKey] = useState<string>(config.elevenLabsKey || '');
   const [elevenVoiceId, setElevenVoiceId] = useState<string>(config.elevenVoiceId || '');
   const [sarvamKey, setSarvamKey] = useState<string>(config.sarvamKey || '');
+  const [selectedModel, setSelectedModel] = useState<string>(
+    () => config.selectedModels[config.activeProvider !== 'auto' ? config.activeProvider : 'gemini'] || ''
+  );
 
   const [checking, setChecking] = useState(false);
+  const [testingOnly, setTestingOnly] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const detectedProvider = useMemo(
@@ -50,11 +55,24 @@ export const StudentAiKeysModal: React.FC<StudentAiKeysModalProps> = ({
   const needsCfAccountInput =
     detectedProvider === 'cloudflare' && !/^[a-f0-9]{32}[:\s]+\S+/i.test(singleKey.trim());
 
+  const isProviderConnected = (pid: Exclude<AiProviderId, 'auto'>) => {
+    if (pid === 'gemini') return Boolean(config.geminiKey.trim());
+    if (pid === 'groq') return Boolean(config.groqKey.trim());
+    if (pid === 'openrouter') return Boolean(config.openrouterKey.trim());
+    if (pid === 'mistral') return Boolean(config.mistralKey.trim());
+    if (pid === 'cloudflare') return Boolean(config.cloudflareToken.trim() && config.cloudflareAccountId.trim());
+    return false;
+  };
+
   const buildMergedConfig = (): AiProviderConfig => {
     const built = buildConfigFromSingleKey(
       singleKey,
       {
         ...config,
+        selectedModels: {
+          ...config.selectedModels,
+          ...(selectedModel ? { [detectedProvider]: selectedModel } : {}),
+        },
         elevenLabsKey: elevenKey.trim(),
         elevenVoiceId: elevenVoiceId.trim(),
         sarvamKey: sarvamKey.trim(),
@@ -63,6 +81,37 @@ export const StudentAiKeysModal: React.FC<StudentAiKeysModalProps> = ({
       cfAccountId
     );
     return built.config;
+  };
+
+  const verifyLive = async (cfgToTest: AiProviderConfig, closeOnOk: boolean) => {
+    if (closeOnOk) setChecking(true);
+    else setTestingOnly(true);
+    setStatusMsg(null);
+    const t0 = performance.now();
+    try {
+      const res = await callUnifiedAi({
+        prompt: 'Reply strictly with JSON: {"ok":true}',
+        config: cfgToTest,
+        jsonMode: true,
+        timeoutMs: 11000,
+      });
+      const ms = Math.round(performance.now() - t0);
+      setStatusMsg({
+        ok: true,
+        text: `Verified live (${res.provider} · ${res.model} · ${ms}ms)`,
+      });
+      if (closeOnOk) {
+        window.setTimeout(() => onClose(), 650);
+      }
+    } catch (err: any) {
+      setStatusMsg({
+        ok: false,
+        text: err?.message || `Could not verify ${activeMeta.shortLabel} key.`,
+      });
+    } finally {
+      setChecking(false);
+      setTestingOnly(false);
+    }
   };
 
   const handleSaveAndVerify = async (e?: React.FormEvent) => {
@@ -74,31 +123,15 @@ export const StudentAiKeysModal: React.FC<StudentAiKeysModalProps> = ({
       onClose();
       return;
     }
+    await verifyLive(nextCfg, true);
+  };
 
-    setChecking(true);
-    setStatusMsg(null);
-    const t0 = performance.now();
-    try {
-      const res = await callUnifiedAi({
-        prompt: 'Reply strictly with JSON: {"ok":true}',
-        config: nextCfg,
-        jsonMode: true,
-        timeoutMs: 11000,
-      });
-      const ms = Math.round(performance.now() - t0);
-      setStatusMsg({
-        ok: true,
-        text: `Connected (${res.provider} · ${ms}ms)`,
-      });
-      window.setTimeout(() => onClose(), 700);
-    } catch (err: any) {
-      setStatusMsg({
-        ok: false,
-        text: err?.message || `Could not verify ${activeMeta.shortLabel} key.`,
-      });
-    } finally {
-      setChecking(false);
-    }
+  const handleDisconnectProvider = () => {
+    const nextCfg = disconnectProviderKey(config, detectedProvider);
+    onSave(nextCfg);
+    setSingleKey('');
+    setCfAccountId('');
+    setStatusMsg({ ok: true, text: `Disconnected ${activeMeta.shortLabel} key.` });
   };
 
   return (
@@ -146,13 +179,52 @@ export const StudentAiKeysModal: React.FC<StudentAiKeysModalProps> = ({
         </div>
 
         <button
+          type="button"
+          disabled={checking || testingOnly || !singleKey.trim()}
+          onClick={() => verifyLive(buildMergedConfig(), false)}
+          className="px-3 py-2.5 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2e2e36] text-zinc-700 dark:text-zinc-200 font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-50"
+          title="Test key live without closing"
+        >
+          {testingOnly ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FlaskConical className="w-3.5 h-3.5" />}
+          <span>{testingOnly ? 'Testing...' : 'Test'}</span>
+        </button>
+
+        <button
           type="submit"
-          disabled={checking}
+          disabled={checking || testingOnly}
           className="px-4 py-2.5 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 disabled:opacity-60"
         >
           {checking && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-          <span>{checking ? 'Checking...' : 'Save & Connect'}</span>
+          <span>{checking ? 'Saving...' : 'Save & Connect'}</span>
         </button>
+
+        {isProviderConnected(detectedProvider) && (
+          <button
+            type="button"
+            disabled={checking || testingOnly}
+            onClick={handleDisconnectProvider}
+            className="px-2.5 py-2.5 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2e2e36] text-zinc-500 hover:text-red-500 dark:text-zinc-400 inline-flex items-center justify-center gap-1 cursor-pointer shrink-0"
+            title={`Disconnect saved ${activeMeta.shortLabel} key`}
+          >
+            <Unplug className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+
+      {/* Free-tier model selector for the chosen provider */}
+      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+        <span className="text-zinc-500 dark:text-zinc-400 font-medium">Free Model ({activeMeta.shortLabel}):</span>
+        <select
+          value={selectedModel || activeMeta.models[0]?.id || ''}
+          onChange={(e) => setSelectedModel(e.target.value)}
+          className="flex-1 min-w-[200px] px-2.5 py-1.5 rounded-lg bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2e2e36] text-zinc-800 dark:text-zinc-200 outline-none text-[11px]"
+        >
+          {activeMeta.models.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       {/* Cloudflare Account ID appears ONLY if Cloudflare token is pasted/chosen */}
@@ -175,20 +247,24 @@ export const StudentAiKeysModal: React.FC<StudentAiKeysModalProps> = ({
               type="button"
               onClick={() => {
                 setManualProvider(p.id);
-                if (p.id === 'gemini' && config.geminiKey) setSingleKey(config.geminiKey);
-                else if (p.id === 'groq' && config.groqKey) setSingleKey(config.groqKey);
-                else if (p.id === 'openrouter' && config.openrouterKey) setSingleKey(config.openrouterKey);
-                else if (p.id === 'mistral' && config.mistralKey) setSingleKey(config.mistralKey);
-                else if (p.id === 'cloudflare' && config.cloudflareToken) setSingleKey(config.cloudflareToken);
+                setSelectedModel(config.selectedModels[p.id] || p.models[0]?.id || '');
+                if (p.id === 'gemini') setSingleKey(config.geminiKey || '');
+                else if (p.id === 'groq') setSingleKey(config.groqKey || '');
+                else if (p.id === 'openrouter') setSingleKey(config.openrouterKey || '');
+                else if (p.id === 'mistral') setSingleKey(config.mistralKey || '');
+                else if (p.id === 'cloudflare') setSingleKey(config.cloudflareToken || '');
                 setStatusMsg(null);
               }}
-              className={`px-2 py-0.5 rounded-lg border text-[10px] font-semibold cursor-pointer transition-colors ${
+              className={`px-2 py-0.5 rounded-lg border text-[10px] font-semibold cursor-pointer transition-colors inline-flex items-center gap-1 ${
                 detectedProvider === p.id
                   ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 border-zinc-900 dark:border-white'
                   : 'bg-zinc-50 dark:bg-[#1b1b1e] text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-[#2a2a30]'
               }`}
             >
-              {p.shortLabel}
+              {isProviderConnected(p.id) && (
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+              )}
+              <span>{p.shortLabel}</span>
             </button>
           ))}
         </div>
@@ -232,28 +308,44 @@ export const StudentAiKeysModal: React.FC<StudentAiKeysModalProps> = ({
         </button>
 
         {showVoiceExtra && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
-            <input
-              type="password"
-              value={sarvamKey}
-              onChange={(e) => setSarvamKey(e.target.value)}
-              placeholder="Sarvam AI Key (en-IN Kavya/Shubh)"
-              className="w-full px-3 py-1.5 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2e2e36] text-zinc-900 dark:text-white outline-none text-[11px]"
-            />
-            <input
-              type="password"
-              value={elevenKey}
-              onChange={(e) => setElevenKey(e.target.value)}
-              placeholder="ElevenLabs Key (optional)"
-              className="w-full px-3 py-1.5 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2e2e36] text-zinc-900 dark:text-white outline-none text-[11px]"
-            />
-            <input
-              type="text"
-              value={elevenVoiceId}
-              onChange={(e) => setElevenVoiceId(e.target.value)}
-              placeholder="ElevenLabs Voice ID"
-              className="w-full px-3 py-1.5 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2e2e36] text-zinc-900 dark:text-white outline-none font-mono text-[11px]"
-            />
+          <div className="space-y-2 mt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input
+                type="password"
+                value={sarvamKey}
+                onChange={(e) => setSarvamKey(e.target.value)}
+                placeholder="Sarvam AI Key (en-IN Kavya/Shubh)"
+                className="w-full px-3 py-1.5 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2e2e36] text-zinc-900 dark:text-white outline-none text-[11px]"
+              />
+              <input
+                type="password"
+                value={elevenKey}
+                onChange={(e) => setElevenKey(e.target.value)}
+                placeholder="ElevenLabs Key (optional)"
+                className="w-full px-3 py-1.5 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2e2e36] text-zinc-900 dark:text-white outline-none text-[11px]"
+              />
+              <input
+                type="text"
+                value={elevenVoiceId}
+                onChange={(e) => setElevenVoiceId(e.target.value)}
+                placeholder="ElevenLabs Voice ID"
+                className="w-full px-3 py-1.5 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2e2e36] text-zinc-900 dark:text-white outline-none font-mono text-[11px]"
+              />
+            </div>
+            {(sarvamKey || elevenKey || elevenVoiceId) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSarvamKey('');
+                  setElevenKey('');
+                  setElevenVoiceId('');
+                  onSave({ ...config, sarvamKey: '', elevenLabsKey: '', elevenVoiceId: '' });
+                }}
+                className="text-[10px] text-zinc-500 hover:text-red-500 cursor-pointer"
+              >
+                Clear custom voice keys
+              </button>
+            )}
           </div>
         )}
       </div>

@@ -25,6 +25,8 @@ import {
   UserCheck,
   Briefcase,
   Code2,
+  Pause,
+  Play,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/client';
@@ -51,6 +53,7 @@ import { StudentAiKeysModal } from '../components/interview/StudentAiKeysModal';
 type Stage = 'upload' | 'confirm' | 'lobby' | 'call' | 'report';
 type ExperienceLevel = 'New to the field' | 'Experienced' | 'Senior' | 'Lead';
 type FocusType = 'Resume & Projects' | 'Technical (Java / Full Stack)' | 'Behavioral & HR';
+type DifficultyTier = 'Beginner' | 'Intermediate' | 'Advanced';
 
 interface InterviewerPersona {
   id: 'maya' | 'aarav';
@@ -69,8 +72,65 @@ interface QaTurn {
   strength: string;
   fix: string;
   category: string;
+  stageNum?: number;
+  difficulty?: DifficultyTier;
   submittedCode?: string;
 }
+
+interface CurriculumStageMeta {
+  stage: number;
+  title: string;
+  category: string;
+  topics: string;
+  codeEncouraged?: boolean;
+}
+
+const CURRICULUM_STAGES: CurriculumStageMeta[] = [
+  {
+    stage: 1,
+    title: 'Introduction & Basic Java',
+    category: 'HR & Communication',
+    topics: 'Self-introduction, JDK/JRE/JVM architecture, variables, data types, operators, conditionals, loops',
+  },
+  {
+    stage: 2,
+    title: 'Core Java Fundamentals',
+    category: 'Core Technical',
+    topics: 'Classes & objects, constructors, static & final keywords, String immutability vs StringBuilder, arrays, access modifiers',
+  },
+  {
+    stage: 3,
+    title: 'OOP Concepts & Design',
+    category: 'Core Technical',
+    topics: 'Encapsulation, Inheritance, Polymorphism, Abstraction, Interfaces vs Abstract classes, overloading/overriding, real-world banking/ecommerce scenarios',
+  },
+  {
+    stage: 4,
+    title: 'Advanced Java & Collections',
+    category: 'Core Technical',
+    topics: 'Exception handling (try-catch-finally, throw/throws, custom exceptions), ArrayList vs LinkedList, HashMap internals, multithreading, JDBC architecture & steps',
+  },
+  {
+    stage: 5,
+    title: 'SQL & Database Systems',
+    category: 'SQL & Database',
+    topics: 'SELECT/WHERE/ORDER BY/GROUP BY/HAVING, INNER/LEFT JOIN, subqueries, aggregate functions, PK/FK constraints, normalization, indexes, SQL query coding',
+    codeEncouraged: true,
+  },
+  {
+    stage: 6,
+    title: 'Frameworks & Project Architecture',
+    category: 'Project & Scenarios',
+    topics: 'Hibernate/ORM, Spring Boot REST APIs, Dependency Injection, MVC architecture, candidate resume project end-to-end flow, individual contribution & bottlenecks',
+  },
+  {
+    stage: 7,
+    title: 'Practical Coding & Scenarios',
+    category: 'Coding & DSA',
+    topics: 'Array/String Java coding, output prediction, debugging slow DB queries or HTTP 500 errors, edge-case handling & complexity trade-offs',
+    codeEncouraged: true,
+  },
+];
 
 const TECH_WORD_HINT_RE =
   /\b(java|jvm|jre|jdk|jdbc|sql|mysql|mongodb|spring|hibernate|react|javascript|typescript|python|hashmap|hashset|arraylist|linkedlist|polymorphism|encapsulation|inheritance|abstraction|interface|constructor|exception|multithreading|thread|servlet|jsp|rest|api|dsa|oop|git|stack|queue|heap|stringbuilder)\b/i;
@@ -286,16 +346,17 @@ export const MockInterviewPage: React.FC = () => {
   const [projectHighlights, setProjectHighlights] = useState<string[]>([]);
 
   // Lobby Setup
-  const [durationMins, setDurationMins] = useState<number>(5);
+  const [durationMins, setDurationMins] = useState<number>(15);
   const [selectedPersonaId, setSelectedPersonaId] = useState<'maya' | 'aarav'>('maya');
-  const [focusType, setFocusType] = useState<FocusType>('Resume & Projects');
+  const [focusType, setFocusType] = useState<FocusType>('Technical (Java / Full Stack)');
   const [mediaEnabled, setMediaEnabled] = useState(false);
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [micLevel, setMicLevel] = useState(0);
+  const [micSpectrum, setMicSpectrum] = useState<number[]>(() => Array(24).fill(6));
   const [camMuted, setCamMuted] = useState(false);
   const [micMuted, setMicMuted] = useState(false);
 
-  // Unified multi-provider AI & voice keys (Gemini, Groq, OpenRouter Free, Mistral Free, Cloudflare Workers AI, ElevenLabs)
+  // Unified multi-provider AI & voice keys (Gemini, Groq, OpenRouter Free, Mistral Free, Cloudflare Workers AI, Sarvam, ElevenLabs)
   const [aiConfig, setAiConfig] = useState<AiProviderConfig>(loadAiProviderConfig);
   const [serverKeyConfigured, setServerKeyConfigured] = useState(false);
   const [elevenLabsConfigured, setElevenLabsConfigured] = useState(false);
@@ -306,11 +367,12 @@ export const MockInterviewPage: React.FC = () => {
   const elevenLabsKey = aiConfig.elevenLabsKey;
 
   // Live Call State
-  const [secondsLeft, setSecondsLeft] = useState(300);
+  const [secondsLeft, setSecondsLeft] = useState(900);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
   const [captionsOn, setCaptionsOn] = useState(true);
   const [autoSendVoice, setAutoSendVoice] = useState(true);
-  const [listenPatience, setListenPatience] = useState<'patient' | 'standard'>('patient');
+  const [listenPatience, setListenPatience] = useState<'patient' | 'standard'>('standard');
   const [autoSendCountdown, setAutoSendCountdown] = useState<number | null>(null);
   const [interviewerSpeaking, setInterviewerSpeaking] = useState(false);
   const [wordPulseCount, setWordPulseCount] = useState(0);
@@ -318,6 +380,8 @@ export const MockInterviewPage: React.FC = () => {
   const [interviewerReaction, setInterviewerReaction] = useState('');
   const [currentQuestion, setCurrentQuestion] = useState('');
   const [questionIndex, setQuestionIndex] = useState(1);
+  const [currentStage, setCurrentStage] = useState<number>(1);
+  const [difficultyTier, setDifficultyTier] = useState<DifficultyTier>('Beginner');
   const [isListening, setIsListening] = useState(false);
   const [answerDraft, setAnswerDraft] = useState('');
   const [evaluating, setEvaluating] = useState(false);
@@ -333,9 +397,10 @@ export const MockInterviewPage: React.FC = () => {
   const [micWarning, setMicWarning] = useState<string | null>(null);
   const [showTranscript, setShowTranscript] = useState(true);
   const [lastLatencyMs, setLastLatencyMs] = useState<number | null>(null);
+  const [activeVoiceLabel, setActiveVoiceLabel] = useState<string>('Indian Neural');
   const [liveFeed, setLiveFeed] = useState<Array<{ role: 'interviewer' | 'candidate' | 'note'; text: string; tag?: string }>>([]);
 
-  const totalQuestions = durationMins <= 5 ? 5 : durationMins <= 10 ? 7 : 10;
+  const totalQuestions = durationMins <= 10 ? 8 : durationMins <= 15 ? 12 : durationMins <= 20 ? 16 : 24;
   const persona = useMemo(
     () => INTERVIEWERS.find((p) => p.id === selectedPersonaId) || INTERVIEWERS[0],
     [selectedPersonaId]
@@ -356,15 +421,21 @@ export const MockInterviewPage: React.FC = () => {
   const speechRunIdRef = useRef<number>(0);
   const shouldListenRef = useRef<boolean>(false);
   const stageRef = useRef<Stage>('upload');
+  const pausedRef = useRef<boolean>(false);
   const micMutedRef = useRef<boolean>(false);
   const autoSendVoiceRef = useRef<boolean>(true);
   const voiceModeRef = useRef<'hd' | 'realtime'>('hd');
   const micLevelRef = useRef<number>(0);
+  const noiseFloorRef = useRef<number>(6);
+  const lastSpeechActivityAtRef = useRef<number>(0);
+  const vadActiveSpeechMsRef = useRef<number>(0);
+  const hasInterimSpeechRef = useRef<boolean>(false);
+  const lastWaveUiPushRef = useRef<number>(0);
   const recognitionTokenRef = useRef<number>(0);
   const isArmingRecRef = useRef<boolean>(false);
   const speechLangRef = useRef<'en-IN' | 'en-US'>('en-IN');
   const speechPaceRef = useRef<'calm' | 'natural' | 'brisk'>('calm');
-  const listenPatienceRef = useRef<'patient' | 'standard'>('patient');
+  const listenPatienceRef = useRef<'patient' | 'standard'>('standard');
   const sttModeRef = useRef<'browser' | 'audio-backup'>('browser');
   const recSoundDetectedRef = useRef<boolean>(false);
   const silentSpeechTicksRef = useRef<number>(0);
@@ -372,12 +443,19 @@ export const MockInterviewPage: React.FC = () => {
   const emptyEndStreakRef = useRef<number>(0);
   const backupFlushTimerRef = useRef<number | null>(null);
   const backupVoiceSeenRef = useRef<boolean>(false);
+  const backupSegmentStartedAtRef = useRef<number>(0);
   const aiConfigRef = useRef<AiProviderConfig>(aiConfig);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const recorderMimeRef = useRef<string>('audio/webm');
   const evaluatingRef = useRef<boolean>(false);
+  const submittingRef = useRef<boolean>(false);
   const interviewerSpeakingRef = useRef<boolean>(false);
+  const stickyTtsProviderRef = useRef<string>('');
+  const lockedOsVoiceUriRef = useRef<string>('');
+  const ttsAbortRef = useRef<AbortController | null>(null);
+  const currentStageRef = useRef<number>(1);
+  const difficultyTierRef = useRef<DifficultyTier>('Beginner');
   const voicesCacheRef = useRef<SpeechSynthesisVoice[]>([]);
   const speechKeepAliveRef = useRef<number | null>(null);
   const elevenKeyRef = useRef<string>('');
@@ -442,22 +520,87 @@ export const MockInterviewPage: React.FC = () => {
     interviewerSpeakingRef.current = interviewerSpeaking;
   }, [interviewerSpeaking]);
 
-  // Self-healing SpeechRecognition watchdog + Silent-Mic failover + Spacebar barge-in
+  useEffect(() => {
+    pausedRef.current = isPaused;
+  }, [isPaused]);
+
+  useEffect(() => {
+    currentStageRef.current = currentStage;
+  }, [currentStage]);
+
+  useEffect(() => {
+    difficultyTierRef.current = difficultyTier;
+  }, [difficultyTier]);
+
+  // Self-healing SpeechRecognition watchdog + Adaptive 2.5s VAD Auto-Submit + Spacebar barge-in
   useEffect(() => {
     if (stage !== 'call') return;
     const watchdog = window.setInterval(() => {
       if (
         !shouldListenRef.current ||
         micMutedRef.current ||
+        pausedRef.current ||
         interviewerSpeakingRef.current ||
-        evaluatingRef.current
+        evaluatingRef.current ||
+        submittingRef.current
       ) {
         return;
       }
 
+      const now = Date.now();
+      const silenceMs = lastSpeechActivityAtRef.current > 0 ? now - lastSpeechActivityAtRef.current : 0;
+      const targetSilenceMs = listenPatienceRef.current === 'patient' ? 4000 : 2500;
+
+      // Track live active voice activity in Audio AI mode
       if (sttModeRef.current === 'audio-backup') {
-        if (micLevelRef.current > 7) backupVoiceSeenRef.current = true;
+        const speechThreshold = Math.max(8, noiseFloorRef.current * 1.65 + 5);
+        if (micLevelRef.current > speechThreshold) {
+          backupVoiceSeenRef.current = true;
+          vadActiveSpeechMsRef.current += 160;
+        }
+        if (
+          autoSendVoiceRef.current &&
+          backupVoiceSeenRef.current &&
+          vadActiveSpeechMsRef.current >= 480 &&
+          lastSpeechActivityAtRef.current > 0
+        ) {
+          const remainingMs = Math.max(0, targetSilenceMs - silenceMs);
+          if (silenceMs >= 700 && remainingMs > 0) {
+            setAutoSendCountdown(Math.max(1, Math.ceil(remainingMs / 1000)));
+          } else if (silenceMs < 650) {
+            setAutoSendCountdown(null);
+          }
+          if (silenceMs >= targetSilenceMs) {
+            setAutoSendCountdown(null);
+            submitLatestRef.current();
+          }
+        }
         return;
+      }
+
+      // Unified 2.5s VAD auto-submit check for Browser SpeechRecognition
+      const draftWords = draftRef.current.trim().split(/\s+/).filter(Boolean).length;
+      if (
+        autoSendVoiceRef.current &&
+        draftWords >= 2 &&
+        !hasInterimSpeechRef.current &&
+        lastSpeechActivityAtRef.current > 0
+      ) {
+        const speechThreshold = Math.max(9, noiseFloorRef.current * 1.7 + 6);
+        if (micLevelRef.current > speechThreshold) {
+          // Candidate still vocalizing/breathing actively—pause countdown cleanly
+          lastSpeechActivityAtRef.current = now;
+          setAutoSendCountdown(null);
+        } else {
+          const remainingMs = Math.max(0, targetSilenceMs - silenceMs);
+          if (silenceMs >= 700 && remainingMs > 0) {
+            setAutoSendCountdown(Math.max(1, Math.ceil(remainingMs / 1000)));
+          } else if (silenceMs >= targetSilenceMs) {
+            setAutoSendCountdown(null);
+            submitLatestRef.current();
+            return;
+          }
+        }
       }
 
       if (!isArmingRecRef.current && !recognitionRef.current && emptyEndStreakRef.current < 4) {
@@ -467,13 +610,13 @@ export const MockInterviewPage: React.FC = () => {
 
       if (
         recognitionRef.current &&
-        micLevelRef.current > 9 &&
+        micLevelRef.current > Math.max(9, noiseFloorRef.current * 1.7 + 5) &&
         !recSoundDetectedRef.current &&
         !draftRef.current.trim()
       ) {
         silentSpeechTicksRef.current += 1;
 
-        if (silentSpeechTicksRef.current === 3 && !triedLangFallbackRef.current && speechLangRef.current === 'en-IN') {
+        if (silentSpeechTicksRef.current === 8 && !triedLangFallbackRef.current && speechLangRef.current === 'en-IN') {
           triedLangFallbackRef.current = true;
           setSpeechLang('en-US');
           speechLangRef.current = 'en-US';
@@ -482,7 +625,7 @@ export const MockInterviewPage: React.FC = () => {
           return;
         }
 
-        if (silentSpeechTicksRef.current >= 6) {
+        if (silentSpeechTicksRef.current >= 18) {
           silentSpeechTicksRef.current = 0;
           const canTranscribeAudio = Boolean(
             aiConfigRef.current.groqKey.trim() ||
@@ -496,7 +639,6 @@ export const MockInterviewPage: React.FC = () => {
             setMicWarning('Browser speech stayed silent — switched to Audio AI Transcription.');
             startRecognition(true);
           } else {
-            // Release duplicate WebAudio mic tap so Windows Chrome SpeechRecognition gets sole mic access
             if (rafRef.current) {
               cancelAnimationFrame(rafRef.current);
               rafRef.current = 0;
@@ -515,7 +657,7 @@ export const MockInterviewPage: React.FC = () => {
       } else if (recSoundDetectedRef.current || draftRef.current.trim()) {
         silentSpeechTicksRef.current = 0;
       }
-    }, 500);
+    }, 160);
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Space') {
@@ -576,11 +718,14 @@ export const MockInterviewPage: React.FC = () => {
           sarvamKey: aiConfig.sarvamKey.trim(),
           groqKey: aiConfig.groqKey.trim(),
           mode: 'hd',
+          strictIndianAccent: 'true',
         },
         { responseType: 'arraybuffer', timeout: 8000 }
       )
       .then((resp) => {
         if (!cancelled && resp.data && (resp.data as ArrayBuffer).byteLength > 256) {
+          const providerHdr = String(resp.headers?.['x-tts-provider'] || '').trim().toLowerCase();
+          if (providerHdr) stickyTtsProviderRef.current = providerHdr;
           preloadedGreetingRef.current = {
             persona: selectedPersonaId,
             mode: voiceMode,
@@ -592,7 +737,7 @@ export const MockInterviewPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [stage, selectedPersonaId, voiceMode, apiKey, elevenLabsKey, aiConfig.elevenVoiceId]);
+  }, [stage, selectedPersonaId, voiceMode, apiKey, elevenLabsKey, aiConfig.elevenVoiceId, aiConfig.sarvamKey]);
 
   // Check if backend Render server has AI / ElevenLabs keys configured
   useEffect(() => {
@@ -642,9 +787,9 @@ export const MockInterviewPage: React.FC = () => {
     }
   }, [stage, mediaEnabled, camMuted]);
 
-  // Countdown & elapsed timer during active call
+  // Countdown & elapsed timer during active call (freezes cleanly while paused)
   useEffect(() => {
-    if (stage !== 'call') return;
+    if (stage !== 'call' || isPaused) return;
     const t = setInterval(() => {
       setElapsedSeconds((e) => e + 1);
       setSecondsLeft((s) => {
@@ -657,7 +802,7 @@ export const MockInterviewPage: React.FC = () => {
       });
     }, 1000);
     return () => clearInterval(t);
-  }, [stage]);
+  }, [stage, isPaused]);
 
   const stopAllMedia = () => {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
@@ -671,15 +816,23 @@ export const MockInterviewPage: React.FC = () => {
     }
     setMediaEnabled(false);
     setMicLevel(0);
+    setMicSpectrum(Array(24).fill(6));
   };
 
   const stopSpeaking = () => {
     speechRunIdRef.current += 1;
+    if (ttsAbortRef.current) {
+      try {
+        ttsAbortRef.current.abort();
+      } catch {}
+      ttsAbortRef.current = null;
+    }
     if (speechKeepAliveRef.current) {
       window.clearInterval(speechKeepAliveRef.current);
       speechKeepAliveRef.current = null;
     }
     try {
+      avatarHandleRef.current?.stopAudio();
       avatarHandleRef.current?.stopLipSync();
     } catch {}
     try {
@@ -695,31 +848,41 @@ export const MockInterviewPage: React.FC = () => {
     const localElevenKey = elevenKeyRef.current.trim();
     const customVoice = elevenVoiceRef.current.trim();
     const localSarvamKey = aiConfigRef.current.sarvamKey.trim();
+    const localGemKey = aiConfigRef.current.geminiKey.trim();
     const localGroqKey = aiConfigRef.current.groqKey.trim();
     const speechReadyText = formatSpeechForNaturalIndianVoice(spokenText);
 
-    // Zero-hop direct ElevenLabs Turbo v2.5 (Bunty / Monika Indian English ~250ms) when user enters key
-    if (localElevenKey && modeOverride !== 'indian-fast') {
+    if (ttsAbortRef.current) {
+      try {
+        ttsAbortRef.current.abort();
+      } catch {}
+    }
+    const abortCtrl = new AbortController();
+    ttsAbortRef.current = abortCtrl;
+
+    // 1. Direct ElevenLabs Bunty/Monika Indian voice if student linked their ElevenLabs key (sticky across full session)
+    if (localElevenKey && modeOverride !== 'indian-fast' && (!stickyTtsProviderRef.current || stickyTtsProviderRef.current === 'elevenlabs')) {
       const voiceId =
         customVoice || (persona.id === 'aarav' ? '2I56yvR6ubAyIbBlNfn7' : '1qEiC6qsybMkmnNdVMbK');
       try {
         const res = await fetch(
           `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(
             voiceId
-          )}?optimize_streaming_latency=4&output_format=mp3_44100_128`,
+          )}?optimize_streaming_latency=3&output_format=mp3_44100_128`,
           {
             method: 'POST',
+            signal: abortCtrl.signal,
             headers: {
               'xi-api-key': localElevenKey,
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({
-              text: speechReadyText.slice(0, 800),
+              text: speechReadyText.slice(0, 950),
               model_id: 'eleven_turbo_v2_5',
               voice_settings: {
-                stability: 0.50,
+                stability: 0.52,
                 similarity_boost: 0.80,
-                style: 0.28,
+                style: 0.25,
                 use_speaker_boost: true,
               },
             }),
@@ -727,58 +890,79 @@ export const MockInterviewPage: React.FC = () => {
         );
         if (res.ok) {
           const buf = await res.arrayBuffer();
-          if (buf.byteLength > 256) return buf;
+          if (buf.byteLength > 256) {
+            stickyTtsProviderRef.current = 'elevenlabs';
+            setActiveVoiceLabel('ElevenLabs Indian Studio');
+            return buf;
+          }
         }
       } catch {}
     }
 
+    // 2. Unified Backend Indian Neural TTS Engine (respects sticky session voice lock & exposes X-TTS-Provider)
     try {
       const resp = await api.post(
         '/ai/tts',
         {
           text: speechReadyText,
           persona: persona.id,
-          apiKey: aiConfigRef.current.geminiKey.trim(),
+          apiKey: localGemKey,
           elevenLabsKey: localElevenKey,
           elevenVoiceId: customVoice,
           sarvamKey: localSarvamKey,
           groqKey: localGroqKey,
           mode: modeOverride || 'hd',
+          preferredProvider: stickyTtsProviderRef.current,
+          strictIndianAccent: 'true',
         },
-        { responseType: 'arraybuffer', timeout: 12000 }
+        { responseType: 'arraybuffer', timeout: 14000, signal: abortCtrl.signal }
       );
       if (resp.data && (resp.data as ArrayBuffer).byteLength > 256) {
+        const providerHdr = String(resp.headers?.['x-tts-provider'] || '').trim().toLowerCase();
+        if (providerHdr) {
+          stickyTtsProviderRef.current = providerHdr;
+          setActiveVoiceLabel(
+            providerHdr === 'elevenlabs'
+              ? 'ElevenLabs Indian Studio'
+              : providerHdr === 'sarvam-en-in'
+              ? 'Sarvam Indian Neural'
+              : providerHdr === 'gemini-tts-indian'
+              ? 'Gemini Neural IndE'
+              : providerHdr === 'google-en-in'
+              ? 'Google Indian En-IN'
+              : 'Indian Studio Voice'
+          );
+        }
         return resp.data as ArrayBuffer;
       }
     } catch {}
 
-    // Client-side direct Gemini 2.5 Neural Indian Director TTS fallback with structured Audio Profile
-    const localGemKey = aiConfigRef.current.geminiKey.trim();
-    if (localGemKey) {
+    // 3. Direct Client Gemini 2.5 Neural Indian TTS fallback ONLY if sticky isn't locked elsewhere
+    if (localGemKey && (!stickyTtsProviderRef.current || stickyTtsProviderRef.current === 'gemini-tts-indian')) {
       const speakerLabel =
         persona.id === 'aarav'
           ? 'Aarav Mehta, Indian Senior Tech Lead'
           : 'Maya Sharma, Indian Engineering Hiring Manager';
       const directorScript = `# AUDIO PROFILE: ${speakerLabel}
 ## THE SCENE
-Sitting across a wooden desk in a quiet Bengaluru software office, having an encouraging one-on-one conversation.
+Sitting across a wooden desk in a quiet Bengaluru software office, having an encouraging one-on-one interview conversation.
 ### DIRECTOR'S NOTES
-* Accent: Authentic educated Indian English (IndE)—syllable-timed clarity retaining full vowels in function words (to, for, that), crisp gentle retroflex T/D stops on technical words (data, database, status, debug), natural Indian corporate hammock-shaped intonation contour—never American schwa-slurred and never theatrical caricature.
-* Style & Feeling: Warm vocal smile, genuinely empathetic, patient, reassuring human colleague energy.
-* Pacing: Calm, unhurried rhythm with soft breathing pauses after transitional openers ('Right,', 'Okay,', 'So,').
+* Accent: Authentic educated Indian English (IndE)—syllable-timed clarity retaining full vowels in function words, crisp gentle retroflex T/D stops on technical words (Java, SQL, JDBC, OOP, Spring Boot, Hibernate, database), natural Indian corporate intonation.
+* Style & Pacing: Calm, patient, conversational rhythm with soft pauses after natural transitions ('Alright,', 'I see,', 'Right,').
 #### TRANSCRIPT
-[warm] ${speechReadyText.slice(0, 800)}`;
+[warm] ${speechReadyText.slice(0, 950)}`;
       try {
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${localGemKey}`,
           {
             method: 'POST',
+            signal: abortCtrl.signal,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               contents: [{ role: 'user', parts: [{ text: directorScript }] }],
               generationConfig: {
                 responseModalities: ['AUDIO'],
-                temperature: 0.55,
+                temperature: 0.48,
                 speechConfig: {
                   voiceConfig: {
                     prebuiltVoiceConfig: {
@@ -795,6 +979,8 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
           const inlineData = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
           const b64 = inlineData?.data as string | undefined;
           if (b64) {
+            stickyTtsProviderRef.current = 'gemini-tts-indian';
+            setActiveVoiceLabel('Gemini Neural IndE');
             const raw = atob(b64);
             const bytes = new Uint8Array(raw.length);
             for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
@@ -803,29 +989,6 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
             const rate = rateMatch ? Number(rateMatch[1]) : 24000;
             return mime.includes('wav') ? bytes.buffer : wrapPcmAsWavBrowser(bytes, rate);
           }
-        }
-      } catch {}
-    }
-
-    // Client-side direct Groq Orpheus Expressive TTS fallback when user linked Groq key
-    if (localGroqKey && modeOverride !== 'indian-fast') {
-      try {
-        const res = await fetch('https://api.groq.com/openai/v1/audio/speech', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${localGroqKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            model: 'canopylabs/orpheus-v1-english',
-            voice: persona.id === 'aarav' ? 'troy' : 'hannah',
-            input: `[warm] ${speechReadyText.slice(0, 480)}`,
-            response_format: 'wav',
-          }),
-        });
-        if (res.ok) {
-          const buf = await res.arrayBuffer();
-          if (buf.byteLength > 256) return buf;
         }
       } catch {}
     }
@@ -869,19 +1032,20 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
       /en[-_]?in/i.test(v.lang) && /natural|online|google|rishi|veena/i.test(v.name)
     );
 
-    // Prefer true expressive studio voices (ElevenLabs/Sarvam/Gemini/Groq) when available;
-    // otherwise use Edge/macOS Natural Indian voices (Neerja/Prabhat/Rishi) BEFORE flat Google Translate!
-    const useCloudAudio = hasStudioNeuralCloud
-      ? voiceModeRef.current === 'hd'
-      : !hasNaturalIndianOsVoice && voiceModeRef.current === 'hd';
+    // Prefer Neural Studio Cloud audio (or Browser Natural Indian Neural en-IN when no studio key is present);
+    // Keep ONE unified turn buffer (up to 900 chars) so prosody & identity never change mid-sentence.
+    const useCloudAudio =
+      voiceModeRef.current === 'hd' &&
+      (hasElevenLabs ||
+        Boolean(aiConfigRef.current.sarvamKey.trim() || serverProviders.sarvam) ||
+        Boolean(aiConfigRef.current.geminiKey.trim() || serverProviders.gemini) ||
+        !hasNaturalIndianOsVoice);
 
     if (useCloudAudio) {
       const cloudMode: 'hd' | 'indian-fast' = hasStudioNeuralCloud ? 'hd' : 'indian-fast';
       const greetingExact = 'Good morning! Welcome to the interview. How are you doing today?';
-      // Keep reaction + question unified into a single fluent audio clip (<= 380 chars)
-      // and pipeline any second chunk while the first plays to eliminate mid-sentence dead air.
       const mergedTurn = parts.join(' ');
-      const sentenceQueue = splitSpeechSentences(mergedTurn, 380);
+      const sentenceQueue = splitSpeechSentences(mergedTurn, 900);
 
       const loadSegment = (seg: string): Promise<ArrayBuffer | null> =>
         seg === greetingExact &&
@@ -928,7 +1092,7 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
         interviewerSpeakingRef.current = false;
         setInterviewerSpeaking(false);
         window.setTimeout(() => {
-          if (runId === speechRunIdRef.current) onEndCallback?.();
+          if (runId === speechRunIdRef.current && !pausedRef.current) onEndCallback?.();
         }, 200);
         return;
       }
@@ -937,10 +1101,10 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
       setInterviewerSpeaking(false);
     }
 
-    // Native Indian English OS Voice (fluent phrasing + natural breathing + immediate 3D lip-sync)
+    // Consistent Locked Indian English Voice Fallback (never switches voiceURI mid-interview)
     const combinedRaw = parts.join(' ');
     const spokenFormatted = formatSpeechForNaturalIndianVoice(combinedRaw);
-    const osSentences = splitSpeechSentences(spokenFormatted, 240);
+    const osSentences = splitSpeechSentences(spokenFormatted, 220);
     if (osSentences.length === 0) osSentences.push(spokenFormatted || combinedRaw);
 
     const paceRate =
@@ -950,7 +1114,7 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
       if (!('speechSynthesis' in window)) {
         interviewerSpeakingRef.current = false;
         setInterviewerSpeaking(false);
-        onEndCallback?.();
+        if (!pausedRef.current) onEndCallback?.();
         return;
       }
       const wasSpeaking = window.speechSynthesis.speaking || window.speechSynthesis.pending;
@@ -965,7 +1129,12 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
       const isNaturalQuality = (v: SpeechSynthesisVoice) =>
         /natural|online|google|rishi|veena|samantha|daniel/i.test(v.name);
 
+      const previouslyLocked = lockedOsVoiceUriRef.current
+        ? voices.find((v) => v.voiceURI === lockedOsVoiceUriRef.current)
+        : undefined;
+
       const picked =
+        previouslyLocked ||
         voices.find((v) => /en[-_]?in/i.test(v.lang) && isNaturalQuality(v) && genderRegex.test(v.name)) ||
         voices.find((v) => /en[-_]?in/i.test(v.lang) && isNaturalQuality(v)) ||
         voices.find((v) => /en[-_]?in/i.test(v.lang) && genderRegex.test(v.name)) ||
@@ -976,8 +1145,13 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
         voices.find((v) => v.lang.startsWith('en') && persona.voiceHint.test(v.name)) ||
         voices.find((v) => v.lang.startsWith('en'));
 
+      if (picked && !lockedOsVoiceUriRef.current) {
+        lockedOsVoiceUriRef.current = picked.voiceURI;
+        setActiveVoiceLabel(picked.name.replace(/Microsoft\s+/i, '').split(' - ')[0] || 'Indian Neural');
+      }
+
       const isNeuralVoice = Boolean(picked && isNaturalQuality(picked));
-      const basePitch = isNeuralVoice ? 1.0 : persona.id === 'maya' ? 1.02 : 0.96;
+      const basePitch = isNeuralVoice ? 1.0 : persona.id === 'maya' ? 1.01 : 0.97;
 
       interviewerSpeakingRef.current = true;
       setInterviewerSpeaking(true);
@@ -989,7 +1163,7 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
             return;
           }
           let settled = false;
-          let retriedDefault = false;
+          let retriedSameVoice = false;
           let localWatch: number | null = null;
           const finishOne = () => {
             if (settled) return;
@@ -1001,27 +1175,17 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
           localWatch = window.setTimeout(finishOne, estWords * 720 + 2800);
 
           const isQuestion = sentence.trim().endsWith('?');
-          const isWarmReaction = /^(oh|nice|great|good|haha|right|got it|fair enough|sure|that's)/i.test(sentence.trim());
+          const isWarmReaction = /^(alright|i see|that's|oh|nice|great|good|right|got it|fair enough|sure)/i.test(sentence.trim());
           const makeUtterance = (voiceToUse: SpeechSynthesisVoice | undefined) => {
             const u = new SpeechSynthesisUtterance(sentence);
             if (voiceToUse) u.voice = voiceToUse;
             u.lang = voiceToUse?.lang || 'en-IN';
             u.rate = isQuestion
-              ? Math.max(0.85, paceRate - 0.02)
+              ? Math.max(0.86, paceRate - 0.02)
               : isWarmReaction
-              ? Math.min(1.04, paceRate + 0.02)
+              ? Math.min(1.03, paceRate + 0.01)
               : paceRate;
-            u.pitch = isNeuralVoice
-              ? isWarmReaction
-                ? 1.02
-                : isQuestion
-                ? 1.01
-                : 0.99
-              : isWarmReaction
-              ? Math.min(1.14, basePitch + 0.03)
-              : isQuestion
-              ? Math.min(1.12, basePitch + 0.02)
-              : basePitch;
+            u.pitch = basePitch;
             u.onstart = () => {
               if (runId !== speechRunIdRef.current) return;
               avatarHandleRef.current?.startTextLipSync(sentence);
@@ -1033,12 +1197,21 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
             };
             u.onend = finishOne;
             u.onerror = () => {
-              if (!retriedDefault && voiceToUse && runId === speechRunIdRef.current) {
-                retriedDefault = true;
-                try {
-                  window.speechSynthesis.speak(makeUtterance(undefined));
-                  return;
-                } catch {}
+              // Retry once with the EXACT SAME locked Indian voice rather than dropping to robotic OS default
+              if (!retriedSameVoice && runId === speechRunIdRef.current) {
+                retriedSameVoice = true;
+                window.setTimeout(() => {
+                  if (runId !== speechRunIdRef.current) {
+                    finishOne();
+                    return;
+                  }
+                  try {
+                    window.speechSynthesis.speak(makeUtterance(voiceToUse));
+                  } catch {
+                    finishOne();
+                  }
+                }, 80);
+                return;
               }
               finishOne();
             };
@@ -1204,12 +1377,18 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
     await ensureAudioMicMeter();
     startTurnRecorder();
     shouldListenRef.current = true;
+    backupSegmentStartedAtRef.current = Date.now();
+    vadActiveSpeechMsRef.current = 0;
+    lastSpeechActivityAtRef.current = 0;
     setIsListening(true);
 
+    // Roll over long audio recordings cleanly every 18s (never chops mid-2.5s sentence!);
+    // Actual end-of-turn auto-submit is driven accurately by the 2.5s adaptive VAD watchdog.
     backupFlushTimerRef.current = window.setInterval(async () => {
       if (
         !shouldListenRef.current ||
         micMutedRef.current ||
+        pausedRef.current ||
         interviewerSpeakingRef.current ||
         evaluatingRef.current ||
         sttModeRef.current !== 'audio-backup'
@@ -1217,10 +1396,14 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
         return;
       }
       if (!backupVoiceSeenRef.current) return;
+      const elapsedSeg = Date.now() - backupSegmentStartedAtRef.current;
+      if (elapsedSeg < 18000) return;
+
       backupVoiceSeenRef.current = false;
+      backupSegmentStartedAtRef.current = Date.now();
 
       const clip = await stopTurnRecorderBase64();
-      if (shouldListenRef.current && stageRef.current === 'call' && !micMutedRef.current && sttModeRef.current === 'audio-backup') {
+      if (shouldListenRef.current && stageRef.current === 'call' && !micMutedRef.current && !pausedRef.current && sttModeRef.current === 'audio-backup') {
         startTurnRecorder();
       }
       if (!clip) return;
@@ -1237,7 +1420,7 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
         draftRef.current = merged;
         setNodTrigger((n) => n + 1);
       }
-    }, 3400);
+    }, 1000);
   };
 
   const ensureAudioMicMeter = async () => {
@@ -1281,15 +1464,43 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
       audioCtxRef.current = ctx;
       const src = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
-      analyser.fftSize = 64;
+      analyser.fftSize = 128;
+      analyser.smoothingTimeConstant = 0.65;
       src.connect(analyser);
       const buf = new Uint8Array(analyser.frequencyBinCount);
+      const binHz = ctx.sampleRate / analyser.fftSize;
+      const vLo = Math.max(1, Math.floor(260 / binHz));
+      const vHi = Math.min(buf.length - 1, Math.ceil(3600 / binHz));
+
       const tick = () => {
         analyser.getByteFrequencyData(buf);
-        const avg = buf.reduce((a, b) => a + b, 0) / buf.length;
-        const lv = Math.min(100, Math.round((avg / 110) * 100));
+        let voiceSum = 0;
+        const bars: number[] = [];
+        for (let i = vLo; i <= vHi; i++) voiceSum += buf[i];
+        const voiceAvg = voiceSum / Math.max(1, vHi - vLo + 1);
+        const lv = Math.min(100, Math.round((voiceAvg / 95) * 100));
         micLevelRef.current = lv;
-        setMicLevel(lv);
+
+        // Calibrate ambient room noise floor gently when idle or softly breathing
+        if (lv < noiseFloorRef.current * 1.4 + 4) {
+          noiseFloorRef.current = noiseFloorRef.current * 0.96 + lv * 0.04;
+        }
+        const speechThreshold = Math.max(8, noiseFloorRef.current * 1.65 + 5);
+        if (lv > speechThreshold && shouldListenRef.current && !micMutedRef.current && !pausedRef.current && !interviewerSpeakingRef.current) {
+          lastSpeechActivityAtRef.current = Date.now();
+        }
+
+        for (let b = 0; b < 24; b++) {
+          const binIdx = Math.min(buf.length - 1, vLo + Math.floor((b / 24) * Math.max(1, vHi - vLo)));
+          bars.push(Math.max(4, Math.min(28, Math.round((buf[binIdx] / 180) * 26))));
+        }
+
+        const nowMs = performance.now();
+        if (nowMs - lastWaveUiPushRef.current > 65) {
+          lastWaveUiPushRef.current = nowMs;
+          setMicLevel(lv);
+          setMicSpectrum(bars);
+        }
         rafRef.current = requestAnimationFrame(tick);
       };
       tick();
@@ -1377,28 +1588,16 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
         const preSessionText = draftRef.current.trim();
 
         const scheduleAutoSend = (currentText: string, hasInterim: boolean) => {
-          clearAutoSendTimers();
-          if (!autoSendVoiceRef.current || hasInterim) return;
+          hasInterimSpeechRef.current = hasInterim;
+          lastSpeechActivityAtRef.current = Date.now();
+          if (hasInterim || !autoSendVoiceRef.current) {
+            clearAutoSendTimers();
+            return;
+          }
           const words = currentText.trim().split(/\s+/).filter(Boolean).length;
-          if (words < 3) return;
-          const isPatient = listenPatienceRef.current === 'patient';
-          setAutoSendCountdown(isPatient ? 4 : 3);
-          autoSendIntervalRef.current = window.setInterval(() => {
-            setAutoSendCountdown((c) => (c != null && c > 1 ? c - 1 : 1));
-          }, 1000);
-
-          const armFinalCheck = (delayMs: number) => {
-            silenceTimerRef.current = window.setTimeout(() => {
-              if (micLevelRef.current > 12) {
-                setAutoSendCountdown(2);
-                armFinalCheck(2200);
-                return;
-              }
-              clearAutoSendTimers();
-              submitLatestRef.current();
-            }, delayMs);
-          };
-          armFinalCheck(isPatient ? 4400 : 3000);
+          if (words < 2) {
+            clearAutoSendTimers();
+          }
         };
 
         rec.onstart = () => {
@@ -1415,12 +1614,14 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
           if (token === recognitionTokenRef.current) {
             recSoundDetectedRef.current = true;
             silentSpeechTicksRef.current = 0;
+            lastSpeechActivityAtRef.current = Date.now();
           }
         };
         rec.onspeechstart = () => {
           if (token === recognitionTokenRef.current) {
             recSoundDetectedRef.current = true;
             silentSpeechTicksRef.current = 0;
+            lastSpeechActivityAtRef.current = Date.now();
           }
         };
         rec.onresult = (event: any) => {
@@ -1486,6 +1687,7 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
         rec.onend = () => {
           if (token !== recognitionTokenRef.current) return;
           recognitionRef.current = null;
+          hasInterimSpeechRef.current = false;
           setIsListening(false);
           if (!recSoundDetectedRef.current) {
             emptyEndStreakRef.current += 1;
@@ -1496,6 +1698,7 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
             shouldListenRef.current &&
             stageRef.current === 'call' &&
             !micMutedRef.current &&
+            !pausedRef.current &&
             sttModeRef.current === 'browser'
           ) {
             if (emptyEndStreakRef.current >= 5) {
@@ -1533,12 +1736,32 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
   };
 
   const interruptAndAnswerNow = () => {
+    if (pausedRef.current) {
+      setIsPaused(false);
+      pausedRef.current = false;
+    }
     stopSpeaking();
     clearAutoSendTimers();
+    lastSpeechActivityAtRef.current = 0;
+    vadActiveSpeechMsRef.current = 0;
     if (!micMutedRef.current) {
       startRecognition(false);
     }
     answerInputRef.current?.focus();
+  };
+
+  const togglePauseInterview = () => {
+    const nextPaused = !pausedRef.current;
+    pausedRef.current = nextPaused;
+    setIsPaused(nextPaused);
+    if (nextPaused) {
+      stopSpeaking();
+      stopRecognition();
+      clearAutoSendTimers();
+    } else if (!micMutedRef.current && !interviewerSpeakingRef.current && !evaluatingRef.current) {
+      lastSpeechActivityAtRef.current = 0;
+      startRecognition(false);
+    }
   };
 
   const enableCameraAndMic = async () => {
@@ -1668,7 +1891,7 @@ Projects:
     processResumeContent(profileResume, 'SkillX Profile');
   };
 
-  // Authentic Indian IT Interviewer Turn Engine (conversational, adaptive, grounded in resume + multimodal audio)
+  // Authentic Indian IT 7-Stage Progressive & Adaptive Interviewer Engine
   const generateNextInterviewerTurn = async (
     prevQuestion: string | null,
     candidateAnswer: string | null,
@@ -1682,15 +1905,37 @@ Projects:
     strength: string;
     fix: string;
     category: string;
+    stageNum: number;
+    difficulty: DifficultyTier;
     needsCodePad?: boolean;
     advanceTurn?: boolean;
     heardTranscript?: string;
   }> => {
     const t0 = performance.now();
-    const primarySkill = skills[(nextIdx - 2) % Math.max(1, skills.length)] || 'Java';
-    const primaryRole = roles[0] || 'Software Engineer';
-    const projectRef = projectHighlights[0] || `your recent ${primarySkill} project`;
+    const primaryRole = roles[0] || 'Java Full Stack Developer';
+    const projectRef = projectHighlights[0] || `your recent ${skills[0] || 'Java'} project`;
     const isFinalQ = nextIdx >= totalQuestions;
+
+    // Map nextIdx proportionally across Curriculum Stages 1..7 based on totalQuestions (8/12/16/24)
+    const progressRatio = Math.min(1, Math.max(0, (nextIdx - 1) / Math.max(1, totalQuestions - 2)));
+    const plannedStageNum =
+      nextIdx <= 2
+        ? 1
+        : Math.min(7, Math.max(1, Math.floor(progressRatio * 7) + 1));
+    const stageMeta = CURRICULUM_STAGES[plannedStageNum - 1] || CURRICULUM_STAGES[0];
+
+    // Adaptive difficulty progression from recent candidate scores
+    const prevScores = historyTurns.slice(-3).map((t) => t.score);
+    const avgRecent =
+      prevScores.length > 0 ? prevScores.reduce((a, b) => a + b, 0) / prevScores.length : 72;
+    const nextDifficulty: DifficultyTier =
+      plannedStageNum <= 1
+        ? 'Beginner'
+        : avgRecent >= 82 || plannedStageNum >= 6
+        ? 'Advanced'
+        : avgRecent >= 66 || plannedStageNum >= 3
+        ? 'Intermediate'
+        : 'Beginner';
 
     const buildLocalFallback = () => {
       if (!prevQuestion) {
@@ -1701,6 +1946,8 @@ Projects:
           strength: 'Opening greeting',
           fix: '',
           category: 'HR & Communication',
+          stageNum: 1,
+          difficulty: 'Beginner' as DifficultyTier,
           needsCodePad: false,
           advanceTurn: true,
         };
@@ -1714,12 +1961,14 @@ Projects:
 
       if (isClarification) {
         return {
-          reaction: 'Sure, let me rephrase that clearly.',
+          reaction: 'Sure, let me rephrase that clearly for you.',
           question: prevQuestion,
           score: 75,
-          strength: 'Asked for clarification instead of guessing blindly.',
+          strength: 'Asked for clarification rather than guessing.',
           fix: '',
-          category: 'HR & Communication',
+          category: stageMeta.category,
+          stageNum: currentStageRef.current,
+          difficulty: difficultyTierRef.current,
           needsCodePad: false,
           advanceTurn: false,
         };
@@ -1728,80 +1977,125 @@ Projects:
       const wordCount = (candidateAnswer || '').trim().split(/\s+/).filter(Boolean).length;
       const saidDontKnow = /don'?t know|not sure|no idea|skipped|pass/i.test(lowerAns);
       const sc = saidDontKnow
-        ? 48
+        ? 46
         : candidateAnswer
-        ? Math.min(93, Math.max(54, 52 + Math.min(36, wordCount * 2)))
-        : 65;
+        ? Math.min(94, Math.max(54, 52 + Math.min(36, wordCount * 2)))
+        : 64;
 
-      const stageQuestions: Array<{ q: string; cat: string; code?: boolean }> = [
-        {
-          q: `That's good to hear. I'm ${persona.name}, ${persona.role}, and today I'll assess your core fundamentals, problem-solving, and projects. Could you briefly introduce yourself and walk me through your background?`,
-          cat: 'HR & Communication',
-        },
-        {
-          q: `Thanks ${candidateFirst}. Right, coming to ${skills[0] || 'Core Java'}—first, tell me why String is immutable in Java, and when would you pick StringBuilder instead?`,
-          cat: 'Core Technical',
-        },
-        {
-          q: `Good. Okay, do one thing—open the Code Pad and write a small snippet: find the second largest distinct element in an integer array without sorting. Walk me through your logic as you go.`,
-          cat: 'Coding & DSA',
-          code: true,
-        },
-        {
-          q: `Coming back to your resume (${projectRef}), give me a high-level walkthrough from frontend to database—and specifically, what was your individual contribution there?`,
-          cat: 'Project & Scenarios',
-        },
-        {
-          q: `Let's peel back a layer on ${skills.find((s) => /sql|mysql/i.test(s)) || 'SQL'}: what's the practical difference between WHERE and HAVING, and can you write an SQL query in the Code Pad to find the second highest salary?`,
-          cat: 'SQL & Database',
-          code: true,
-        },
-        {
-          q: `Suppose production slows down or returns a 500 error under peak traffic. Step by step, how would you go about debugging and fixing it?`,
-          cat: 'Project & Scenarios',
-        },
-        {
-          q: `Alright ${candidateFirst}, before we wrap up—are you comfortable relocating or working from the office, and do you have any questions for me?`,
-          cat: 'HR & Communication',
-        },
-      ];
+      const stageBank: Record<number, Array<{ q: string; cat: string; code?: boolean }>> = {
+        1: [
+          {
+            q: `That's good to hear. I'm ${persona.name}, ${persona.role}. Could you briefly introduce yourself and tell me how you got started with Java?`,
+            cat: 'HR & Communication',
+          },
+          {
+            q: `Thanks ${candidateFirst}. Let's start with Java basics—how are JDK, JRE, and JVM different from each other?`,
+            cat: 'Core Technical',
+          },
+        ],
+        2: [
+          {
+            q: 'In Core Java, why is String immutable, and when would you prefer StringBuilder over String?',
+            cat: 'Core Technical',
+          },
+          {
+            q: 'What is the practical difference between static and final keywords when designing utility classes?',
+            cat: 'Core Technical',
+          },
+        ],
+        3: [
+          {
+            q: 'Can you explain encapsulation with a real-time banking example rather than just the textbook definition?',
+            cat: 'Core Technical',
+          },
+          {
+            q: 'How do method overloading and overriding differ, and why does Java restrict multiple inheritance using classes?',
+            cat: 'Core Technical',
+          },
+        ],
+        4: [
+          {
+            q: 'How does HashMap work internally in Java, and what happens when two keys share the same hash code?',
+            cat: 'Core Technical',
+          },
+          {
+            q: 'How do you handle exceptions cleanly with try-catch-finally, and how does PreparedStatement prevent SQL injection in JDBC?',
+            cat: 'Core Technical',
+          },
+        ],
+        5: [
+          {
+            q: 'In SQL, what is the difference between WHERE and HAVING, and why does order of clauses matter with GROUP BY?',
+            cat: 'SQL & Database',
+          },
+          {
+            q: 'Open the Code Pad and write a SQL query to find the second-highest salary from an Employees table.',
+            cat: 'SQL & Database',
+            code: true,
+          },
+        ],
+        6: [
+          {
+            q: `Coming to your project (${projectRef}), walk me through the end-to-end flow from UI to database—and what was your individual contribution?`,
+            cat: 'Project & Scenarios',
+          },
+          {
+            q: 'How does Dependency Injection work in Spring, and why do teams use an ORM like Hibernate alongside SQL?',
+            cat: 'Project & Scenarios',
+          },
+        ],
+        7: [
+          {
+            q: 'Open the Code Pad and write a Java method to find the second-largest distinct element in an array in a single traversal.',
+            cat: 'Coding & DSA',
+            code: true,
+          },
+          {
+            q: 'Suppose a production API suddenly starts throwing 500 errors or slowing down under traffic. Step by step, how would you debug it?',
+            cat: 'Project & Scenarios',
+          },
+        ],
+      };
 
-      const picked = isFinalQ
-        ? stageQuestions[stageQuestions.length - 1]
-        : stageQuestions[Math.min(stageQuestions.length - 2, Math.max(0, nextIdx - 2))];
-
-      const prevCat =
-        nextIdx <= 2
-          ? 'HR & Communication'
-          : stageQuestions[Math.min(stageQuestions.length - 1, Math.max(0, nextIdx - 3))].cat;
+      const askedSet = new Set(historyTurns.map((h) => h.question));
+      const pool = stageBank[plannedStageNum] || stageBank[2];
+      const unasked = pool.find((item) => !askedSet.has(item.q)) || pool[nextIdx % pool.length];
+      const closingQ = {
+        q: `Alright ${candidateFirst}, before we wrap up—are you comfortable relocating or working from the office, and do you have any questions for me?`,
+        cat: 'HR & Communication',
+        code: false,
+      };
+      const picked = isFinalQ ? closingQ : unasked;
 
       return {
         reaction: saidDontKnow
-          ? "Hey, that's completely alright—no stress at all. Take a quick breath and try thinking from the basics."
-          : wordCount >= 18
-          ? 'Oh, nice—that actually makes a lot of sense. Let me build right on top of that.'
-          : 'Got it, thanks for sharing. Just to hear a bit more depth from you...',
+          ? "Alright, no problem at all—in Java that concept handles safety and structure under the hood. Let's try an easier one."
+          : sc >= 78
+          ? 'That is right, good clarity there. Let us take this a step further.'
+          : 'Okay, you have the right idea. Let us look at the next part together.',
         question: picked.q,
         score: sc,
         strength: saidDontKnow
-          ? 'Honest about knowledge boundary rather than guessing.'
-          : wordCount >= 15
-          ? 'Structured answer with relevant technical context.'
-          : 'Concise direct reply.',
+          ? 'Honest about knowledge boundary rather than guessing blindly.'
+          : wordCount >= 14
+          ? 'Clear explanation covering core fundamentals.'
+          : 'Direct response; can add concrete real-world examples.',
         fix: saidDontKnow
-          ? 'Revise this core concept with hands-on implementation before your drive.'
-          : wordCount >= 15
-          ? 'Mention trade-offs, edge cases, and complexity clearly.'
-          : 'Expand beyond a 1-line summary using practical examples from your projects.',
-        category: prevCat,
+          ? 'Revise this topic with one small hands-on code snippet before your next round.'
+          : sc >= 78
+          ? 'Mention edge cases, complexity, or production trade-offs to stand out further.'
+          : 'Elaborate with "why" and a quick practical Java/SQL example.',
+        category: picked.cat,
+        stageNum: plannedStageNum,
+        difficulty: nextDifficulty,
         needsCodePad: Boolean(picked.code),
         advanceTurn: true,
       };
     };
 
-    // Always open naturally with the authentic Indian IT panel greeting
+    // Turn 1: Natural warm greeting
     if (!prevQuestion) {
-      setLastLatencyMs(12);
+      setLastLatencyMs(10);
       return {
         reaction: '',
         question: 'Good morning! Welcome to the interview. How are you doing today?',
@@ -1809,6 +2103,8 @@ Projects:
         strength: 'Opening greeting',
         fix: '',
         category: 'HR & Communication',
+        stageNum: 1,
+        difficulty: 'Beginner',
         needsCodePad: false,
         advanceTurn: true,
       };
@@ -1816,45 +2112,51 @@ Projects:
 
     if (!hasAnyKeyConfigured(aiConfigRef.current, serverProviders)) {
       setLastLatencyMs(Math.round(performance.now() - t0));
-      setLastProviderTag('Built-in Engine');
+      setLastProviderTag('Built-in Curriculum Engine');
       return buildLocalFallback();
     }
 
-    const transcriptText = historyTurns
-      .slice(-4)
-      .map((t, i) => `T${i + 1}[${t.category}]: Q="${t.question.slice(0, 90)}" | A="${t.answer.slice(0, 140)}"`)
+    // Compact full-session memory so 30-min (24-turn) interviews NEVER repeat topics or lose prior context
+    const compactMemory = historyTurns
+      .map((t, i) => `Q${i + 1}[S${t.stageNum || 1}:${t.score}]: "${t.question.slice(0, 72)}" -> "${t.answer.slice(0, 85)}"`)
       .join('\n');
 
     const roundGuidance =
       nextIdx === 2
-        ? `Candidate answered your greeting. Reply warmly, briefly introduce yourself as ${persona.name} (${persona.role}), mention you will explore ${skills.slice(0, 3).join(', ')}, and ask them to introduce themselves.`
+        ? `Candidate replied to your greeting. Warmly introduce yourself in 1 sentence (${persona.name}, ${persona.role}), mention we will progress from Java basics up through OOP, SQL & coding, and ask them to introduce themselves.`
         : isFinalQ
-        ? `FINAL turn (${nextIdx}/${totalQuestions}): shift to calm Indian IT HR closing (work mode/relocation comfort) and ask if they have questions for you.`
+        ? `FINAL exchange (${nextIdx}/${totalQuestions}): shift smoothly to a friendly Indian IT HR closing (work mode / location comfort + if they have any questions for you).`
         : focusType === 'Behavioral & HR'
-        ? `Keep a warm HR manager tone. Ask one thoughtful behavioral/ownership question or probe their latest answer.`
-        : `Adapt tone to technical/coding depth. Probe ONLY declared skills (${skills.join(', ')}) & projects. If their previous answer was incomplete, gently nudge with a short follow-up on the missing concept before jumping topics. Ask ONE clear question at a time. Set "needsCodePad":true if asking to write Java or SQL.`;
+        ? `Keep a warm HR hiring manager focus while exploring ownership, teamwork, and previous answers.`
+        : `CURRICULUM STAGE ${stageMeta.stage}/7 (${stageMeta.title}) | TARGET DIFFICULTY: ${nextDifficulty}.
+Stage Topics: ${stageMeta.topics}.
+Adaptive Rule:
+- Evaluate Candidate Answer carefully first!
+- If strong (>=78), briefly affirm & ask a deeper "Why / How / Scenario" follow-up in Stage ${stageMeta.stage} (or smoothly transition if this stage already has 2+ questions).
+- If partially right (55-77), acknowledge what was right and ask a guiding follow-up to help them connect the missing piece.
+- If wrong or "I don't know", give a calm 1-sentence clarification without lecturing, and ask a slightly simpler confidence-builder question.
+- Ground technical/project probes in declared skills (${skills.join(', ')}) and projects (${projectHighlights.slice(0, 2).join('; ')}).
+- NEVER repeat any question or topic already covered in Session Memory below!
+- Ask ONLY ONE concise question at a time. Set "needsCodePad":true if asking to write Java or SQL.`;
 
     const hasAudio = Boolean(capturedAudio && capturedAudio.base64);
-    const systemCtx = `You are ${persona.name} (${persona.role}), a genuinely warm, experienced Indian IT panelist interviewing ${candidateFirst} face-to-face for ${primaryRole} (${level}).
-Personality & Natural Indian Corporate Rhythm:
-- Speak just like a friendly Bengaluru/Hyderabad/Mumbai tech lead or hiring manager—relaxed, warm, attentive, never stiff or textbook-robotic.
-- Use natural Indian English corporate discourse phrases gracefully: "First of all, welcome!", "Treat this like a normal tech discussion, no tension.", "Okay, do one thing—", "Right, coming to your resume...", "Specifically, what was your individual contribution there?", "Let's deep-dive a little on this.", "Alright, fair enough—take a quick breath."
-- Keep sentences short and rhythmic (syllable-timed clarity, natural commas/ellipses where a real person pauses).
-- Ask ONLY ONE clear question at a time. Never dump multiple unrelated questions.
-- Understand Indian English phrasing warmly; if an answer feels incomplete, appreciate what they got right and ask one friendly nudge follow-up rather than jumping away.
-- If candidate asks to repeat/clarify/hint, set "advanceTurn":false and rephrase calmly.
+    const systemCtx = `You are ${persona.name} (${persona.role}), a genuinely warm, experienced Indian IT technical interviewer conducting a realistic video interview with ${candidateFirst} for ${primaryRole} (${level}).
+Indian Corporate Interviewer Voice & Behavior:
+- Natural, calm Indian corporate English—like a helpful Bengaluru/Pune/Hyderabad tech lead sitting across the desk.
+- Use brief, natural acknowledgements ("Alright", "I see", "That's interesting", "Right, let's explore that further") without sounding repetitive or robotic.
+- Keep spoken replies concise so TTS sounds smooth and conversational (reaction <= 15 words, question <= 24 words).
+- If candidate asks to repeat/clarify, set "advanceTurn":false and rephrase gently.
 ${
   hasAudio
-    ? 'Audio/Whisper speech is attached: capture clean verbatim speech (fixing Java, SQL, Spring Boot, Hibernate, JDBC, MySQL, OOP terms) into "heardTranscript" and evaluate THAT spoken response.'
+    ? 'Audio/Whisper speech is attached: capture clean verbatim speech (keeping Java, SQL, JDBC, Spring Boot, Hibernate, HashMap, OOP accurate) into "heardTranscript" and evaluate THAT answer.'
     : ''
 }
-Skills: ${skills.join(', ')}
-Projects: ${projectHighlights.slice(0, 2).join(' | ')}
-History:\n${transcriptText || 'T1: Greeting'}
-Asked: "${prevQuestion}"
-Browser Draft Text: "${(candidateAnswer || '').slice(0, 700)}"
-Turn Rule: ${roundGuidance}
-Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim transcription of candidate speech",' : ''}"reaction":"max 12w warm natural spoken acknowledgment","score":75,"category":"HR & Communication|Core Technical|Coding & DSA|SQL & Database|Project & Scenarios","strength":"short strength","fix":"short actionable fix","needsCodePad":false,"advanceTurn":true,"question":"max 22w calm spoken next question"}`;
+Candidate Profile -> Skills: ${skills.join(', ')} | Projects: ${projectHighlights.slice(0, 2).join(' | ')}
+Full Session Memory (${historyTurns.length} earlier exchanges — DO NOT REPEAT):\n${compactMemory || 'Q1: Greeting'}
+Just Asked: "${prevQuestion}"
+Candidate Said / Typed: "${(candidateAnswer || '').slice(0, 900)}"
+Turn Directive: ${roundGuidance}
+Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim transcript",' : ''}"reaction":"max 15w warm human acknowledgement","score":75,"category":"${stageMeta.category}","stageNum":${stageMeta.stage},"difficulty":"${nextDifficulty}","strength":"short strength","fix":"short actionable correction or next step","needsCodePad":false,"advanceTurn":true,"question":"max 24w single clear spoken question"}`;
 
     const parseJsonReply = (rawOut: string, whisperHeard?: string) => {
       const match = rawOut.match(/\{[\s\S]*\}/);
@@ -1866,13 +2168,21 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
         (typeof parsed.heardTranscript === 'string' && parsed.heardTranscript.trim()) ||
         (whisperHeard && whisperHeard.trim()) ||
         undefined;
+      const parsedStage = Number(parsed.stageNum);
+      const safeStage = parsedStage >= 1 && parsedStage <= 7 ? parsedStage : plannedStageNum;
+      const safeDiff: DifficultyTier =
+        parsed.difficulty === 'Beginner' || parsed.difficulty === 'Intermediate' || parsed.difficulty === 'Advanced'
+          ? parsed.difficulty
+          : nextDifficulty;
       return {
         reaction: parsed.reaction || '',
         question: parsed.question,
         score: Math.max(25, Math.min(98, Number(parsed.score) || 75)),
         strength: parsed.strength || 'Clear response.',
         fix: parsed.fix || '',
-        category: parsed.category || 'Core Technical',
+        category: parsed.category || stageMeta.category,
+        stageNum: safeStage,
+        difficulty: safeDiff,
         needsCodePad: Boolean(parsed.needsCodePad),
         advanceTurn: parsed.advanceTurn !== false,
         heardTranscript: heard,
@@ -1885,7 +2195,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
         config: aiConfigRef.current,
         jsonMode: true,
         audio: hasAudio ? capturedAudio : null,
-        timeoutMs: hasAudio ? 13000 : 10000,
+        timeoutMs: hasAudio ? 14000 : 11000,
       });
       const parsed = parseJsonReply(res.text, res.heardTranscript);
       if (parsed) {
@@ -1894,22 +2204,29 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
         return parsed;
       }
     } catch {
-      // Fall through cleanly to local fallback if network/rate limit occurs
+      // Fall through cleanly to local curriculum fallback if offline/rate-limited
     }
 
     setLastLatencyMs(Math.round(performance.now() - t0));
-    setLastProviderTag('Local Fallback');
+    setLastProviderTag('Local Curriculum Fallback');
     return buildLocalFallback();
   };
 
   const handleJoinInterview = async () => {
     // Unlock Web Audio + SpeechSynthesis synchronously during user gesture
     unlockSharedAudioContext();
+    stickyTtsProviderRef.current = '';
+    lockedOsVoiceUriRef.current = '';
+    submittingRef.current = false;
+    setIsPaused(false);
+    pausedRef.current = false;
     setStage('call');
     setSecondsLeft(durationMins * 60);
     setElapsedSeconds(0);
     setTurns([]);
     setQuestionIndex(1);
+    setCurrentStage(1);
+    setDifficultyTier('Beginner');
     setAnswerDraft('');
     setCodeDraft('');
     setShowCodePad(false);
@@ -1922,144 +2239,159 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
 
     const firstTurn = await generateNextInterviewerTurn(null, null, 1, []);
     setCurrentQuestion(firstTurn.question);
-    setLiveFeed([{ role: 'interviewer', text: firstTurn.question, tag: 'Opening' }]);
+    setCurrentStage(firstTurn.stageNum);
+    setDifficultyTier(firstTurn.difficulty);
+    setLiveFeed([{ role: 'interviewer', text: firstTurn.question, tag: 'Stage 1 · Opening' }]);
     setEvaluating(false);
-    // Allow React 1 frame to mount <LiveInterviewerViewport ref={avatarHandleRef} /> before speaking
     await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
     speakInterviewer(firstTurn.question, () => {
-      if (!micMutedRef.current) startRecognition(false);
+      if (!micMutedRef.current && !pausedRef.current) startRecognition(false);
     });
   };
 
   const handleSubmitAnswer = async () => {
-    if (evaluating) return;
+    if (evaluatingRef.current || submittingRef.current) return;
+    submittingRef.current = true;
     unlockSharedAudioContext();
     const wasAudioBackup = sttModeRef.current === 'audio-backup';
+    clearAutoSendTimers();
     stopRecognition();
     stopSpeaking();
 
-    const capturedAudio = await stopTurnRecorderBase64();
-    let spokenRaw = draftRef.current.trim() || answerDraft.trim();
-    if (wasAudioBackup && capturedAudio) {
-      setSttTranscribing(true);
-      const tailText = await transcribeAudioChunk(capturedAudio.base64, capturedAudio.mimeType, aiConfigRef.current);
-      setSttTranscribing(false);
-      if (tailText) {
-        spokenRaw = [spokenRaw, tailText].filter(Boolean).join(' ');
-      }
-    }
-    const writtenCode = codeDraftRef.current.trim();
-    const spokenPart = normalizeTechTranscript(spokenRaw);
-    const combinedAnswer = writtenCode
-      ? `${spokenPart || 'Submitted implementation in code pad.'}\n\n[${codeLang.toUpperCase()} Code Submitted]:\n${writtenCode}`
-      : spokenPart || '(Audio recorded — listen carefully)';
-
-    const turnEntryId = `cand-${Date.now()}`;
-    setLiveFeed((prev) => [
-      ...prev,
-      {
-        role: 'candidate',
-        text: spokenPart || (capturedAudio ? '(Processing spoken audio...)' : '(Submitted code solution)'),
-        tag: writtenCode ? `+ ${codeLang.toUpperCase()} Code` : capturedAudio ? 'Audio Sync' : undefined,
-      },
-    ]);
-    setEvaluating(true);
-    setNodTrigger((n) => n + 1);
-
-    const isLast = questionIndex >= totalQuestions;
-    const evalRes = await generateNextInterviewerTurn(
-      currentQuestion,
-      combinedAnswer,
-      isLast ? totalQuestions : questionIndex + 1,
-      turns,
-      capturedAudio
-    );
-
-    const finalHeardText =
-      evalRes.heardTranscript && evalRes.heardTranscript.length >= spokenPart.length * 0.7
-        ? evalRes.heardTranscript
-        : spokenPart || evalRes.heardTranscript || '(Submitted code solution)';
-
-    if (evalRes.heardTranscript && finalHeardText !== spokenPart) {
-      // Replace browser draft bubble in liveFeed with accurate multimodal audio transcription
-      void turnEntryId;
-      setLiveFeed((prev) => {
-        const idx = [...prev].reverse().findIndex((item) => item.role === 'candidate');
-        if (idx < 0) return prev;
-        const targetIdx = prev.length - 1 - idx;
-        const copy = [...prev];
-        copy[targetIdx] = { ...copy[targetIdx], text: finalHeardText };
-        return copy;
-      });
-    }
-
-    const isClarification = evalRes.advanceTurn === false && !isLast;
-    if (!isClarification) {
-      const updatedTurns: QaTurn[] = [
-        ...turns,
-        {
-          question: currentQuestion,
-          answer: finalHeardText,
-          reaction: evalRes.reaction,
-          score: evalRes.score,
-          strength: evalRes.strength,
-          fix: evalRes.fix,
-          category: evalRes.category,
-          submittedCode: writtenCode || undefined,
-        },
-      ];
-      setTurns(updatedTurns);
-    }
-
-    setAnswerDraft('');
-    draftRef.current = '';
-    if (!isClarification) {
-      setCodeDraft('');
-      codeDraftRef.current = '';
-    }
-    setEvaluating(false);
-
-    if (isLast && !isClarification) {
-      setShowCodePad(false);
-      const closing = `Thank you for your time today, ${candidateFirst}. It was nice interacting with you—generating your detailed scorecard right now.`;
-      setInterviewerReaction(evalRes.reaction);
-      setLiveFeed((prev) => [
-        ...prev,
-        ...(evalRes.reaction ? [{ role: 'note' as const, text: evalRes.reaction, tag: `Score ${evalRes.score}/100` }] : []),
-        { role: 'interviewer', text: closing, tag: 'Closing' },
-      ]);
-      speakInterviewer([evalRes.reaction, closing].filter(Boolean), () => {
-        finishInterview();
-      });
-    } else {
-      if (!isClarification) {
-        setQuestionIndex((i) => i + 1);
-      }
-      setInterviewerReaction(evalRes.reaction);
-      setCurrentQuestion(evalRes.question);
-      setLiveFeed((prev) => [
-        ...prev,
-        ...(evalRes.reaction && !isClarification
-          ? [{ role: 'note' as const, text: evalRes.reaction, tag: `${evalRes.score}/100` }]
-          : []),
-        {
-          role: 'interviewer',
-          text: evalRes.reaction && isClarification ? `${evalRes.reaction} ${evalRes.question}` : evalRes.question,
-          tag: isClarification ? 'Clarification' : evalRes.category,
-        },
-      ]);
-      if (evalRes.needsCodePad) {
-        if (/\bsql\b|select\s+|query|table|salary/i.test(evalRes.question)) {
-          setCodeLang('sql');
-        } else {
-          setCodeLang('java');
+    try {
+      const capturedAudio = await stopTurnRecorderBase64();
+      let spokenRaw = draftRef.current.trim() || answerDraft.trim();
+      if (wasAudioBackup && capturedAudio) {
+        setSttTranscribing(true);
+        const tailText = await transcribeAudioChunk(capturedAudio.base64, capturedAudio.mimeType, aiConfigRef.current);
+        setSttTranscribing(false);
+        if (tailText) {
+          spokenRaw = [spokenRaw, tailText].filter(Boolean).join(' ');
         }
-        setShowCodePad(true);
       }
-      const segments = evalRes.reaction ? [evalRes.reaction, evalRes.question] : [evalRes.question];
-      speakInterviewer(segments, () => {
-        if (!micMutedRef.current) startRecognition(false);
-      });
+      const writtenCode = codeDraftRef.current.trim();
+      const spokenPart = normalizeTechTranscript(spokenRaw);
+      const combinedAnswer = writtenCode
+        ? `${spokenPart || 'Submitted implementation in code pad.'}\n\n[${codeLang.toUpperCase()} Code Submitted]:\n${writtenCode}`
+        : spokenPart || '(Audio recorded — listen carefully)';
+
+      setLiveFeed((prev) => [
+        ...prev,
+        {
+          role: 'candidate',
+          text: spokenPart || (capturedAudio ? '(Processing spoken audio...)' : '(Submitted code solution)'),
+          tag: writtenCode ? `+ ${codeLang.toUpperCase()} Code` : capturedAudio ? 'Audio Sync' : undefined,
+        },
+      ]);
+      evaluatingRef.current = true;
+      setEvaluating(true);
+      setNodTrigger((n) => n + 1);
+
+      const isLast = questionIndex >= totalQuestions;
+      const evalRes = await generateNextInterviewerTurn(
+        currentQuestion,
+        combinedAnswer,
+        isLast ? totalQuestions : questionIndex + 1,
+        turns,
+        capturedAudio
+      );
+
+      const finalHeardText =
+        evalRes.heardTranscript && evalRes.heardTranscript.length >= spokenPart.length * 0.7
+          ? evalRes.heardTranscript
+          : spokenPart || evalRes.heardTranscript || '(Submitted code solution)';
+
+      if (evalRes.heardTranscript && finalHeardText !== spokenPart) {
+        setLiveFeed((prev) => {
+          const idx = [...prev].reverse().findIndex((item) => item.role === 'candidate');
+          if (idx < 0) return prev;
+          const targetIdx = prev.length - 1 - idx;
+          const copy = [...prev];
+          copy[targetIdx] = { ...copy[targetIdx], text: finalHeardText };
+          return copy;
+        });
+      }
+
+      const isClarification = evalRes.advanceTurn === false && !isLast;
+      if (!isClarification) {
+        const updatedTurns: QaTurn[] = [
+          ...turns,
+          {
+            question: currentQuestion,
+            answer: finalHeardText,
+            reaction: evalRes.reaction,
+            score: evalRes.score,
+            strength: evalRes.strength,
+            fix: evalRes.fix,
+            category: evalRes.category,
+            stageNum: currentStageRef.current,
+            difficulty: difficultyTierRef.current,
+            submittedCode: writtenCode || undefined,
+          },
+        ];
+        setTurns(updatedTurns);
+      }
+
+      setAnswerDraft('');
+      draftRef.current = '';
+      hasInterimSpeechRef.current = false;
+      lastSpeechActivityAtRef.current = 0;
+      vadActiveSpeechMsRef.current = 0;
+      if (!isClarification) {
+        setCodeDraft('');
+        codeDraftRef.current = '';
+      }
+      evaluatingRef.current = false;
+      setEvaluating(false);
+
+      if (isLast && !isClarification) {
+        setShowCodePad(false);
+        const closing = `Thank you for your time today, ${candidateFirst}. It was nice interacting with you—I am generating your full interview scorecard now.`;
+        setInterviewerReaction(evalRes.reaction);
+        setLiveFeed((prev) => [
+          ...prev,
+          ...(evalRes.reaction ? [{ role: 'note' as const, text: evalRes.reaction, tag: `Score ${evalRes.score}/100` }] : []),
+          { role: 'interviewer', text: closing, tag: 'Closing' },
+        ]);
+        speakInterviewer([evalRes.reaction, closing].filter(Boolean), () => {
+          finishInterview();
+        });
+      } else {
+        if (!isClarification) {
+          setQuestionIndex((i) => i + 1);
+        }
+        setCurrentStage(evalRes.stageNum);
+        setDifficultyTier(evalRes.difficulty);
+        setInterviewerReaction(evalRes.reaction);
+        setCurrentQuestion(evalRes.question);
+        setLiveFeed((prev) => [
+          ...prev,
+          ...(evalRes.reaction && !isClarification
+            ? [{ role: 'note' as const, text: evalRes.reaction, tag: `${evalRes.score}/100` }]
+            : []),
+          {
+            role: 'interviewer',
+            text: evalRes.reaction && isClarification ? `${evalRes.reaction} ${evalRes.question}` : evalRes.question,
+            tag: isClarification ? 'Clarification' : `Stage ${evalRes.stageNum} · ${evalRes.difficulty}`,
+          },
+        ]);
+        if (evalRes.needsCodePad) {
+          if (/\bsql\b|select\s+|query|table|salary/i.test(evalRes.question)) {
+            setCodeLang('sql');
+          } else {
+            setCodeLang('java');
+          }
+          setShowCodePad(true);
+        }
+        const segments = evalRes.reaction ? [evalRes.reaction, evalRes.question] : [evalRes.question];
+        speakInterviewer(segments, () => {
+          if (!micMutedRef.current && !pausedRef.current) startRecognition(false);
+        });
+      }
+    } finally {
+      evaluatingRef.current = false;
+      setEvaluating(false);
+      submittingRef.current = false;
     }
   };
 
@@ -2555,23 +2887,24 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                 <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400 block">
                   Duration
                 </span>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {[
-                    { m: 5, qs: '5 exchanges' },
-                    { m: 10, qs: '7 exchanges' },
-                    { m: 15, qs: '10 exchanges' },
+                    { m: 10, qs: '8 Qs' },
+                    { m: 15, qs: '12 Qs' },
+                    { m: 20, qs: '16 Qs' },
+                    { m: 30, qs: '24 Qs' },
                   ].map((d) => (
                     <button
                       key={d.m}
                       type="button"
                       onClick={() => setDurationMins(d.m)}
-                      className={`p-3 rounded-xl border text-center transition-colors cursor-pointer ${
+                      className={`p-2.5 rounded-xl border text-center transition-colors cursor-pointer ${
                         durationMins === d.m
                           ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 border-zinc-900 dark:border-white'
                           : 'bg-zinc-50 dark:bg-[#18181b] border-zinc-200 dark:border-[#26262a] text-zinc-600 dark:text-zinc-400'
                       }`}
                     >
-                      <div className="text-sm font-bold">{d.m} min</div>
+                      <div className="text-xs sm:text-sm font-bold">{d.m} min</div>
                       <div className="text-[10px] opacity-75">{d.qs}</div>
                     </button>
                   ))}
@@ -2712,12 +3045,20 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                 <div className="text-xs font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
                   <span>{persona.name} · {persona.role}</span>
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-semibold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    Live
+                    <span className={`w-1.5 h-1.5 rounded-full ${isPaused ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse'}`} />
+                    {isPaused ? 'Paused' : 'Live'}
                   </span>
                 </div>
-                <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                  Question {questionIndex} of {totalQuestions} · {focusType}
+                <div className="text-[11px] text-zinc-500 dark:text-zinc-400 flex flex-wrap items-center gap-2">
+                  <span>Question {questionIndex} of {totalQuestions}</span>
+                  <span>·</span>
+                  <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                    Stage {currentStage}/7: {CURRICULUM_STAGES[currentStage - 1]?.title || focusType}
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-[10px] font-semibold">
+                    {difficultyTier}
+                  </span>
+                  <span className="hidden md:inline text-[10px] opacity-75">· {activeVoiceLabel}</span>
                 </div>
               </div>
             </div>
@@ -2786,6 +3127,20 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
 
               <button
                 type="button"
+                onClick={togglePauseInterview}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer border transition-colors ${
+                  isPaused
+                    ? 'bg-emerald-600 border-emerald-500 text-white'
+                    : 'bg-zinc-100 dark:bg-[#1b1b1e] border-zinc-200 dark:border-[#2a2a30] text-zinc-800 dark:text-zinc-200'
+                }`}
+                title="Pause or resume the live interview cleanly"
+              >
+                {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+                <span>{isPaused ? 'Resume' : 'Pause'}</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={finishInterview}
                 className="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
               >
@@ -2814,16 +3169,19 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
             {/* Subtle studio vignette */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-black/25 pointer-events-none" />
 
-            {/* Auto-Send Countdown Banner when candidate pauses */}
+            {/* Auto-Send 2.5s VAD Silence Countdown Banner */}
             {autoSendCountdown !== null && (
               <div className="absolute top-14 left-1/2 -translate-x-1/2 z-20 px-4 py-1.5 rounded-full bg-emerald-600/95 text-white text-xs font-semibold shadow-xl flex items-center gap-3 animate-fade-up">
-                <span>Pause detected · Sending in {autoSendCountdown}s</span>
+                <span>Silence detected · Submitting in {autoSendCountdown}s</span>
                 <button
                   type="button"
-                  onClick={clearAutoSendTimers}
+                  onClick={() => {
+                    clearAutoSendTimers();
+                    lastSpeechActivityAtRef.current = Date.now() + 2500;
+                  }}
                   className="px-2 py-0.5 rounded bg-black/25 hover:bg-black/40 text-[11px] font-bold cursor-pointer"
                 >
-                  Wait (Still speaking)
+                  Keep Speaking
                 </button>
                 <button
                   type="button"
@@ -2873,24 +3231,25 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                   &ldquo;{currentQuestion || 'Joining interview room...'}&rdquo;
                 </p>
 
-                {/* Animated Live Voice Waveform */}
-                <div className="flex items-center gap-1.5 h-4 pt-0.5">
+                {/* Real-Time Audio-Driven Live Voice Waveform */}
+                <div className="flex items-center gap-1.5 h-6 pt-0.5">
                   {Array.from({ length: 24 }).map((_, i) => {
-                    const active = interviewerSpeaking || isListening;
-                    const barHeight = active
-                      ? 4 + ((i * 7 + (interviewerSpeaking ? 11 : 5)) % 12)
+                    const wavePx = interviewerSpeaking
+                      ? 5 + Math.round(Math.abs(Math.sin((wordPulseCount + 1) * 0.8 + i * 0.55)) * 16)
+                      : isListening && !micMuted && !isPaused
+                      ? micSpectrum[i] ?? 5
                       : 3;
                     return (
                       <span
                         key={i}
-                        className={`flex-1 rounded-full transition-all duration-150 ${
+                        className={`flex-1 rounded-full transition-all duration-75 ${
                           interviewerSpeaking
-                            ? 'bg-sky-400'
-                            : isListening
+                            ? 'bg-amber-400'
+                            : isListening && !micMuted && !isPaused
                             ? 'bg-emerald-400'
-                            : 'bg-white/30'
+                            : 'bg-white/25'
                         }`}
-                        style={{ height: `${barHeight}px` }}
+                        style={{ height: `${wavePx}px` }}
                       />
                     );
                   })}
@@ -2992,24 +3351,30 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                 >
                   <span
                     className={`w-1.5 h-1.5 rounded-full ${
-                      micMuted
+                      isPaused
                         ? 'bg-amber-500'
+                        : micMuted
+                        ? 'bg-amber-500'
+                        : evaluating || sttTranscribing
+                        ? 'bg-amber-400 animate-pulse'
+                        : interviewerSpeaking
+                        ? 'bg-amber-400 animate-pulse'
                         : isListening
                         ? 'bg-emerald-500 animate-ping'
-                        : interviewerSpeaking
-                        ? 'bg-sky-500 animate-pulse'
                         : 'bg-zinc-400'
                     }`}
                   />
                   <span>
-                    {micMuted
+                    {isPaused
+                      ? 'Interview Paused · Tap Resume above'
+                      : micMuted
                       ? 'Mic Muted'
-                      : isListening
-                      ? 'Listening Actively · Speak naturally'
+                      : evaluating || sttTranscribing
+                      ? 'Processing your response...'
                       : interviewerSpeaking
-                      ? 'Interviewer Speaking · Press Space or Interrupt to answer'
-                      : evaluating
-                      ? 'Thinking...'
+                      ? 'AI Responding · Press Space or Interrupt to speak'
+                      : isListening
+                      ? 'Listening · Auto-submits after 2.5s silence'
                       : 'Ready · Tap Speak Answer'}
                   </span>
                 </span>
@@ -3088,10 +3453,12 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                   }
                 }}
                 placeholder={
-                  interviewerSpeaking
-                    ? 'Interviewer speaking... start typing or click Interrupt & Answer Now'
+                  isPaused
+                    ? 'Interview paused. Resume when ready to continue...'
+                    : interviewerSpeaking
+                    ? 'AI responding... start typing or click Interrupt & Answer Now'
                     : isListening
-                    ? 'Listening to your full answer (waits 3s pause)... press Enter anytime to send immediately'
+                    ? 'Listening live (auto-submits after 2.5s silence)... press Enter anytime to send'
                     : 'Click Speak Answer or type your response here (Enter to send)...'
                 }
                 className="flex-1 p-3 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2a2a30] text-xs sm:text-sm text-zinc-900 dark:text-white outline-none focus:border-blue-500 resize-none"
@@ -3180,9 +3547,9 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                   type="button"
                   onClick={() => setListenPatience((p) => (p === 'patient' ? 'standard' : 'patient'))}
                   className="px-3 py-2 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer"
-                  title="Switch pause tolerance while speaking before auto-submitting"
+                  title="Switch silence auto-submit timeout between 2.5s VAD (Standard) and 4s Think Time"
                 >
-                  Listen: {listenPatience === 'patient' ? 'Patient (4.5s)' : 'Quick (3s)'}
+                  Auto-Send: {listenPatience === 'patient' ? '4.0s Think' : '2.5s VAD'}
                 </button>
 
                 <button
