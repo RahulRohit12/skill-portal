@@ -40,39 +40,39 @@ export const AI_PROVIDERS: ProviderMetadata[] = [
     badge: 'Audio + Vision',
     placeholder: 'AIzaSy...',
     helpUrl: 'https://aistudio.google.com/apikey',
-    helpHint: 'Free tier at Google AI Studio · Supports direct spoken audio listening & neural TTS',
+    helpHint: 'Free key at Google AI Studio · Supports direct spoken audio listening',
     models: [
-      { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite (Fastest)' },
+      { id: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash Lite' },
       { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' },
       { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
     ],
   },
   {
     id: 'groq',
-    label: 'Groq (Ultra-Fast + Whisper)',
+    label: 'Groq (+ Whisper Voice)',
     shortLabel: 'Groq',
     badge: 'Sub-300ms + STT',
     placeholder: 'gsk_...',
     helpUrl: 'https://console.groq.com/keys',
-    helpHint: 'Free developer tier · Adds Whisper Large v3 Turbo speech-to-text automatically',
+    helpHint: 'Free key at console.groq.com · Includes fast Whisper voice recognition',
     models: [
       { id: 'llama-3.3-70b-versatile', label: 'Llama 3.3 70B Versatile' },
-      { id: 'llama-3.1-8b-instant', label: 'Llama 3.1 8B Instant (Ultra Fast)' },
+      { id: 'llama-3.1-8b-instant', label: 'Llama 3.1 8B Instant' },
       { id: 'meta-llama/llama-4-scout-17b-16e-instruct', label: 'Llama 4 Scout 17B' },
     ],
   },
   {
     id: 'openrouter',
-    label: 'OpenRouter (Free Models Only)',
+    label: 'OpenRouter (Free Only)',
     shortLabel: 'OpenRouter Free',
-    badge: '100% Free :free',
+    badge: ':free models only',
     placeholder: 'sk-or-v1-...',
     helpUrl: 'https://openrouter.ai/keys',
-    helpHint: 'Restricted strictly to :free models so paid balance is never touched',
+    helpHint: 'Uses strictly :free models automatically (zero credit spend)',
     models: [
-      { id: 'meta-llama/llama-3.3-70b-instruct:free', label: 'Llama 3.3 70B Instruct (:free)' },
+      { id: 'meta-llama/llama-3.3-70b-instruct:free', label: 'Llama 3.3 70B (:free)' },
       { id: 'google/gemini-2.0-flash-exp:free', label: 'Gemini 2.0 Flash Exp (:free)' },
-      { id: 'qwen/qwen-2.5-72b-instruct:free', label: 'Qwen 2.5 72B Instruct (:free)' },
+      { id: 'qwen/qwen-2.5-72b-instruct:free', label: 'Qwen 2.5 72B (:free)' },
       { id: 'mistralai/mistral-small-3.1-24b-instruct:free', label: 'Mistral Small 3.1 24B (:free)' },
     ],
   },
@@ -80,33 +80,101 @@ export const AI_PROVIDERS: ProviderMetadata[] = [
     id: 'mistral',
     label: 'Mistral AI (Free Tier)',
     shortLabel: 'Mistral',
-    badge: 'Free Eligible',
-    placeholder: 'Mistral API key...',
+    badge: 'Experiment Tier',
+    placeholder: 'mstrl_...',
     helpUrl: 'https://console.mistral.ai/api-keys',
-    helpHint: 'La Plateforme free Experiment tier with strong structured evaluation',
+    helpHint: 'Requires Free Experiment plan active under Billing at console.mistral.ai',
     models: [
-      { id: 'mistral-small-latest', label: 'Mistral Small Latest (Free tier)' },
+      { id: 'mistral-small-latest', label: 'Mistral Small Latest' },
       { id: 'open-mistral-nemo', label: 'Open Mistral Nemo' },
-      { id: 'codestral-latest', label: 'Codestral Latest (Code focus)' },
+      { id: 'codestral-latest', label: 'Codestral Latest' },
     ],
   },
   {
     id: 'cloudflare',
     label: 'Cloudflare Workers AI',
-    shortLabel: 'Cloudflare AI',
+    shortLabel: 'Cloudflare',
     badge: '10k Neurons/day Free',
-    placeholder: 'Workers AI API Token...',
+    placeholder: 'Workers AI Token (or AccountID:Token)',
     helpUrl: 'https://dash.cloudflare.com/',
-    helpHint: 'Requires Account ID + Workers AI Token · Routed via secure backend proxy',
+    helpHint: 'Paste Account ID + API Token (or accountId:token)',
     models: [
       { id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', label: 'Llama 3.3 70B FP8 Fast' },
-      { id: '@cf/meta/llama-3.1-8b-instruct-fast', label: 'Llama 3.1 8B Instruct Fast' },
+      { id: '@cf/meta/llama-3.1-8b-instruct-fast', label: 'Llama 3.1 8B Fast' },
       { id: '@cf/qwen/qwen2.5-coder-32b-instruct', label: 'Qwen 2.5 Coder 32B' },
     ],
   },
 ];
 
 const CONFIG_STORAGE_KEY = 'skillportal_ai_provider_config';
+
+export function detectProviderFromKey(rawKey: string): Exclude<AiProviderId, 'auto'> | null {
+  const k = rawKey.trim();
+  if (!k) return null;
+  if (/^AIza[A-Za-z0-9_-]{8,}/.test(k)) return 'gemini';
+  if (/^gsk_[A-Za-z0-9_-]{8,}/.test(k)) return 'groq';
+  if (/^sk-or-/i.test(k)) return 'openrouter';
+  if (/^mstrl_/i.test(k)) return 'mistral';
+  if (/^[a-f0-9]{32}[:\s]+\S{15,}/i.test(k)) return 'cloudflare';
+  if (/^[A-Za-z0-9]{32}$/.test(k)) return 'mistral';
+  if (/^[A-Za-z0-9_-]{38,44}$/.test(k)) return 'cloudflare';
+  return null;
+}
+
+export function getActiveKeyForConfig(cfg: AiProviderConfig): string {
+  if (cfg.activeProvider === 'gemini') return cfg.geminiKey;
+  if (cfg.activeProvider === 'groq') return cfg.groqKey;
+  if (cfg.activeProvider === 'openrouter') return cfg.openrouterKey;
+  if (cfg.activeProvider === 'mistral') return cfg.mistralKey;
+  if (cfg.activeProvider === 'cloudflare') return cfg.cloudflareToken;
+  return (
+    cfg.geminiKey ||
+    cfg.groqKey ||
+    cfg.openrouterKey ||
+    cfg.mistralKey ||
+    cfg.cloudflareToken ||
+    ''
+  );
+}
+
+export function buildConfigFromSingleKey(
+  rawInput: string,
+  prev: AiProviderConfig,
+  overrideProvider?: Exclude<AiProviderId, 'auto'> | null,
+  cfAccountIdInput?: string
+): { provider: Exclude<AiProviderId, 'auto'> | null; config: AiProviderConfig } {
+  const trimmed = rawInput.trim();
+  const next: AiProviderConfig = {
+    ...prev,
+    selectedModels: { ...prev.selectedModels },
+  };
+
+  if (!trimmed) {
+    return { provider: null, config: next };
+  }
+
+  let parsedToken = trimmed;
+  let parsedCfAccount = (cfAccountIdInput || prev.cloudflareAccountId || '').trim();
+
+  // Support pasting "accountId:token" or "accountId token" cleanly in 1 box
+  const cfPair = trimmed.match(/^([a-f0-9]{32})[:\s]+(\S+)$/i);
+  if (cfPair) {
+    parsedCfAccount = cfPair[1];
+    parsedToken = cfPair[2];
+  }
+
+  const detected = overrideProvider || detectProviderFromKey(trimmed) || 'gemini';
+  next.activeProvider = detected;
+  if (detected === 'gemini') next.geminiKey = parsedToken;
+  if (detected === 'groq') next.groqKey = parsedToken;
+  if (detected === 'openrouter') next.openrouterKey = parsedToken;
+  if (detected === 'mistral') next.mistralKey = parsedToken;
+  if (detected === 'cloudflare') {
+    next.cloudflareToken = parsedToken;
+    next.cloudflareAccountId = parsedCfAccount;
+  }
+  return { provider: detected, config: next };
+}
 
 export function loadAiProviderConfig(): AiProviderConfig {
   let saved: Partial<AiProviderConfig> = {};
@@ -242,6 +310,23 @@ function resolveClientOrder(cfg: AiProviderConfig): Array<Exclude<AiProviderId, 
   return order;
 }
 
+function formatReadableProviderError(provider: string, status: number, rawMsg: string): string {
+  const lower = rawMsg.toLowerCase();
+  if (
+    provider === 'mistral' &&
+    (status === 402 || lower.includes('subscription') || lower.includes('budget'))
+  ) {
+    return 'Mistral key is valid, but Billing/Free Experiment plan is not enabled on this Mistral workspace (console.mistral.ai -> Billing -> Free Experiment). Or paste a free Gemini / Groq / OpenRouter key.';
+  }
+  if (status === 401 || status === 403 || lower.includes('invalid api key') || lower.includes('api_key_invalid')) {
+    return `${provider.toUpperCase()} rejected this API key (${status}). Double-check the pasted key.`;
+  }
+  if (status === 429 || lower.includes('rate limit') || lower.includes('quota')) {
+    return `${provider.toUpperCase()} free-tier rate limit reached (${status}). Try again in a moment or paste another key.`;
+  }
+  return rawMsg ? `${provider.toUpperCase()}: ${rawMsg}` : `${provider.toUpperCase()} returned HTTP ${status}.`;
+}
+
 async function directGroqWhisper(
   audioBase64: string,
   mimeType: string,
@@ -280,6 +365,8 @@ export async function callUnifiedAi(req: UnifiedAiRequest): Promise<UnifiedAiRes
       ? config.selectedModels[config.activeProvider] || ''
       : '';
 
+  let lastErrorMsg = '';
+
   // 1. Primary path: Spring Boot backend /ai/chat (supports ALL 5 providers including Cloudflare + Groq Whisper)
   try {
     const res = await api.post(
@@ -310,8 +397,16 @@ export async function callUnifiedAi(req: UnifiedAiRequest): Promise<UnifiedAiRes
         heardTranscript: d.heardTranscript ? String(d.heardTranscript) : undefined,
       };
     }
-  } catch {
-    // Continue cleanly to low-latency direct CORS-enabled browser fallback
+  } catch (err: any) {
+    const serverMsg = String(err?.response?.data?.message || '').trim();
+    const status = Number(err?.response?.status || 0);
+    if (serverMsg) {
+      lastErrorMsg = formatReadableProviderError(
+        config.activeProvider === 'auto' ? 'ai' : config.activeProvider,
+        status,
+        serverMsg
+      );
+    }
   }
 
   // 2. Direct browser fallback for CORS-compatible providers (Gemini, Groq, OpenRouter Free, Mistral)
@@ -358,109 +453,159 @@ export async function callUnifiedAi(req: UnifiedAiRequest): Promise<UnifiedAiRes
               body: JSON.stringify({ contents: [{ parts }], generationConfig: genCfg }),
             }
           );
+          const j = await r.json().catch(() => ({}));
           if (r.ok) {
-            const j = await r.json();
             const text = j?.candidates?.[0]?.content?.parts?.[0]?.text;
             if (text) {
               return { text, provider: 'gemini', model, heardTranscript: whisperTranscript || undefined };
             }
+          } else {
+            lastErrorMsg = formatReadableProviderError('gemini', r.status, j?.error?.message || '');
+            if (r.status === 400 || r.status === 401 || r.status === 403) break;
           }
-        } catch {}
+        } catch (ex: any) {
+          lastErrorMsg = ex?.message || lastErrorMsg;
+        }
       }
     }
 
     if (p === 'groq' && config.groqKey.trim()) {
-      const model = config.selectedModels.groq || 'llama-3.3-70b-versatile';
-      try {
-        const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${config.groqKey.trim()}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            model,
-            messages: [
-              { role: 'system', content: 'You are a warm, experienced Indian IT interviewer. Respond strictly as requested.' },
-              { role: 'user', content: enrichedPrompt },
-            ],
-            temperature: 0.55,
-            max_tokens: 380,
-            ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
-          }),
-        });
-        if (r.ok) {
-          const j = await r.json();
-          const text = j?.choices?.[0]?.message?.content;
-          if (text) {
-            return { text, provider: 'groq', model, heardTranscript: whisperTranscript || undefined };
+      const models = [
+        config.selectedModels.groq || '',
+        'llama-3.3-70b-versatile',
+        'llama-3.1-8b-instant',
+      ].filter((m, idx, a) => Boolean(m) && a.indexOf(m) === idx);
+      for (const model of models) {
+        try {
+          const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${config.groqKey.trim()}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model,
+              messages: [
+                { role: 'system', content: 'You are a warm, experienced Indian IT interviewer. Respond strictly as requested.' },
+                { role: 'user', content: enrichedPrompt },
+              ],
+              temperature: 0.55,
+              max_tokens: 380,
+              ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
+            }),
+          });
+          const j = await r.json().catch(() => ({}));
+          if (r.ok) {
+            const text = j?.choices?.[0]?.message?.content;
+            if (text) {
+              return { text, provider: 'groq', model, heardTranscript: whisperTranscript || undefined };
+            }
+          } else {
+            lastErrorMsg = formatReadableProviderError('groq', r.status, j?.error?.message || '');
+            if (r.status === 401 || r.status === 403) break;
           }
+        } catch (ex: any) {
+          lastErrorMsg = ex?.message || lastErrorMsg;
         }
-      } catch {}
+      }
     }
 
     if (p === 'openrouter' && config.openrouterKey.trim()) {
-      const chosen = config.selectedModels.openrouter || 'meta-llama/llama-3.3-70b-instruct:free';
-      const safeFreeModel = chosen.endsWith(':free') ? chosen : 'meta-llama/llama-3.3-70b-instruct:free';
-      try {
-        const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${config.openrouterKey.trim()}`,
-            'Content-Type': 'application/json',
-            'HTTP-Referer': typeof window !== 'undefined' ? window.location.origin : 'https://skill-portal-three.vercel.app',
-            'X-Title': 'SkillX Portal',
-          },
-          body: JSON.stringify({
-            model: safeFreeModel,
-            messages: [
-              { role: 'system', content: 'You are a warm, experienced Indian IT interviewer. Respond strictly as requested.' },
-              { role: 'user', content: enrichedPrompt },
-            ],
-            temperature: 0.55,
-            max_tokens: 380,
-          }),
-        });
-        if (r.ok) {
-          const j = await r.json();
-          const text = j?.choices?.[0]?.message?.content;
-          if (text) {
-            return { text, provider: 'openrouter', model: safeFreeModel, heardTranscript: whisperTranscript || undefined };
+      const freeModels = [
+        config.selectedModels.openrouter && config.selectedModels.openrouter.endsWith(':free')
+          ? config.selectedModels.openrouter
+          : '',
+        'meta-llama/llama-3.3-70b-instruct:free',
+        'google/gemini-2.0-flash-exp:free',
+        'qwen/qwen-2.5-72b-instruct:free',
+        'mistralai/mistral-small-3.1-24b-instruct:free',
+      ].filter((m, idx, a) => Boolean(m) && a.indexOf(m) === idx);
+      for (const safeFreeModel of freeModels) {
+        try {
+          const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${config.openrouterKey.trim()}`,
+              'Content-Type': 'application/json',
+              'HTTP-Referer': typeof window !== 'undefined' ? window.location.origin : 'https://skill-portal-three.vercel.app',
+              'X-Title': 'SkillX Portal',
+            },
+            body: JSON.stringify({
+              model: safeFreeModel,
+              messages: [
+                { role: 'system', content: 'You are a warm, experienced Indian IT interviewer. Respond strictly as requested.' },
+                { role: 'user', content: enrichedPrompt },
+              ],
+              temperature: 0.55,
+              max_tokens: 380,
+            }),
+          });
+          const j = await r.json().catch(() => ({}));
+          if (r.ok) {
+            const text = j?.choices?.[0]?.message?.content;
+            if (text) {
+              return { text, provider: 'openrouter', model: safeFreeModel, heardTranscript: whisperTranscript || undefined };
+            }
+          } else {
+            lastErrorMsg = formatReadableProviderError('openrouter', r.status, j?.error?.message || '');
+            if (r.status === 401 || r.status === 403) break;
           }
+        } catch (ex: any) {
+          lastErrorMsg = ex?.message || lastErrorMsg;
         }
-      } catch {}
+      }
     }
 
     if (p === 'mistral' && config.mistralKey.trim()) {
-      const model = config.selectedModels.mistral || 'mistral-small-latest';
-      try {
-        const r = await fetch('https://api.mistral.ai/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${config.mistralKey.trim()}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            model,
-            messages: [
-              { role: 'system', content: 'You are a warm, experienced Indian IT interviewer. Respond strictly as requested.' },
-              { role: 'user', content: enrichedPrompt },
-            ],
-            temperature: 0.55,
-            max_tokens: 380,
-            ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
-          }),
-        });
-        if (r.ok) {
-          const j = await r.json();
-          const text = j?.choices?.[0]?.message?.content;
-          if (text) {
-            return { text, provider: 'mistral', model, heardTranscript: whisperTranscript || undefined };
+      const models = [
+        config.selectedModels.mistral || '',
+        'mistral-small-latest',
+        'open-mistral-nemo',
+        'codestral-latest',
+      ].filter((m, idx, a) => Boolean(m) && a.indexOf(m) === idx);
+      for (const model of models) {
+        try {
+          const r = await fetch('https://api.mistral.ai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${config.mistralKey.trim()}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model,
+              messages: [
+                { role: 'system', content: 'You are a warm, experienced Indian IT interviewer. Respond strictly as requested.' },
+                { role: 'user', content: enrichedPrompt },
+              ],
+              temperature: 0.55,
+              max_tokens: 380,
+              ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
+            }),
+          });
+          const j = await r.json().catch(() => ({}));
+          if (r.ok) {
+            const text = j?.choices?.[0]?.message?.content;
+            if (text) {
+              return { text, provider: 'mistral', model, heardTranscript: whisperTranscript || undefined };
+            }
+          } else {
+            lastErrorMsg = formatReadableProviderError('mistral', r.status, j?.message || j?.error?.message || '');
+            if (r.status === 401 || r.status === 402 || r.status === 403) break;
           }
+        } catch (ex: any) {
+          lastErrorMsg = ex?.message || lastErrorMsg;
         }
-      } catch {}
+      }
+    }
+
+    if (p === 'cloudflare') {
+      if (!config.cloudflareAccountId.trim() || !config.cloudflareToken.trim()) {
+        lastErrorMsg = 'Cloudflare Workers AI requires both your Account ID and API Token.';
+      } else if (!lastErrorMsg) {
+        lastErrorMsg = 'Cloudflare Workers AI could not be reached via backend proxy.';
+      }
     }
   }
 
-  throw new Error('No configured AI provider succeeded.');
+  throw new Error(lastErrorMsg || 'No configured AI provider succeeded.');
 }
