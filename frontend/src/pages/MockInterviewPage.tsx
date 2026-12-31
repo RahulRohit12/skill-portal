@@ -35,6 +35,17 @@ import {
   type LiveInterviewerHandle,
 } from '../components/interview/LiveInterviewerViewport';
 import { unlockSharedAudioContext, playAudioViaSharedContext } from '../utils/audioUnlock';
+import {
+  AI_PROVIDERS,
+  type AiProviderConfig,
+  loadAiProviderConfig,
+  saveAiProviderConfig,
+  callUnifiedAi,
+  hasAnyKeyConfigured,
+  countConfiguredProviders,
+  formatSpeechForNaturalIndianVoice,
+} from '../utils/aiProviderHub';
+import { StudentAiKeysModal } from '../components/interview/StudentAiKeysModal';
 
 type Stage = 'upload' | 'confirm' | 'lobby' | 'call' | 'report';
 type ExperienceLevel = 'New to the field' | 'Experienced' | 'Senior' | 'Lead';
@@ -203,12 +214,6 @@ const KNOWN_SKILLS = [
   'MongoDB',
 ];
 
-const CANDIDATE_MODELS = [
-  'gemini-2.5-flash-lite',
-  'gemini-2.0-flash',
-  'gemini-2.5-flash',
-];
-
 function parseResumeLocally(rawText: string, fallbackName: string) {
   const lower = rawText.toLowerCase();
   const detectedSkills = KNOWN_SKILLS.filter((s) => {
@@ -289,45 +294,22 @@ export const MockInterviewPage: React.FC = () => {
   const [camMuted, setCamMuted] = useState(false);
   const [micMuted, setMicMuted] = useState(false);
 
-  // Gemini key (shared with AI Mentor, PDF Import & Skillex, plus optional server key)
-  const [apiKey, setApiKey] = useState<string>(() => {
-    try {
-      return (
-        localStorage.getItem('skillportal_gemini_api_key') ||
-        localStorage.getItem('sp_gemini_api_key') ||
-        (import.meta as any).env?.VITE_GEMINI_API_KEY ||
-        ''
-      );
-    } catch {
-      return '';
-    }
-  });
+  // Unified multi-provider AI & voice keys (Gemini, Groq, OpenRouter Free, Mistral Free, Cloudflare Workers AI, ElevenLabs)
+  const [aiConfig, setAiConfig] = useState<AiProviderConfig>(loadAiProviderConfig);
   const [serverKeyConfigured, setServerKeyConfigured] = useState(false);
   const [elevenLabsConfigured, setElevenLabsConfigured] = useState(false);
-  const [elevenLabsKey, setElevenLabsKey] = useState<string>(() => {
-    try {
-      return localStorage.getItem('skillportal_elevenlabs_api_key') || '';
-    } catch {
-      return '';
-    }
-  });
-  const [elevenVoiceId, setElevenVoiceId] = useState<string>(() => {
-    try {
-      return localStorage.getItem('skillportal_elevenlabs_voice_id') || '';
-    } catch {
-      return '';
-    }
-  });
+  const [serverProviders, setServerProviders] = useState<Record<string, boolean>>({});
   const [showKeyModal, setShowKeyModal] = useState(false);
-  const [keyInput, setKeyInput] = useState('');
-  const [elevenInput, setElevenInput] = useState('');
-  const [voiceIdInput, setVoiceIdInput] = useState('');
+  const [lastProviderTag, setLastProviderTag] = useState<string>('');
+  const apiKey = aiConfig.geminiKey;
+  const elevenLabsKey = aiConfig.elevenLabsKey;
 
   // Live Call State
   const [secondsLeft, setSecondsLeft] = useState(300);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [captionsOn, setCaptionsOn] = useState(true);
   const [autoSendVoice, setAutoSendVoice] = useState(true);
+  const [listenPatience, setListenPatience] = useState<'patient' | 'standard'>('patient');
   const [autoSendCountdown, setAutoSendCountdown] = useState<number | null>(null);
   const [interviewerSpeaking, setInterviewerSpeaking] = useState(false);
   const [wordPulseCount, setWordPulseCount] = useState(0);
@@ -343,6 +325,7 @@ export const MockInterviewPage: React.FC = () => {
   const [codeLang, setCodeLang] = useState<'java' | 'sql'>('java');
   const [codeDraft, setCodeDraft] = useState('');
   const [voiceMode, setVoiceMode] = useState<'hd' | 'realtime'>('hd');
+  const [speechPace, setSpeechPace] = useState<'calm' | 'natural' | 'brisk'>('calm');
   const [speechLang, setSpeechLang] = useState<'en-IN' | 'en-US'>('en-IN');
   const [micWarning, setMicWarning] = useState<string | null>(null);
   const [showTranscript, setShowTranscript] = useState(true);
@@ -377,6 +360,9 @@ export const MockInterviewPage: React.FC = () => {
   const recognitionTokenRef = useRef<number>(0);
   const isArmingRecRef = useRef<boolean>(false);
   const speechLangRef = useRef<'en-IN' | 'en-US'>('en-IN');
+  const speechPaceRef = useRef<'calm' | 'natural' | 'brisk'>('calm');
+  const listenPatienceRef = useRef<'patient' | 'standard'>('patient');
+  const aiConfigRef = useRef<AiProviderConfig>(aiConfig);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const recorderMimeRef = useRef<string>('audio/webm');
@@ -421,6 +407,20 @@ export const MockInterviewPage: React.FC = () => {
   }, [speechLang]);
 
   useEffect(() => {
+    speechPaceRef.current = speechPace;
+  }, [speechPace]);
+
+  useEffect(() => {
+    listenPatienceRef.current = listenPatience;
+  }, [listenPatience]);
+
+  useEffect(() => {
+    aiConfigRef.current = aiConfig;
+    elevenKeyRef.current = aiConfig.elevenLabsKey;
+    elevenVoiceRef.current = aiConfig.elevenVoiceId;
+  }, [aiConfig]);
+
+  useEffect(() => {
     evaluatingRef.current = evaluating;
   }, [evaluating]);
 
@@ -462,14 +462,6 @@ export const MockInterviewPage: React.FC = () => {
   }, [stage]);
 
   useEffect(() => {
-    elevenKeyRef.current = elevenLabsKey;
-  }, [elevenLabsKey]);
-
-  useEffect(() => {
-    elevenVoiceRef.current = elevenVoiceId;
-  }, [elevenVoiceId]);
-
-  useEffect(() => {
     elevenServerRef.current = elevenLabsConfigured;
   }, [elevenLabsConfigured]);
 
@@ -502,7 +494,14 @@ export const MockInterviewPage: React.FC = () => {
     api
       .post(
         '/ai/tts',
-        { text: greeting, persona: selectedPersonaId, apiKey: apiKey.trim(), mode: 'hd' },
+        {
+          text: greeting,
+          persona: selectedPersonaId,
+          apiKey: apiKey.trim(),
+          elevenLabsKey: elevenLabsKey.trim(),
+          elevenVoiceId: aiConfig.elevenVoiceId.trim(),
+          mode: 'hd',
+        },
         { responseType: 'arraybuffer', timeout: 8000 }
       )
       .then((resp) => {
@@ -518,9 +517,9 @@ export const MockInterviewPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [stage, selectedPersonaId, voiceMode, apiKey]);
+  }, [stage, selectedPersonaId, voiceMode, apiKey, elevenLabsKey, aiConfig.elevenVoiceId]);
 
-  // Check if backend Render server has GEMINI_API_KEY / ELEVENLABS_API_KEY configured
+  // Check if backend Render server has AI / ElevenLabs keys configured
   useEffect(() => {
     api.get('/ai/status')
       .then((res) => {
@@ -530,16 +529,17 @@ export const MockInterviewPage: React.FC = () => {
         if (res.data?.data?.elevenLabsConfigured) {
           setElevenLabsConfigured(true);
         }
+        if (res.data?.data?.providers) {
+          setServerProviders(res.data.data.providers);
+        }
       })
       .catch(() => {});
   }, []);
 
-  // Sync Gemini key across tabs/components
+  // Sync AI provider keys across tabs/components
   useEffect(() => {
     const sync = () => {
-      try {
-        setApiKey(localStorage.getItem('skillportal_gemini_api_key') || (import.meta as any).env?.VITE_GEMINI_API_KEY || '');
-      } catch {}
+      setAiConfig(loadAiProviderConfig());
     };
     window.addEventListener('skillex-gemini-key-updated', sync);
     window.addEventListener('storage', sync);
@@ -619,6 +619,7 @@ export const MockInterviewPage: React.FC = () => {
   ): Promise<ArrayBuffer | null> => {
     const localElevenKey = elevenKeyRef.current.trim();
     const customVoice = elevenVoiceRef.current.trim();
+    const speechReadyText = formatSpeechForNaturalIndianVoice(spokenText);
 
     // Zero-hop direct ElevenLabs Turbo v2.5 (Bunty / Monika Indian English ~250ms) when user enters key
     if (localElevenKey && modeOverride !== 'indian-fast') {
@@ -636,12 +637,12 @@ export const MockInterviewPage: React.FC = () => {
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({
-              text: spokenText.slice(0, 800),
+              text: speechReadyText.slice(0, 800),
               model_id: 'eleven_turbo_v2_5',
               voice_settings: {
-                stability: 0.48,
-                similarity_boost: 0.78,
-                style: 0.15,
+                stability: 0.56,
+                similarity_boost: 0.80,
+                style: 0.22,
                 use_speaker_boost: true,
               },
             }),
@@ -658,9 +659,9 @@ export const MockInterviewPage: React.FC = () => {
       const resp = await api.post(
         '/ai/tts',
         {
-          text: spokenText,
+          text: speechReadyText,
           persona: persona.id,
-          apiKey: apiKey.trim(),
+          apiKey: aiConfigRef.current.geminiKey.trim(),
           elevenLabsKey: localElevenKey,
           elevenVoiceId: customVoice,
           mode: modeOverride || 'hd',
@@ -673,13 +674,14 @@ export const MockInterviewPage: React.FC = () => {
     } catch {}
 
     // Client-side direct Gemini 2.5 Neural Indian Director TTS fallback if user entered a local API key
-    if (apiKey.trim()) {
-      const directorScript = `Read aloud smoothly in a warm, natural conversational Indian English accent, approachable corporate tone: "${spokenText
+    const localGemKey = aiConfigRef.current.geminiKey.trim();
+    if (localGemKey) {
+      const directorScript = `Speak aloud at an unhurried, calm conversational pace in a warm, natural neutral Indian English accent — combining friendly human warmth with clear, intelligent studio modulation, gentle breathing pauses between thoughts, and crisp pronunciation of technical terms: "${speechReadyText
         .slice(0, 800)
         .replace(/"/g, "'")}"`;
       try {
         const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey.trim()}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${localGemKey}`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -687,11 +689,11 @@ export const MockInterviewPage: React.FC = () => {
               contents: [{ role: 'user', parts: [{ text: directorScript }] }],
               generationConfig: {
                 responseModalities: ['AUDIO'],
-                temperature: 0.4,
+                temperature: 0.35,
                 speechConfig: {
                   voiceConfig: {
                     prebuiltVoiceConfig: {
-                      voiceName: persona.id === 'aarav' ? 'Puck' : 'Kore',
+                      voiceName: persona.id === 'aarav' ? 'Orus' : 'Aoede',
                     },
                   },
                 },
@@ -782,6 +784,10 @@ export const MockInterviewPage: React.FC = () => {
           }
           playedAnyAudio = true;
           if (runId !== speechRunIdRef.current) return;
+          if (i < sentenceQueue.length - 1) {
+            await new Promise<void>((r) => window.setTimeout(r, 140));
+            if (runId !== speechRunIdRef.current) return;
+          }
         } catch {
           playedAnyAudio = false;
           break;
@@ -801,8 +807,15 @@ export const MockInterviewPage: React.FC = () => {
       setInterviewerSpeaking(false);
     }
 
-    // Native Indian English OS Voice + 3D phoneme lip-sync (reliable fallback with guaranteed completion)
-    const combinedText = parts.join(' ');
+    // Native Indian English OS Voice (sentence-by-sentence conversational rhythm + breathing pauses + 3D lip-sync)
+    const combinedRaw = parts.join(' ');
+    const spokenFormatted = formatSpeechForNaturalIndianVoice(combinedRaw);
+    const osSentences = splitSpeechSentences(spokenFormatted, 155);
+    if (osSentences.length === 0) osSentences.push(spokenFormatted || combinedRaw);
+
+    const paceRate =
+      speechPaceRef.current === 'calm' ? 0.87 : speechPaceRef.current === 'natural' ? 0.94 : 1.01;
+
     try {
       if (!('speechSynthesis' in window)) {
         interviewerSpeakingRef.current = false;
@@ -828,75 +841,89 @@ export const MockInterviewPage: React.FC = () => {
         voices.find((v) => v.lang.startsWith('en'));
 
       const isNeuralVoice = Boolean(picked && /natural|online|google|rishi|veena/i.test(picked.name));
-      const utt = new SpeechSynthesisUtterance(combinedText);
-      if (picked) utt.voice = picked;
-      utt.lang = picked?.lang || 'en-IN';
-      utt.rate = 0.98;
-      utt.pitch = isNeuralVoice ? 1.0 : persona.id === 'maya' ? 1.03 : 0.95;
-
-      let finished = false;
-      let retriedDefaultVoice = false;
-      const finishOsSpeech = () => {
-        if (finished) return;
-        finished = true;
-        if (speechKeepAliveRef.current) {
-          window.clearTimeout(speechKeepAliveRef.current);
-          speechKeepAliveRef.current = null;
-        }
-        if (runId !== speechRunIdRef.current) return;
-        avatarHandleRef.current?.stopLipSync();
-        interviewerSpeakingRef.current = false;
-        setInterviewerSpeaking(false);
-        window.setTimeout(() => {
-          if (runId === speechRunIdRef.current) onEndCallback?.();
-        }, 200);
-      };
-
-      const estWords = Math.max(4, combinedText.split(/\s+/).length);
-      speechKeepAliveRef.current = window.setTimeout(finishOsSpeech, estWords * 550 + 3000);
-
-      const attachUtteranceHandlers = (u: SpeechSynthesisUtterance) => {
-        u.onstart = () => {
-          if (runId !== speechRunIdRef.current) return;
-          interviewerSpeakingRef.current = true;
-          setInterviewerSpeaking(true);
-          avatarHandleRef.current?.startTextLipSync(combinedText);
-        };
-        u.onboundary = (ev: SpeechSynthesisEvent) => {
-          if (runId !== speechRunIdRef.current) return;
-          setWordPulseCount((c) => c + 1);
-          avatarHandleRef.current?.syncCharIndex(ev.charIndex);
-        };
-        u.onend = finishOsSpeech;
-        u.onerror = () => {
-          // If a selected remote OS voice fails, retry once cleanly with system default voice
-          if (!retriedDefaultVoice && u.voice && runId === speechRunIdRef.current) {
-            retriedDefaultVoice = true;
-            const fallbackUtt = new SpeechSynthesisUtterance(combinedText);
-            fallbackUtt.lang = 'en-IN';
-            fallbackUtt.rate = 0.98;
-            attachUtteranceHandlers(fallbackUtt);
-            try {
-              window.speechSynthesis.speak(fallbackUtt);
-              return;
-            } catch {}
-          }
-          finishOsSpeech();
-        };
-      };
-      attachUtteranceHandlers(utt);
+      const basePitch = isNeuralVoice ? 1.0 : persona.id === 'maya' ? 1.02 : 0.96;
 
       interviewerSpeakingRef.current = true;
       setInterviewerSpeaking(true);
-      avatarHandleRef.current?.startTextLipSync(combinedText);
-      if (wasSpeaking) {
-        window.setTimeout(() => {
-          if (runId !== speechRunIdRef.current) return;
-          window.speechSynthesis.speak(utt);
-        }, 50);
-      } else {
-        window.speechSynthesis.speak(utt);
+
+      const speakSentence = (sentence: string, isFirst: boolean): Promise<void> =>
+        new Promise((resolve) => {
+          if (runId !== speechRunIdRef.current) {
+            resolve();
+            return;
+          }
+          let settled = false;
+          let retriedDefault = false;
+          let localWatch: number | null = null;
+          const finishOne = () => {
+            if (settled) return;
+            settled = true;
+            if (localWatch) window.clearTimeout(localWatch);
+            resolve();
+          };
+          const estWords = Math.max(3, sentence.split(/\s+/).length);
+          localWatch = window.setTimeout(finishOne, estWords * 720 + 2800);
+
+          const isQuestion = sentence.trim().endsWith('?');
+          const makeUtterance = (voiceToUse: SpeechSynthesisVoice | undefined) => {
+            const u = new SpeechSynthesisUtterance(sentence);
+            if (voiceToUse) u.voice = voiceToUse;
+            u.lang = voiceToUse?.lang || 'en-IN';
+            u.rate = isQuestion ? Math.max(0.84, paceRate - 0.02) : paceRate;
+            u.pitch = isNeuralVoice ? 1.0 : isQuestion ? Math.min(1.12, basePitch + 0.015) : basePitch;
+            u.onstart = () => {
+              if (runId !== speechRunIdRef.current) return;
+              avatarHandleRef.current?.startTextLipSync(sentence);
+            };
+            u.onboundary = (ev: SpeechSynthesisEvent) => {
+              if (runId !== speechRunIdRef.current) return;
+              setWordPulseCount((c) => c + 1);
+              avatarHandleRef.current?.syncCharIndex(ev.charIndex);
+            };
+            u.onend = finishOne;
+            u.onerror = () => {
+              if (!retriedDefault && voiceToUse && runId === speechRunIdRef.current) {
+                retriedDefault = true;
+                try {
+                  window.speechSynthesis.speak(makeUtterance(undefined));
+                  return;
+                } catch {}
+              }
+              finishOne();
+            };
+            return u;
+          };
+
+          const firstUtt = makeUtterance(picked);
+          if (isFirst && wasSpeaking) {
+            window.setTimeout(() => {
+              if (runId !== speechRunIdRef.current) {
+                finishOne();
+                return;
+              }
+              window.speechSynthesis.speak(firstUtt);
+            }, 50);
+          } else {
+            window.speechSynthesis.speak(firstUtt);
+          }
+        });
+
+      for (let i = 0; i < osSentences.length; i++) {
+        if (runId !== speechRunIdRef.current) return;
+        await speakSentence(osSentences[i], i === 0);
+        if (runId !== speechRunIdRef.current) return;
+        if (i < osSentences.length - 1) {
+          await new Promise<void>((r) => window.setTimeout(r, 135));
+        }
       }
+
+      if (runId !== speechRunIdRef.current) return;
+      avatarHandleRef.current?.stopLipSync();
+      interviewerSpeakingRef.current = false;
+      setInterviewerSpeaking(false);
+      window.setTimeout(() => {
+        if (runId === speechRunIdRef.current) onEndCallback?.();
+      }, 190);
     } catch {
       if (runId === speechRunIdRef.current) {
         avatarHandleRef.current?.stopLipSync();
@@ -1104,7 +1131,8 @@ export const MockInterviewPage: React.FC = () => {
           if (!autoSendVoiceRef.current || hasInterim) return;
           const words = currentText.trim().split(/\s+/).filter(Boolean).length;
           if (words < 3) return;
-          setAutoSendCountdown(3);
+          const isPatient = listenPatienceRef.current === 'patient';
+          setAutoSendCountdown(isPatient ? 4 : 3);
           autoSendIntervalRef.current = window.setInterval(() => {
             setAutoSendCountdown((c) => (c != null && c > 1 ? c - 1 : 1));
           }, 1000);
@@ -1113,14 +1141,14 @@ export const MockInterviewPage: React.FC = () => {
             silenceTimerRef.current = window.setTimeout(() => {
               if (micLevelRef.current > 12) {
                 setAutoSendCountdown(2);
-                armFinalCheck(2000);
+                armFinalCheck(2200);
                 return;
               }
               clearAutoSendTimers();
               submitLatestRef.current();
             }, delayMs);
           };
-          armFinalCheck(3200);
+          armFinalCheck(isPatient ? 4400 : 3000);
         };
 
         rec.onstart = () => {
@@ -1248,29 +1276,25 @@ export const MockInterviewPage: React.FC = () => {
     setResumeText(raw);
     setResumeFileName(label);
 
-    // Quick local parse immediately + optional Gemini refinement
+    // Quick local parse immediately + optional AI refinement via any configured student key
     const local = parseResumeLocally(raw, user?.fullName || 'Candidate');
     setRoles(local.roles);
     setLevel(local.level);
     setSkills(local.skills);
     setProjectHighlights(local.projectHighlights);
 
-    if (apiKey.trim() && raw.trim().length > 40) {
+    if (hasAnyKeyConfigured(aiConfigRef.current, serverProviders) && raw.trim().length > 40) {
       try {
         const prompt = `Extract JSON strictly from this resume:
 {"roles":["max 2 target job roles"],"level":"New to the field|Experienced|Senior|Lead","skills":["up to 8 core technical skills"],"projects":["up to 3 concise 1-line project/experience summaries"]}
 Resume text:\n${raw.slice(0, 4500)}`;
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey.trim()}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-          }
-        );
-        const data = await res.json();
-        const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const match = txt.match(/\{[\s\S]*\}/);
+        const aiRes = await callUnifiedAi({
+          prompt,
+          config: aiConfigRef.current,
+          jsonMode: true,
+          timeoutMs: 9000,
+        });
+        const match = (aiRes.text || '').match(/\{[\s\S]*\}/);
         if (match) {
           const parsed = JSON.parse(match[0]);
           if (Array.isArray(parsed.roles) && parsed.roles.length > 0) setRoles(parsed.roles.slice(0, 3));
@@ -1474,8 +1498,9 @@ Projects:
       };
     }
 
-    if (!apiKey.trim() && !serverKeyConfigured) {
+    if (!hasAnyKeyConfigured(aiConfigRef.current, serverProviders)) {
       setLastLatencyMs(Math.round(performance.now() - t0));
+      setLastProviderTag('Built-in Engine');
       return buildLocalFallback();
     }
 
@@ -1486,19 +1511,24 @@ Projects:
 
     const roundGuidance =
       nextIdx === 2
-        ? `Candidate answered your greeting. Briefly reply warmly, introduce yourself as ${persona.name} (${persona.role}), mention you will assess ${skills.slice(0, 3).join(', ')}, and ask them to introduce themselves.`
+        ? `Candidate answered your greeting. Reply warmly, briefly introduce yourself as ${persona.name} (${persona.role}), mention you will explore ${skills.slice(0, 3).join(', ')}, and ask them to introduce themselves.`
         : isFinalQ
-        ? `FINAL turn (${nextIdx}/${totalQuestions}): ask realistic Indian IT closing HR readiness + "Do you have any questions for us?"`
+        ? `FINAL turn (${nextIdx}/${totalQuestions}): shift to calm Indian IT HR closing (work mode/relocation comfort) and ask if they have questions for you.`
         : focusType === 'Behavioral & HR'
-        ? `Ask one sharp behavioral/ownership question based on their latest answer.`
-        : `Probe ONLY declared skills (${skills.join(', ')}) & resume projects. Ask ONE crisp follow-up OR transition smoothly (Fundamentals -> Coding -> SQL -> Project Scenarios). Set "needsCodePad":true if asking to write code/SQL.`;
+        ? `Keep a warm HR manager tone. Ask one thoughtful behavioral/ownership question or probe their latest answer.`
+        : `Adapt tone to technical/coding depth. Probe ONLY declared skills (${skills.join(', ')}) & projects. If their previous answer was incomplete, gently nudge with a short follow-up on the missing concept before jumping topics. Ask ONE clear question at a time. Set "needsCodePad":true if asking to write Java or SQL.`;
 
     const hasAudio = Boolean(capturedAudio && capturedAudio.base64);
-    const systemCtx = `You are ${persona.name} (${persona.role}), a warm, natural Indian IT interviewer interviewing ${candidateFirst} for ${primaryRole} (${level}).
-Speak in crisp, warm conversational Indian corporate English (like a real person talking—natural phrases like "Oh nice, good to hear!", "Got it, makes sense.", "Right, and tell me...", "Okay, fair enough"). Evaluate objectively—reference candidate's exact words; probe shallow answers; accept "I don't know". If candidate asks to repeat/clarify/hint, set "advanceTurn":false & rephrase warmly.
+    const systemCtx = `You are ${persona.name} (${persona.role}), an experienced, warm Indian IT interviewer speaking with ${candidateFirst} for ${primaryRole} (${level}).
+Voice personality: blend natural Indian warmth (Bunty-like relatable poise) with calm, articulate studio clarity. Write SHORT, natural spoken sentences meant to be heard aloud—use gentle phrases like "Oh nice, good to hear.", "Right, that makes sense.", "Fair enough.", "Okay, take a moment—think through how...".
+Rules:
+- Ask ONLY ONE clear question at a time. Never dump multiple unrelated questions.
+- Understand Indian English phrasing and technical accents gracefully; never penalize phrasing quirks when the concept is clear.
+- If the candidate's answer is partial/incomplete, acknowledge what was right and ask a focused follow-up hint rather than revealing the full textbook answer.
+- If candidate asks to repeat/clarify/hint, set "advanceTurn":false and rephrase calmly.
 ${
   hasAudio
-    ? 'An audio recording of the candidate speaking is attached! Transcribe what they actually spoke accurately (fixing any garbled browser captions and preserving Java/SQL terms) into "heardTranscript", and evaluate THAT real spoken audio.'
+    ? 'Audio/Whisper speech is attached: capture clean verbatim speech (fixing Java, SQL, Spring Boot, Hibernate, JDBC, MySQL, OOP terms) into "heardTranscript" and evaluate THAT spoken response.'
     : ''
 }
 Skills: ${skills.join(', ')}
@@ -1506,15 +1536,19 @@ Projects: ${projectHighlights.slice(0, 2).join(' | ')}
 History:\n${transcriptText || 'T1: Greeting'}
 Asked: "${prevQuestion}"
 Browser Draft Text: "${(candidateAnswer || '').slice(0, 700)}"
-Rule: ${roundGuidance}
-JSON only: {${hasAudio ? '"heardTranscript":"clean verbatim transcription of what candidate said in the audio",' : ''}"reaction":"max 12w natural human Indian conversational reaction","score":75,"category":"HR & Communication|Core Technical|Coding & DSA|SQL & Database|Project & Scenarios","strength":"short strength","fix":"short fix","needsCodePad":false,"advanceTurn":true,"question":"max 24w smooth spoken next question"}`;
+Turn Rule: ${roundGuidance}
+Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim transcription of candidate speech",' : ''}"reaction":"max 12w warm natural spoken acknowledgment","score":75,"category":"HR & Communication|Core Technical|Coding & DSA|SQL & Database|Project & Scenarios","strength":"short strength","fix":"short actionable fix","needsCodePad":false,"advanceTurn":true,"question":"max 22w calm spoken next question"}`;
 
-    const parseJsonReply = (rawOut: string) => {
+    const parseJsonReply = (rawOut: string, whisperHeard?: string) => {
       const match = rawOut.match(/\{[\s\S]*\}/);
       if (!match) return null;
       const parsed = JSON.parse(match[0]);
       if (!parsed.question) return null;
       setLastLatencyMs(Math.round(performance.now() - t0));
+      const heard =
+        (typeof parsed.heardTranscript === 'string' && parsed.heardTranscript.trim()) ||
+        (whisperHeard && whisperHeard.trim()) ||
+        undefined;
       return {
         reaction: parsed.reaction || '',
         question: parsed.question,
@@ -1524,64 +1558,30 @@ JSON only: {${hasAudio ? '"heardTranscript":"clean verbatim transcription of wha
         category: parsed.category || 'Core Technical',
         needsCodePad: Boolean(parsed.needsCodePad),
         advanceTurn: parsed.advanceTurn !== false,
-        heardTranscript: typeof parsed.heardTranscript === 'string' ? parsed.heardTranscript.trim() : undefined,
+        heardTranscript: heard,
       };
     };
 
-    if (serverKeyConfigured && !apiKey.trim()) {
-      try {
-        const res = await api.post('/ai/gemini', {
-          prompt: systemCtx,
-          jsonMode: true,
-          ...(hasAudio ? { audioBase64: capturedAudio!.base64, audioMimeType: capturedAudio!.mimeType } : {}),
-        });
-        const parsed = parseJsonReply(res.data?.data?.text || '');
-        if (parsed) return parsed;
-      } catch {
-        setLastLatencyMs(Math.round(performance.now() - t0));
-        return buildLocalFallback();
+    try {
+      const res = await callUnifiedAi({
+        prompt: systemCtx,
+        config: aiConfigRef.current,
+        jsonMode: true,
+        audio: hasAudio ? capturedAudio : null,
+        timeoutMs: hasAudio ? 13000 : 10000,
+      });
+      const parsed = parseJsonReply(res.text, res.heardTranscript);
+      if (parsed) {
+        const cleanModel = res.model.split('/').pop()?.replace(/:free$/, '') || res.model;
+        setLastProviderTag(`${res.provider} · ${cleanModel}`);
+        return parsed;
       }
-    }
-
-    for (const model of CANDIDATE_MODELS) {
-      try {
-        const genCfg: Record<string, any> = {
-          responseMimeType: 'application/json',
-          temperature: 0.55,
-          maxOutputTokens: hasAudio ? 380 : 260,
-        };
-        if (model.includes('2.5')) {
-          genCfg.thinkingConfig = { thinkingBudget: 0 };
-        }
-        const partsPayload: any[] = [{ text: systemCtx }];
-        if (hasAudio) {
-          partsPayload.push({
-            inlineData: {
-              mimeType: capturedAudio!.mimeType,
-              data: capturedAudio!.base64,
-            },
-          });
-        }
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey.trim()}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ parts: partsPayload }],
-              generationConfig: genCfg,
-            }),
-          }
-        );
-        const data = await res.json();
-        const parsed = res.ok ? parseJsonReply(data?.candidates?.[0]?.content?.parts?.[0]?.text || '') : null;
-        if (parsed) return parsed;
-      } catch {
-        continue;
-      }
+    } catch {
+      // Fall through cleanly to local fallback if network/rate limit occurs
     }
 
     setLastLatencyMs(Math.round(performance.now() - t0));
+    setLastProviderTag('Local Fallback');
     return buildLocalFallback();
   };
 
@@ -1775,6 +1775,37 @@ JSON only: {${hasAudio ? '"heardTranscript":"clean verbatim transcription of wha
               <div className="h-1 rounded-full bg-zinc-300 dark:bg-zinc-800" />
             </div>
           </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] text-xs">
+            <div className="flex items-center gap-2 text-zinc-600 dark:text-zinc-300">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+              <span>
+                {hasAnyKeyConfigured(aiConfig, serverProviders)
+                  ? `AI Engine Ready (${aiConfig.activeProvider === 'auto' ? 'Auto Route' : AI_PROVIDERS.find((p) => p.id === aiConfig.activeProvider)?.shortLabel || 'Custom'} · ${countConfiguredProviders(aiConfig)} key${countConfiguredProviders(aiConfig) === 1 ? '' : 's'})`
+                  : 'Connect Gemini, Groq, OpenRouter Free, Mistral, or Cloudflare AI'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowKeyModal((v) => !v)}
+              className="px-3 py-1 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] font-semibold text-zinc-800 dark:text-zinc-200 inline-flex items-center gap-1.5 cursor-pointer hover:border-emerald-500/40"
+            >
+              <Key className="w-3.5 h-3.5 text-emerald-500" />
+              <span>{showKeyModal ? 'Hide Keys' : 'Add / Configure AI Keys'}</span>
+            </button>
+          </div>
+
+          {showKeyModal && (
+            <StudentAiKeysModal
+              config={aiConfig}
+              serverProviders={serverProviders}
+              onSave={(next) => {
+                setAiConfig(next);
+                saveAiProviderConfig(next);
+              }}
+              onClose={() => setShowKeyModal(false)}
+            />
+          )}
 
           <div className="bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] rounded-2xl p-6 sm:p-8 space-y-6">
             <div className="space-y-1.5">
@@ -2062,74 +2093,30 @@ JSON only: {${hasAudio ? '"heardTranscript":"clean verbatim transcription of wha
 
             <button
               type="button"
-              onClick={() => {
-                setKeyInput(apiKey);
-                setElevenInput(elevenLabsKey);
-                setVoiceIdInput(elevenVoiceId);
-                setShowKeyModal((v) => !v);
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer"
+              onClick={() => setShowKeyModal((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer hover:border-emerald-500/40"
             >
-              <Key className={`w-3.5 h-3.5 ${apiKey || serverKeyConfigured ? 'text-emerald-500' : 'text-amber-500'}`} />
+              <Key className={`w-3.5 h-3.5 ${hasAnyKeyConfigured(aiConfig, serverProviders) ? 'text-emerald-500' : 'text-amber-500'}`} />
               <span>
                 {elevenLabsKey || elevenLabsConfigured
-                  ? 'ElevenLabs Indian + Gemini Ready'
-                  : apiKey || serverKeyConfigured
-                  ? 'Gemini + Voice Keys'
-                  : 'Link AI & Voice Keys'}
+                  ? `Bunty HD + ${countConfiguredProviders(aiConfig) || 'Server'} AI Ready`
+                  : hasAnyKeyConfigured(aiConfig, serverProviders)
+                  ? `AI Keys (${countConfiguredProviders(aiConfig)} linked · ${aiConfig.activeProvider === 'auto' ? 'Auto' : aiConfig.activeProvider})`
+                  : 'Link Gemini / Groq / OpenRouter / Mistral / Cloudflare'}
               </span>
             </button>
           </div>
 
           {showKeyModal && (
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] space-y-2.5 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input
-                  type="password"
-                  value={keyInput}
-                  onChange={(e) => setKeyInput(e.target.value)}
-                  placeholder="Gemini API Key (AIza...) — fast AI interview engine"
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2a2a30] text-zinc-900 dark:text-white outline-none"
-                />
-                <input
-                  type="password"
-                  value={elevenInput}
-                  onChange={(e) => setElevenInput(e.target.value)}
-                  placeholder="Optional ElevenLabs Key (for Bunty / Monika Indian voice)"
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2a2a30] text-zinc-900 dark:text-white outline-none"
-                />
-              </div>
-              <div className="flex flex-col sm:flex-row items-center gap-2.5">
-                <input
-                  type="text"
-                  value={voiceIdInput}
-                  onChange={(e) => setVoiceIdInput(e.target.value)}
-                  placeholder="Optional ElevenLabs Voice ID (blank = Bunty 2I56yvR6ubAyIbBlNfn7 / Monika)"
-                  className="flex-1 w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2a2a30] text-zinc-900 dark:text-white outline-none font-mono text-[11px]"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    const trimmed = keyInput.trim();
-                    const trimmedEleven = elevenInput.trim();
-                    const trimmedVoice = voiceIdInput.trim();
-                    setApiKey(trimmed);
-                    setElevenLabsKey(trimmedEleven);
-                    setElevenVoiceId(trimmedVoice);
-                    try {
-                      localStorage.setItem('skillportal_gemini_api_key', trimmed);
-                      localStorage.setItem('skillportal_elevenlabs_api_key', trimmedEleven);
-                      localStorage.setItem('skillportal_elevenlabs_voice_id', trimmedVoice);
-                      window.dispatchEvent(new Event('skillex-gemini-key-updated'));
-                    } catch {}
-                    setShowKeyModal(false);
-                  }}
-                  className="px-4 py-2 rounded-xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 font-semibold cursor-pointer shrink-0"
-                >
-                  Save Keys
-                </button>
-              </div>
-            </div>
+            <StudentAiKeysModal
+              config={aiConfig}
+              serverProviders={serverProviders}
+              onSave={(next) => {
+                setAiConfig(next);
+                saveAiProviderConfig(next);
+              }}
+              onClose={() => setShowKeyModal(false)}
+            />
           )}
 
           {/* Header Card */}
@@ -2341,6 +2328,33 @@ JSON only: {${hasAudio ? '"heardTranscript":"clean verbatim transcription of wha
                     </button>
                   </div>
                 </div>
+                <div className="sm:col-span-2 space-y-2">
+                  <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400 block">
+                    Speaking cadence (Bunty Indian clarity)
+                  </span>
+                  <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#26262a]">
+                    {(
+                      [
+                        { id: 'calm', label: 'Slow & Clear' },
+                        { id: 'natural', label: 'Natural' },
+                        { id: 'brisk', label: 'Brisk' },
+                      ] as const
+                    ).map((sp) => (
+                      <button
+                        key={sp.id}
+                        type="button"
+                        onClick={() => setSpeechPace(sp.id)}
+                        className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                          speechPace === sp.id
+                            ? 'bg-white dark:bg-[#141416] text-emerald-600 dark:text-emerald-400 shadow-sm'
+                            : 'text-zinc-500 dark:text-zinc-400'
+                        }`}
+                      >
+                        {sp.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
 
               <button
@@ -2384,12 +2398,24 @@ JSON only: {${hasAudio ? '"heardTranscript":"clean verbatim transcription of wha
             <div className="flex flex-wrap items-center gap-2">
               {lastLatencyMs !== null && (
                 <span
-                  title="Last AI response turnaround"
-                  className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-300"
+                  title="Last AI response turnaround & active model"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-300"
                 >
-                  <span>{lastLatencyMs}ms AI</span>
+                  <span>{lastLatencyMs}ms</span>
+                  {lastProviderTag && <span className="opacity-80">· {lastProviderTag}</span>}
                 </span>
               )}
+
+              <button
+                type="button"
+                onClick={() =>
+                  setSpeechPace((p) => (p === 'calm' ? 'natural' : p === 'natural' ? 'brisk' : 'calm'))
+                }
+                className="px-2.5 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-[11px] font-semibold text-zinc-700 dark:text-zinc-200 cursor-pointer"
+                title="Adjust interviewer speaking pace (Slow & Clear, Natural, Brisk)"
+              >
+                Pace: {speechPace === 'calm' ? 'Slow & Clear' : speechPace === 'natural' ? 'Natural' : 'Brisk'}
+              </button>
 
               <button
                 type="button"
@@ -2796,6 +2822,15 @@ JSON only: {${hasAudio ? '"heardTranscript":"clean verbatim transcription of wha
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Repeat</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setListenPatience((p) => (p === 'patient' ? 'standard' : 'patient'))}
+                  className="px-3 py-2 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-xs font-medium text-zinc-700 dark:text-zinc-300 cursor-pointer"
+                  title="Switch pause tolerance while speaking before auto-submitting"
+                >
+                  Listen: {listenPatience === 'patient' ? 'Patient (4.5s)' : 'Quick (3s)'}
                 </button>
 
                 <button

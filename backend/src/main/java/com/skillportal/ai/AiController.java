@@ -29,10 +29,34 @@ import java.util.regex.Pattern;
 @RequestMapping("/api/v1/ai")
 public class AiController {
 
-    private static final List<String> MODELS = List.of(
+    private static final List<String> GEMINI_MODELS = List.of(
             "gemini-2.5-flash-lite",
             "gemini-2.0-flash",
             "gemini-2.5-flash"
+    );
+
+    private static final List<String> GROQ_MODELS = List.of(
+            "llama-3.3-70b-versatile",
+            "llama-3.1-8b-instant",
+            "meta-llama/llama-4-scout-17b-16e-instruct"
+    );
+
+    private static final List<String> OPENROUTER_FREE_MODELS = List.of(
+            "meta-llama/llama-3.3-70b-instruct:free",
+            "google/gemini-2.0-flash-exp:free",
+            "qwen/qwen-2.5-72b-instruct:free",
+            "mistralai/mistral-small-3.1-24b-instruct:free"
+    );
+
+    private static final List<String> MISTRAL_FREE_MODELS = List.of(
+            "mistral-small-latest",
+            "open-mistral-nemo",
+            "codestral-latest"
+    );
+
+    private static final List<String> CLOUDFLARE_MODELS = List.of(
+            "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+            "@cf/meta/llama-3.1-8b-instruct-fast"
     );
 
     @Value("${GEMINI_API_KEY:}")
@@ -40,6 +64,21 @@ public class AiController {
 
     @Value("${ELEVENLABS_API_KEY:}")
     private String serverElevenLabsKey;
+
+    @Value("${GROQ_API_KEY:}")
+    private String serverGroqKey;
+
+    @Value("${OPENROUTER_API_KEY:}")
+    private String serverOpenRouterKey;
+
+    @Value("${MISTRAL_API_KEY:}")
+    private String serverMistralKey;
+
+    @Value("${CLOUDFLARE_API_TOKEN:}")
+    private String serverCloudflareToken;
+
+    @Value("${CLOUDFLARE_ACCOUNT_ID:}")
+    private String serverCloudflareAccountId;
 
     private final ObjectMapper objectMapper;
     private final HttpClient httpClient;
@@ -52,14 +91,30 @@ public class AiController {
                 .build();
     }
 
+    private static String firstNonBlank(String primary, String fallback) {
+        if (primary != null && !primary.trim().isEmpty()) return primary.trim();
+        if (fallback != null && !fallback.trim().isEmpty()) return fallback.trim();
+        return "";
+    }
+
     @GetMapping("/status")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getStatus() {
         boolean configured = serverGeminiKey != null && !serverGeminiKey.isBlank();
         boolean elevenConfigured = serverElevenLabsKey != null && !serverElevenLabsKey.isBlank();
+        Map<String, Boolean> providers = new HashMap<>();
+        providers.put("gemini", configured);
+        providers.put("groq", serverGroqKey != null && !serverGroqKey.isBlank());
+        providers.put("openrouter", serverOpenRouterKey != null && !serverOpenRouterKey.isBlank());
+        providers.put("mistral", serverMistralKey != null && !serverMistralKey.isBlank());
+        providers.put("cloudflare", (serverCloudflareToken != null && !serverCloudflareToken.isBlank())
+                && (serverCloudflareAccountId != null && !serverCloudflareAccountId.isBlank()));
+        providers.put("elevenlabs", elevenConfigured);
+
         return ResponseEntity.ok(ApiResponse.success(Map.of(
                 "serverKeyConfigured", configured,
                 "elevenLabsConfigured", elevenConfigured,
-                "defaultModel", "gemini-2.5-flash-lite"
+                "defaultModel", "gemini-2.5-flash-lite",
+                "providers", providers
         )));
     }
 
@@ -74,9 +129,7 @@ public class AiController {
         String rawMime = body != null && body.get("audioMimeType") != null ? String.valueOf(body.get("audioMimeType")).trim() : "audio/webm";
         String cleanAudioMime = rawMime.contains(";") ? rawMime.substring(0, rawMime.indexOf(';')).trim() : rawMime;
         if (cleanAudioMime.isEmpty()) cleanAudioMime = "audio/webm";
-        String keyToUse = (serverGeminiKey != null && !serverGeminiKey.isBlank())
-                ? serverGeminiKey.trim()
-                : clientKey;
+        String keyToUse = firstNonBlank(serverGeminiKey, clientKey);
 
         if (prompt.isEmpty()) {
             return ResponseEntity.badRequest().body(ApiResponse.error("Prompt is required."));
@@ -85,12 +138,199 @@ public class AiController {
             return ResponseEntity.badRequest().body(ApiResponse.error("No Gemini API key configured."));
         }
 
+        Map<String, String> res = callGeminiGenerate(prompt, keyToUse, jsonMode, audioBase64, cleanAudioMime, "");
+        if (res.containsKey("text")) {
+            return ResponseEntity.ok(ApiResponse.success(Map.of(
+                    "text", res.get("text"),
+                    "model", res.getOrDefault("model", "gemini-2.5-flash-lite")
+            )));
+        }
+        return ResponseEntity.status(502).body(ApiResponse.error(res.getOrDefault("error", "Unable to connect to Gemini.")));
+    }
+
+    /**
+     * Unified Multi-Provider AI endpoint supporting Google Gemini, Groq (+ Whisper audio STT),
+     * OpenRouter (free :free models strictly enforced), Mistral (free tier), and Cloudflare Workers AI.
+     */
+    @PostMapping("/chat")
+    public ResponseEntity<ApiResponse<Map<String, String>>> generateUnified(
+            @RequestBody Map<String, Object> body
+    ) {
+        if (body == null) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Request body is required."));
+        }
+        String prompt = body.get("prompt") != null ? String.valueOf(body.get("prompt")).trim() : "";
+        if (prompt.isEmpty()) {
+            return ResponseEntity.badRequest().body(ApiResponse.error("Prompt is required."));
+        }
+
+        String requestedProvider = body.get("provider") != null
+                ? String.valueOf(body.get("provider")).trim().toLowerCase()
+                : "auto";
+        String requestedModel = body.get("model") != null ? String.valueOf(body.get("model")).trim() : "";
+        boolean jsonMode = Boolean.parseBoolean(String.valueOf(body.getOrDefault("jsonMode", "false")));
+        String audioBase64 = body.get("audioBase64") != null ? String.valueOf(body.get("audioBase64")).trim() : "";
+        String rawMime = body.get("audioMimeType") != null ? String.valueOf(body.get("audioMimeType")).trim() : "audio/webm";
+        String cleanAudioMime = rawMime.contains(";") ? rawMime.substring(0, rawMime.indexOf(';')).trim() : rawMime;
+        if (cleanAudioMime.isEmpty()) cleanAudioMime = "audio/webm";
+
+        String geminiKey = firstNonBlank(
+                body.get("geminiKey") != null ? String.valueOf(body.get("geminiKey")) : "",
+                firstNonBlank(body.get("apiKey") != null ? String.valueOf(body.get("apiKey")) : "", serverGeminiKey)
+        );
+        String groqKey = firstNonBlank(body.get("groqKey") != null ? String.valueOf(body.get("groqKey")) : "", serverGroqKey);
+        String openRouterKey = firstNonBlank(body.get("openrouterKey") != null ? String.valueOf(body.get("openrouterKey")) : "", serverOpenRouterKey);
+        String mistralKey = firstNonBlank(body.get("mistralKey") != null ? String.valueOf(body.get("mistralKey")) : "", serverMistralKey);
+        String cfToken = firstNonBlank(body.get("cloudflareToken") != null ? String.valueOf(body.get("cloudflareToken")) : "", serverCloudflareToken);
+        String cfAccount = firstNonBlank(body.get("cloudflareAccountId") != null ? String.valueOf(body.get("cloudflareAccountId")) : "", serverCloudflareAccountId);
+
+        // Optional Whisper audio transcription whenever Groq key is available and spoken audio is attached
+        String whisperTranscript = "";
+        if (!audioBase64.isEmpty() && !groqKey.isEmpty() && audioBase64.length() < 3_500_000) {
+            whisperTranscript = transcribeWithGroqWhisper(audioBase64, cleanAudioMime, groqKey);
+        }
+
+        String enrichedPrompt = (!whisperTranscript.isEmpty())
+                ? prompt + "\n\n[Groq Whisper High-Accuracy Audio Transcript]: \"" + whisperTranscript + "\""
+                : prompt;
+
+        // Build ordered provider attempts
+        List<String> order = new ArrayList<>();
+        if (!"auto".equals(requestedProvider) && !requestedProvider.isEmpty()) {
+            order.add(requestedProvider);
+        } else {
+            if (!geminiKey.isEmpty()) order.add("gemini");
+            if (!groqKey.isEmpty()) order.add("groq");
+            if (!openRouterKey.isEmpty()) order.add("openrouter");
+            if (!mistralKey.isEmpty()) order.add("mistral");
+            if (!cfToken.isEmpty() && !cfAccount.isEmpty()) order.add("cloudflare");
+        }
+
+        if (order.isEmpty()) {
+            return ResponseEntity.badRequest().body(ApiResponse.error(
+                    "No AI provider key configured. Add a Gemini, Groq, OpenRouter, Mistral, or Cloudflare Workers AI key."
+            ));
+        }
+
+        String lastError = "Unable to connect to any configured AI provider.";
+        for (String p : order) {
+            Map<String, String> attempt = null;
+            switch (p) {
+                case "gemini":
+                    if (!geminiKey.isEmpty()) {
+                        attempt = callGeminiGenerate(enrichedPrompt, geminiKey, jsonMode, audioBase64, cleanAudioMime, requestedModel);
+                    } else {
+                        lastError = "Google Gemini API key is missing.";
+                    }
+                    break;
+                case "groq":
+                    if (!groqKey.isEmpty()) {
+                        attempt = callOpenAiCompat(
+                                "groq",
+                                "https://api.groq.com/openai/v1/chat/completions",
+                                groqKey,
+                                buildModelList(requestedModel, GROQ_MODELS, false),
+                                enrichedPrompt,
+                                jsonMode,
+                                null
+                        );
+                    } else {
+                        lastError = "Groq API key is missing.";
+                    }
+                    break;
+                case "openrouter":
+                    if (!openRouterKey.isEmpty()) {
+                        attempt = callOpenAiCompat(
+                                "openrouter",
+                                "https://openrouter.ai/api/v1/chat/completions",
+                                openRouterKey,
+                                buildModelList(requestedModel, OPENROUTER_FREE_MODELS, true),
+                                enrichedPrompt,
+                                jsonMode,
+                                Map.of("HTTP-Referer", "https://skill-portal-three.vercel.app", "X-Title", "SkillX Portal")
+                        );
+                    } else {
+                        lastError = "OpenRouter API key is missing.";
+                    }
+                    break;
+                case "mistral":
+                    if (!mistralKey.isEmpty()) {
+                        attempt = callOpenAiCompat(
+                                "mistral",
+                                "https://api.mistral.ai/v1/chat/completions",
+                                mistralKey,
+                                buildModelList(requestedModel, MISTRAL_FREE_MODELS, false),
+                                enrichedPrompt,
+                                jsonMode,
+                                null
+                        );
+                    } else {
+                        lastError = "Mistral API key is missing.";
+                    }
+                    break;
+                case "cloudflare":
+                    if (!cfToken.isEmpty() && !cfAccount.isEmpty()) {
+                        attempt = callCloudflareWorkersAi(
+                                cfAccount,
+                                cfToken,
+                                buildModelList(requestedModel, CLOUDFLARE_MODELS, false),
+                                enrichedPrompt
+                        );
+                    } else {
+                        lastError = "Cloudflare Account ID and Workers AI API Token are required.";
+                    }
+                    break;
+                default:
+                    lastError = "Unsupported AI provider: " + p;
+                    break;
+            }
+
+            if (attempt != null && attempt.containsKey("text")) {
+                Map<String, String> out = new HashMap<>();
+                out.put("text", attempt.get("text"));
+                out.put("model", attempt.getOrDefault("model", requestedModel));
+                out.put("provider", p);
+                if (!whisperTranscript.isEmpty()) {
+                    out.put("heardTranscript", whisperTranscript);
+                }
+                return ResponseEntity.ok(ApiResponse.success(out));
+            }
+            if (attempt != null && attempt.containsKey("error")) {
+                lastError = attempt.get("error");
+            }
+        }
+
+        return ResponseEntity.status(502).body(ApiResponse.error(lastError));
+    }
+
+    private static List<String> buildModelList(String preferred, List<String> defaults, boolean requireFreeSuffix) {
+        List<String> list = new ArrayList<>();
+        if (preferred != null && !preferred.isEmpty()) {
+            if (!requireFreeSuffix || preferred.endsWith(":free")) {
+                list.add(preferred);
+            }
+        }
+        for (String d : defaults) {
+            if (!list.contains(d)) list.add(d);
+        }
+        return list;
+    }
+
+    private Map<String, String> callGeminiGenerate(
+            String prompt,
+            String keyToUse,
+            boolean jsonMode,
+            String audioBase64,
+            String cleanAudioMime,
+            String preferredModel
+    ) {
         String lastError = "Unable to connect to Gemini.";
-        for (String model : MODELS) {
+        List<String> models = buildModelList(preferredModel, GEMINI_MODELS, false);
+        for (String model : models) {
             try {
                 List<Map<String, Object>> parts = new ArrayList<>();
                 parts.add(Map.of("text", prompt));
-                if (!audioBase64.isEmpty() && audioBase64.length() < 3_500_000) {
+                if (audioBase64 != null && !audioBase64.isEmpty() && audioBase64.length() < 3_500_000) {
                     parts.add(Map.of("inlineData", Map.of(
                             "mimeType", cleanAudioMime,
                             "data", audioBase64
@@ -104,7 +344,7 @@ public class AiController {
                     Map<String, Object> genCfg = new HashMap<>();
                     genCfg.put("responseMimeType", "application/json");
                     genCfg.put("temperature", 0.55);
-                    genCfg.put("maxOutputTokens", !audioBase64.isEmpty() ? 380 : 260);
+                    genCfg.put("maxOutputTokens", (audioBase64 != null && !audioBase64.isEmpty()) ? 420 : 280);
                     if (model.contains("2.5")) {
                         genCfg.put("thinkingConfig", Map.of("thinkingBudget", 0));
                     }
@@ -112,11 +352,10 @@ public class AiController {
                 }
 
                 String payload = objectMapper.writeValueAsString(reqBody);
-
                 HttpRequest req = HttpRequest.newBuilder()
                         .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/"
                                 + model + ":generateContent?key=" + keyToUse))
-                        .timeout(Duration.ofSeconds(!audioBase64.isEmpty() ? 12 : 8))
+                        .timeout(Duration.ofSeconds((audioBase64 != null && !audioBase64.isEmpty()) ? 12 : 8))
                         .header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString(payload))
                         .build();
@@ -128,10 +367,7 @@ public class AiController {
                     JsonNode textNode = root.path("candidates").path(0)
                             .path("content").path("parts").path(0).path("text");
                     if (!textNode.isMissingNode() && !textNode.asText().isBlank()) {
-                        return ResponseEntity.ok(ApiResponse.success(Map.of(
-                                "text", textNode.asText(),
-                                "model", model
-                        )));
+                        return Map.of("text", textNode.asText(), "model", model);
                     }
                 }
                 String errMsg = root.path("error").path("message").asText("");
@@ -142,11 +378,165 @@ public class AiController {
                     }
                 }
             } catch (Exception ex) {
-                lastError = ex.getMessage();
+                lastError = ex.getMessage() != null ? ex.getMessage() : "Gemini error";
             }
         }
+        return Map.of("error", lastError);
+    }
 
-        return ResponseEntity.status(502).body(ApiResponse.error(lastError));
+    private Map<String, String> callOpenAiCompat(
+            String providerName,
+            String endpointUrl,
+            String apiKey,
+            List<String> models,
+            String prompt,
+            boolean jsonMode,
+            Map<String, String> extraHeaders
+    ) {
+        String lastError = "Unable to connect to " + providerName + ".";
+        for (String model : models) {
+            try {
+                Map<String, Object> reqBody = new HashMap<>();
+                reqBody.put("model", model);
+                reqBody.put("messages", List.of(
+                        Map.of("role", "system", "content", "You are a warm, experienced Indian IT technical interviewer. Respond concisely and strictly follow requested output formatting."),
+                        Map.of("role", "user", "content", prompt)
+                ));
+                reqBody.put("temperature", 0.55);
+                reqBody.put("max_tokens", 380);
+                if (jsonMode && !"openrouter".equals(providerName)) {
+                    reqBody.put("response_format", Map.of("type", "json_object"));
+                }
+
+                String payload = objectMapper.writeValueAsString(reqBody);
+                HttpRequest.Builder builder = HttpRequest.newBuilder()
+                        .uri(URI.create(endpointUrl))
+                        .timeout(Duration.ofSeconds(12))
+                        .header("Authorization", "Bearer " + apiKey)
+                        .header("Content-Type", "application/json");
+                if (extraHeaders != null) {
+                    extraHeaders.forEach(builder::header);
+                }
+
+                HttpResponse<String> resp = httpClient.send(builder.POST(HttpRequest.BodyPublishers.ofString(payload)).build(),
+                        HttpResponse.BodyHandlers.ofString());
+                JsonNode root = objectMapper.readTree(resp.body());
+
+                if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                    String text = root.path("choices").path(0).path("message").path("content").asText("").trim();
+                    if (!text.isEmpty()) {
+                        return Map.of("text", text, "model", model);
+                    }
+                }
+                String errMsg = root.path("error").path("message").asText("");
+                if (errMsg.isEmpty()) errMsg = "HTTP " + resp.statusCode() + " from " + providerName;
+                lastError = errMsg;
+                if (resp.statusCode() == 401 || resp.statusCode() == 403) {
+                    break;
+                }
+            } catch (Exception ex) {
+                lastError = ex.getMessage() != null ? ex.getMessage() : (providerName + " request failed");
+            }
+        }
+        return Map.of("error", lastError);
+    }
+
+    private Map<String, String> callCloudflareWorkersAi(
+            String accountId,
+            String apiToken,
+            List<String> models,
+            String prompt
+    ) {
+        String lastError = "Unable to connect to Cloudflare Workers AI.";
+        String safeAccount = URLEncoder.encode(accountId, StandardCharsets.UTF_8);
+        for (String model : models) {
+            try {
+                Map<String, Object> reqBody = new HashMap<>();
+                reqBody.put("messages", List.of(
+                        Map.of("role", "system", "content", "You are a warm, experienced Indian IT technical interviewer. Respond strictly in JSON when requested."),
+                        Map.of("role", "user", "content", prompt)
+                ));
+                reqBody.put("temperature", 0.55);
+                reqBody.put("max_tokens", 380);
+
+                String payload = objectMapper.writeValueAsString(reqBody);
+                String url = "https://api.cloudflare.com/client/v4/accounts/" + safeAccount + "/ai/run/" + model;
+                HttpRequest req = HttpRequest.newBuilder()
+                        .uri(URI.create(url))
+                        .timeout(Duration.ofSeconds(14))
+                        .header("Authorization", "Bearer " + apiToken)
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(payload))
+                        .build();
+
+                HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+                JsonNode root = objectMapper.readTree(resp.body());
+                if (resp.statusCode() >= 200 && resp.statusCode() < 300 && root.path("success").asBoolean(true)) {
+                    JsonNode resultNode = root.path("result");
+                    String text = resultNode.path("response").asText("").trim();
+                    if (text.isEmpty()) {
+                        text = resultNode.path("choices").path(0).path("message").path("content").asText("").trim();
+                    }
+                    if (!text.isEmpty()) {
+                        return Map.of("text", text, "model", model);
+                    }
+                }
+                String errMsg = root.path("errors").path(0).path("message").asText("");
+                lastError = errMsg.isEmpty() ? ("Cloudflare HTTP " + resp.statusCode()) : errMsg;
+                if (resp.statusCode() == 401 || resp.statusCode() == 403) {
+                    break;
+                }
+            } catch (Exception ex) {
+                lastError = ex.getMessage() != null ? ex.getMessage() : "Cloudflare Workers AI error";
+            }
+        }
+        return Map.of("error", lastError);
+    }
+
+    private String transcribeWithGroqWhisper(String audioBase64, String cleanAudioMime, String groqKey) {
+        try {
+            byte[] audioBytes = Base64.getDecoder().decode(audioBase64);
+            String ext = cleanAudioMime.contains("mp4") ? "mp4" : cleanAudioMime.contains("ogg") ? "ogg" : "webm";
+            String boundary = "----SkillXBoundary" + System.currentTimeMillis();
+
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            writeFormField(baos, boundary, "model", "whisper-large-v3-turbo");
+            writeFormField(baos, boundary, "language", "en");
+            writeFormField(baos, boundary, "response_format", "json");
+            writeFormField(baos, boundary, "prompt",
+                    "Java, Spring Boot, Hibernate, JDBC, SQL, MySQL, JVM, JRE, JDK, HashMap, ArrayList, REST API, OOP, Encapsulation, Polymorphism");
+
+            String fileHeader = "--" + boundary + "\r\n"
+                    + "Content-Disposition: form-data; name=\"file\"; filename=\"speech." + ext + "\"\r\n"
+                    + "Content-Type: " + cleanAudioMime + "\r\n\r\n";
+            baos.write(fileHeader.getBytes(StandardCharsets.UTF_8));
+            baos.write(audioBytes);
+            baos.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("https://api.groq.com/openai/v1/audio/transcriptions"))
+                    .timeout(Duration.ofSeconds(10))
+                    .header("Authorization", "Bearer " + groqKey)
+                    .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(baos.toByteArray()))
+                    .build();
+
+            HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                JsonNode root = objectMapper.readTree(resp.body());
+                return root.path("text").asText("").trim();
+            }
+        } catch (Exception ignored) {
+            // Non-fatal: continue with browser draft text if Whisper fails
+        }
+        return "";
+    }
+
+    private static void writeFormField(ByteArrayOutputStream out, String boundary, String name, String value) throws Exception {
+        String part = "--" + boundary + "\r\n"
+                + "Content-Disposition: form-data; name=\"" + name + "\"\r\n\r\n"
+                + value + "\r\n";
+        out.write(part.getBytes(StandardCharsets.UTF_8));
     }
 
     @PostMapping("/tts")
@@ -180,9 +570,9 @@ public class AiController {
                         "text", clippedText,
                         "model_id", "eleven_turbo_v2_5",
                         "voice_settings", Map.of(
-                                "stability", 0.48,
-                                "similarity_boost", 0.78,
-                                "style", 0.15,
+                                "stability", 0.56,
+                                "similarity_boost", 0.80,
+                                "style", 0.22,
                                 "use_speaker_boost", true
                         )
                 ));
@@ -211,9 +601,9 @@ public class AiController {
         // Tier 2 (Optional HD): Gemini 2.5 Flash native neural TTS (skipped in fast modes)
         boolean skipGeminiTts = "fast".equals(mode) || "indian-fast".equals(mode);
         if (!keyToUse.isEmpty() && !skipGeminiTts) {
-            String voiceName = "aarav".equals(persona) ? "Puck" : "Kore";
+            String voiceName = "aarav".equals(persona) ? "Orus" : "Aoede";
             String directorScript =
-                    "Read aloud smoothly in a warm, natural conversational Indian English accent, approachable corporate tone: \""
+                    "Speak aloud at an unhurried, calm conversational pace in a warm, natural neutral Indian English accent — combining friendly human warmth with clear, intelligent studio modulation, gentle breathing pauses between thoughts, and crisp pronunciation of technical terms: \""
                             + clippedText.replace("\"", "'")
                             + "\"";
             for (boolean useMinimalCfg : new boolean[]{false, true}) {
@@ -222,7 +612,7 @@ public class AiController {
                     Map<String, Object> genCfg = new HashMap<>();
                     genCfg.put("responseModalities", List.of("AUDIO"));
                     if (!useMinimalCfg) {
-                        genCfg.put("temperature", 0.4);
+                        genCfg.put("temperature", 0.35);
                     }
                     genCfg.put("speechConfig", Map.of(
                             "voiceConfig", Map.of(
