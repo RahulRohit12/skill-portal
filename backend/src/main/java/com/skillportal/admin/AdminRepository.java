@@ -1764,7 +1764,9 @@ public class AdminRepository {
         List<Long> userIds;
         String target = req.getTarget() != null ? req.getTarget().trim().toUpperCase() : "";
 
-        if ("BATCH".equals(target) || (target.isEmpty() && req.getTargetBatchId() != null)) {
+        if ("STUDENT".equals(target) && req.getTargetUserId() != null) {
+            userIds = List.of(req.getTargetUserId());
+        } else if ("BATCH".equals(target) || (target.isEmpty() && req.getTargetBatchId() != null)) {
             if (req.getTargetBatchId() != null) {
                 userIds = jdbcTemplate.query(
                         "SELECT user_id FROM students WHERE batch_id = ?",
@@ -1791,6 +1793,38 @@ public class AdminRepository {
                     uId, req.getTitle(), req.getMessage(), notifType, req.getLinkUrl());
         }
         return userIds.size();
+    }
+
+    public List<AdminDto.AdminNotificationItem> listNotifications(Long userId) {
+        String baseSelect = "SELECT n.id, n.user_id, u.full_name, u.email, COALESCE(s.student_id_number, '') AS student_id_number, " +
+                "n.title, n.message, n.type, n.link_url, n.is_read, n.created_at " +
+                "FROM notifications n " +
+                "JOIN users u ON n.user_id = u.id " +
+                "LEFT JOIN students s ON s.user_id = u.id ";
+        org.springframework.jdbc.core.RowMapper<AdminDto.AdminNotificationItem> mapper = (rs, rowNum) -> {
+            AdminDto.AdminNotificationItem item = new AdminDto.AdminNotificationItem();
+            item.setId(rs.getLong("id"));
+            item.setUserId(rs.getLong("user_id"));
+            item.setStudentName(rs.getString("full_name"));
+            item.setStudentEmail(rs.getString("email"));
+            item.setStudentIdNumber(rs.getString("student_id_number"));
+            item.setTitle(rs.getString("title"));
+            item.setMessage(rs.getString("message"));
+            item.setType(rs.getString("type"));
+            item.setLinkUrl(rs.getString("link_url"));
+            item.setRead(rs.getBoolean("is_read"));
+            Timestamp ts = rs.getTimestamp("created_at");
+            item.setCreatedAt(ts != null ? ts.toInstant().toString() : java.time.Instant.now().toString());
+            return item;
+        };
+        if (userId != null) {
+            return jdbcTemplate.query(baseSelect + "WHERE n.user_id = ? ORDER BY n.created_at DESC LIMIT 60", mapper, userId);
+        }
+        return jdbcTemplate.query(baseSelect + "ORDER BY n.created_at DESC LIMIT 80", mapper);
+    }
+
+    public void deleteNotification(Long id) {
+        jdbcTemplate.update("DELETE FROM notifications WHERE id = ?", id);
     }
 
     private Timestamp parseTimestamp(String input, String defaultTime) {

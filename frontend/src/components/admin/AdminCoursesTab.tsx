@@ -890,7 +890,7 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
       {/* GUIDED 3-STEP FLOW: DOMAIN -> COURSE -> ADD VIDEO          */}
       {/* ========================================================= */}
       {showFlowModal && (
-        <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
           <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-2xl shadow-2xl p-4 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto">
             {/* Header + Breadcrumb */}
             <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#1f2633]">
@@ -1385,7 +1385,7 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
       {/* STANDALONE ADD DOMAIN MODAL                               */}
       {/* ========================================================= */}
       {showAddDomainModal && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-md shadow-2xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#1f2633]">
               <h3 className="font-black text-sm text-slate-900 dark:text-white">Add Domain</h3>
@@ -1462,7 +1462,7 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
       {/* EDIT COURSE & COVER IMAGE MODAL                           */}
       {/* ========================================================= */}
       {editingCourse && (
-        <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-lg shadow-2xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#1f2633]">
               <div className="flex items-center gap-2">
@@ -1585,7 +1585,7 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
       {/* ADD MODULE MODAL                                          */}
       {/* ========================================================= */}
       {showAddModuleModal && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-md shadow-2xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#1f2633]">
               <h3 className="font-black text-sm text-slate-900 dark:text-white">Add Module</h3>
@@ -1638,7 +1638,7 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
       {/* QUICK ATTACH YOUTUBE VIDEO TO EXISTING TOPIC MODAL         */}
       {/* ========================================================= */}
       {quickTopicVideo && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-md shadow-2xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#1f2633]">
               <div className="flex items-center gap-2">
@@ -1722,7 +1722,7 @@ export const AdminCoursesTab: React.FC<AdminCoursesTabProps> = ({ onCoursesUpdat
       {/* PLAY VIDEO PREVIEW MODAL                                  */}
       {/* ========================================================= */}
       {playingVideo && (
-        <div className="fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-3xl shadow-2xl overflow-hidden">
             <div className="p-4 flex items-center justify-between border-b border-slate-100 dark:border-[#1f2633]">
               <div className="flex items-center gap-2 min-w-0">

@@ -17,6 +17,13 @@ export const DOMAIN_TOPICS: Topic[] = [
     "orderIndex": 2
   },
   {
+    "id": 103,
+    "assignmentId": 1,
+    "title": "Enterprise Java & Design Patterns",
+    "description": "JDBC PreparedStatement, Servlet Lifecycle, Singleton & Builder patterns",
+    "orderIndex": 3
+  },
+  {
     "id": 201,
     "assignmentId": 2,
     "title": "Real-World Java Coding Scenarios",
@@ -56,6 +63,13 @@ export const DOMAIN_TOPICS: Topic[] = [
     "assignmentId": 9,
     "title": "Modern JS, Async & Browser APIs",
     "description": "Closures, Event Loop, Promises, DOM & Fetch REST integration",
+    "orderIndex": 1
+  },
+  {
+    "id": 1101,
+    "assignmentId": 11,
+    "title": "Data Science, Analytics & Machine Learning",
+    "description": "NumPy vector math, Pandas EDA, Statistics, SQL & Supervised ML",
     "orderIndex": 1
   }
 ];
@@ -337,6 +351,62 @@ export const DOMAIN_SUBTOPICS: SubTopic[] = [
     "questionCount": 5,
     "solvedCount": 0,
     "totalMarks": 25,
+    "marksObtained": 0,
+    "locked": false,
+    "status": "NOT_STARTED"
+  },
+  {
+    "id": 15,
+    "topicId": 103,
+    "assignmentId": 1,
+    "sectionNumber": 5,
+    "title": "JDBC, Servlets & Design Patterns",
+    "description": "PreparedStatement SQL injection safety, Servlet lifecycle, Singleton & Factory patterns",
+    "questionCount": 6,
+    "solvedCount": 0,
+    "totalMarks": 30,
+    "marksObtained": 0,
+    "locked": false,
+    "status": "NOT_STARTED"
+  },
+  {
+    "id": 1101,
+    "topicId": 1101,
+    "assignmentId": 11,
+    "sectionNumber": 1,
+    "title": "Python for Data Science & NumPy",
+    "description": "Statistical aggregations, normalization, vector dot products & classification metrics in Python 3",
+    "questionCount": 6,
+    "solvedCount": 0,
+    "totalMarks": 105,
+    "marksObtained": 0,
+    "locked": false,
+    "status": "NOT_STARTED"
+  },
+  {
+    "id": 1102,
+    "topicId": 1101,
+    "assignmentId": 11,
+    "sectionNumber": 2,
+    "title": "Pandas, Hypothesis Testing & EDA",
+    "description": "loc vs iloc, missing data, GroupBy, IQR outliers, p-values and feature encoding",
+    "questionCount": 8,
+    "solvedCount": 0,
+    "totalMarks": 40,
+    "marksObtained": 0,
+    "locked": false,
+    "status": "NOT_STARTED"
+  },
+  {
+    "id": 1103,
+    "topicId": 1101,
+    "assignmentId": 11,
+    "sectionNumber": 3,
+    "title": "Machine Learning, SQL & Deep Learning",
+    "description": "Bias-variance, regularization, precision/recall, ensemble methods and neural networks",
+    "questionCount": 8,
+    "solvedCount": 0,
+    "totalMarks": 40,
     "marksObtained": 0,
     "locked": false,
     "status": "NOT_STARTED"
@@ -4378,6 +4448,124 @@ export const DOMAIN_QUESTIONS: AssignmentQuestion[] = [
         "text": "HTTPS encrypts headers improperly",
         "isCorrect": false
       }
+    ],
+    "testCases": [],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2001,
+    "subTopicId": 11,
+    "title": "StringBuilder vs StringBuffer Thread Safety",
+    "questionType": "MCQ_SINGLE",
+    "difficulty": "EASY",
+    "marks": 5,
+    "description": "Which class provides mutable character sequences with synchronized (thread-safe) methods?",
+    "explanation": "StringBuffer synchronizes all mutation methods for multi-threaded safety, whereas StringBuilder is faster for single-threaded use.",
+    "inputFormat": "Select the correct option below",
+    "outputFormat": "Instant automated grading with explanation",
+    "constraints": "Java,Quiz,Strings",
+    "starterCodeJava": "",
+    "tags": "Java,Quiz,Strings",
+    "options": [
+      { "label": "A", "text": "String", "isCorrect": false },
+      { "label": "B", "text": "StringBuilder", "isCorrect": false },
+      { "label": "C", "text": "StringBuffer", "isCorrect": true },
+      { "label": "D", "text": "CharSequence", "isCorrect": false }
+    ],
+    "testCases": [],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2013,
+    "subTopicId": 15,
+    "title": "PreparedStatement vs Statement Security",
+    "questionType": "MCQ_SINGLE",
+    "difficulty": "EASY",
+    "marks": 5,
+    "description": "Why is PreparedStatement strongly preferred over Statement in JDBC applications?",
+    "explanation": "PreparedStatement pre-compiles parameterized queries and binds arguments safely, preventing SQL injection attacks.",
+    "inputFormat": "Select the correct option below",
+    "outputFormat": "Instant automated grading with explanation",
+    "constraints": "Java,Quiz,JDBC",
+    "starterCodeJava": "",
+    "tags": "Java,Quiz,JDBC",
+    "options": [
+      { "label": "A", "text": "It avoids creating a Connection object", "isCorrect": false },
+      { "label": "B", "text": "It pre-compiles parameterized SQL and prevents SQL injection", "isCorrect": true },
+      { "label": "C", "text": "It skips ResultSet fetching entirely", "isCorrect": false },
+      { "label": "D", "text": "Statement does not support SELECT queries", "isCorrect": false }
+    ],
+    "testCases": [],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2031,
+    "subTopicId": 1101,
+    "title": "Mean & Population Standard Deviation",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 15,
+    "description": "Given N floating-point numbers, calculate and print Mean on line 1 and Population Standard Deviation on line 2 formatted to 2 decimal places.",
+    "explanation": "Mean = sum(x)/n; std = sqrt(sum((x - mean)^2)/n).",
+    "inputFormat": "Line 1: N. Line 2: N numbers.",
+    "outputFormat": "Line 1: Mean (%.2f). Line 2: Pop StdDev (%.2f).",
+    "constraints": "1 <= N <= 10^4",
+    "starterCodeJava": "",
+    "starterCodePython": "import math, sys\ndata = list(map(float, sys.stdin.read().split()))\nn = int(data[0])\narr = data[1:1+n]\nmean = sum(arr) / n\nstd = math.sqrt(sum((x - mean) ** 2 for x in arr) / n)\nprint(f\"{mean:.2f}\")\nprint(f\"{std:.2f}\")",
+    "tags": "DataScience,Python,Statistics",
+    "testCases": [
+      { "id": 4049, "inputData": "4\n2 4 4 4", "expectedOutput": "3.50\n0.87", "isHidden": false },
+      { "id": 4050, "inputData": "5\n10 20 30 40 50", "expectedOutput": "30.00\n14.14", "isHidden": false }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2037,
+    "subTopicId": 1102,
+    "title": "Pandas loc vs iloc Indexing",
+    "questionType": "MCQ_SINGLE",
+    "difficulty": "EASY",
+    "marks": 5,
+    "description": "What is the key difference between df.loc[] and df.iloc[] in Pandas?",
+    "explanation": "loc accesses rows/columns by labels (inclusive slice end); iloc accesses strictly by 0-based integer positions.",
+    "inputFormat": "Select the correct option below",
+    "outputFormat": "Instant automated grading with explanation",
+    "constraints": "DataScience,Pandas,Quiz",
+    "starterCodeJava": "",
+    "tags": "DataScience,Pandas,Quiz",
+    "options": [
+      { "label": "A", "text": "loc uses labels (inclusive slicing); iloc uses integer positions (exclusive stop)", "isCorrect": true },
+      { "label": "B", "text": "iloc accepts string column names while loc only accepts integers", "isCorrect": false },
+      { "label": "C", "text": "Both behave identically on sorted DataFrames", "isCorrect": false },
+      { "label": "D", "text": "loc mutates the CSV file directly on disk", "isCorrect": false }
+    ],
+    "testCases": [],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2045,
+    "subTopicId": 1103,
+    "title": "Bias-Variance Tradeoff Diagnosis",
+    "questionType": "MCQ_SINGLE",
+    "difficulty": "EASY",
+    "marks": 5,
+    "description": "A model achieves 99% accuracy on training data but only 62% on validation data. What does this indicate?",
+    "explanation": "High variance / overfitting: the model memorized training noise and fails to generalize.",
+    "inputFormat": "Select the correct option below",
+    "outputFormat": "Instant automated grading with explanation",
+    "constraints": "DataScience,ML,Quiz",
+    "starterCodeJava": "",
+    "tags": "DataScience,ML,Quiz",
+    "options": [
+      { "label": "A", "text": "High Bias (Underfitting)", "isCorrect": false },
+      { "label": "B", "text": "High Variance (Overfitting)", "isCorrect": true },
+      { "label": "C", "text": "Optimal Generalization", "isCorrect": false },
+      { "label": "D", "text": "Vanishing Gradient", "isCorrect": false }
     ],
     "testCases": [],
     "solved": false,

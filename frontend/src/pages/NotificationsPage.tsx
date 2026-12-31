@@ -199,8 +199,8 @@ export const NotificationsPage: React.FC = () => {
               key={item.id}
               className={`p-5 rounded-2xl border transition-all duration-200 relative ${
                 !item.read
-                  ? 'bg-blue-50/60 dark:bg-[#121927] border-blue-200 dark:border-blue-500/35'
-                  : 'bg-white dark:bg-[#111113] border-slate-200 dark:border-[#1f1f24] hover:border-slate-300 dark:hover:border-[#2c2c34]'
+                  ? 'bg-zinc-50 dark:bg-[#18181c] border-blue-300 dark:border-blue-500/40'
+                  : 'bg-white dark:bg-[#141416] border-zinc-200 dark:border-[#26262a] hover:border-zinc-300 dark:hover:border-[#323238]'
               }`}
             >
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">

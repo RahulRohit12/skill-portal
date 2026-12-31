@@ -468,9 +468,22 @@ public class AdminController {
     // ANNOUNCEMENTS
     // ==========================================
     @PostMapping("/announcements")
-    @Operation(summary = "Create system or batch broadcast announcement")
+    @Operation(summary = "Create system, batch, or individual student notification")
     public ResponseEntity<ApiResponse<java.util.Map<String, Object>>> createAnnouncement(@RequestBody AdminDto.AnnouncementCreateRequest req) {
         int count = adminService.createAnnouncement(req);
         return ResponseEntity.ok(ApiResponse.success("Announcement broadcasted successfully to " + count + " recipient(s)", java.util.Map.of("recipientCount", count)));
+    }
+
+    @GetMapping("/notifications")
+    @Operation(summary = "List recent student notifications (optionally filtered by userId)")
+    public ResponseEntity<ApiResponse<List<AdminDto.AdminNotificationItem>>> listNotifications(@RequestParam(required = false) Long userId) {
+        return ResponseEntity.ok(ApiResponse.success(adminService.listNotifications(userId)));
+    }
+
+    @DeleteMapping("/notifications/{id}")
+    @Operation(summary = "Delete a student notification by id")
+    public ResponseEntity<ApiResponse<Void>> deleteNotification(@PathVariable Long id) {
+        adminService.deleteNotification(id);
+        return ResponseEntity.ok(ApiResponse.success("Notification deleted", null));
     }
 }

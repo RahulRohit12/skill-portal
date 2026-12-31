@@ -216,7 +216,7 @@ export const AdminTestsTab: React.FC<AdminTestsTabProps> = ({ courses, batches }
       )}
 
       {/* Header Controls */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+      <div className="p-6 rounded-3xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] shadow-sm space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
@@ -254,7 +254,7 @@ export const AdminTestsTab: React.FC<AdminTestsTabProps> = ({ courses, batches }
       </div>
 
       {/* Tests List */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+      <div className="p-6 rounded-3xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] shadow-sm overflow-hidden">
         {loading ? (
           <div className="py-12 text-center text-xs text-slate-400">Loading assessments...</div>
         ) : error ? (
@@ -333,8 +333,8 @@ export const AdminTestsTab: React.FC<AdminTestsTabProps> = ({ courses, batches }
       {/* CREATE TEST WIZARD MODAL */}
       {/* ========================================================= */}
       {showModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full max-w-3xl shadow-2xl p-6 space-y-4 max-h-[90vh] flex flex-col">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-[#141416] rounded-3xl border border-zinc-200 dark:border-[#26262a] w-full max-w-3xl shadow-2xl p-6 space-y-4 max-h-[90vh] flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
               <div className="flex items-center gap-2">
                 <FileSpreadsheet className="w-5 h-5 text-brand-600" />
@@ -547,7 +547,7 @@ export const AdminTestsTab: React.FC<AdminTestsTabProps> = ({ courses, batches }
                               updated[sIdx].title = e.target.value;
                               setSections(updated);
                             }}
-                            className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold"
+                            className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] font-bold"
                           />
                         </div>
                         {sections.length > 1 && (
@@ -566,7 +566,7 @@ export const AdminTestsTab: React.FC<AdminTestsTabProps> = ({ courses, batches }
                           Select Exam Questions from Question Bank ({sec.questionIds.length} selected):
                         </span>
 
-                        <div className="max-h-40 overflow-y-auto p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+                        <div className="max-h-40 overflow-y-auto p-2 rounded-xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] divide-y divide-zinc-100 dark:divide-[#26262a]">
                           {questions.length === 0 ? (
                             <div className="p-4 text-center text-slate-400">Question bank is empty. Author questions first.</div>
                           ) : (

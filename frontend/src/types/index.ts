@@ -938,9 +938,24 @@ export interface AnnouncementCreateRequest {
   title: string;
   message: string;
   type?: string;
-  target?: 'ALL' | 'BATCH' | 'GENERAL';
+  target?: 'ALL' | 'BATCH' | 'GENERAL' | 'STUDENT';
   targetBatchId?: number;
+  targetUserId?: number;
   linkUrl?: string;
+}
+
+export interface AdminNotificationItem {
+  id: number;
+  userId: number;
+  studentName: string;
+  studentEmail: string;
+  studentIdNumber?: string;
+  title: string;
+  message: string;
+  type: string;
+  linkUrl?: string;
+  read: boolean;
+  createdAt: string;
 }
 
 export interface MyQrCodeResponse {

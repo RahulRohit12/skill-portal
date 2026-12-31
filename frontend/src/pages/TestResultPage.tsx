@@ -99,7 +99,7 @@ export const TestResultPage: React.FC = () => {
       </div>
 
       {/* Detailed Question Review List */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-6">
+      <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] shadow-sm space-y-6">
         <div>
           <h2 className="text-base font-extrabold text-slate-900 dark:text-white">
             Performance & Detailed Answer Analysis

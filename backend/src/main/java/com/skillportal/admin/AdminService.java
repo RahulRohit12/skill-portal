@@ -467,4 +467,13 @@ public class AdminService {
         }
         return adminRepository.createAnnouncement(req);
     }
+
+    public List<AdminDto.AdminNotificationItem> listNotifications(Long userId) {
+        return adminRepository.listNotifications(userId);
+    }
+
+    @Transactional
+    public void deleteNotification(Long id) {
+        adminRepository.deleteNotification(id);
+    }
 }

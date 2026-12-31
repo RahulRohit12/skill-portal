@@ -285,7 +285,7 @@ export const AdminMaterialsTab: React.FC<AdminMaterialsTabProps> = ({ courses })
       )}
 
       {/* Header Controls */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+      <div className="p-6 rounded-3xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] shadow-sm space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
@@ -360,7 +360,7 @@ export const AdminMaterialsTab: React.FC<AdminMaterialsTabProps> = ({ courses })
       {/* Main Content Area */}
       {activeSubtab === 'materials' ? (
         /* Materials List */
-        <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div className="p-6 rounded-3xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] shadow-sm overflow-hidden">
           {loading ? (
             <div className="py-12 text-center text-xs text-slate-400">Loading resources...</div>
           ) : error ? (
@@ -417,7 +417,7 @@ export const AdminMaterialsTab: React.FC<AdminMaterialsTabProps> = ({ courses })
         </div>
       ) : (
         /* Video Lectures List */
-        <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div className="p-6 rounded-3xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] shadow-sm overflow-hidden">
           {loading ? (
             <div className="py-12 text-center text-xs text-slate-400">Loading videos...</div>
           ) : error ? (
@@ -445,11 +445,11 @@ export const AdminMaterialsTab: React.FC<AdminMaterialsTabProps> = ({ courses })
                 return (
                   <div
                     key={v.id}
-                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden flex flex-col justify-between hover:border-cyan-500/50 transition-all shadow-sm group"
+                    className="rounded-2xl border border-zinc-200 dark:border-[#26262a] bg-white dark:bg-[#141416] overflow-hidden flex flex-col justify-between hover:border-cyan-500/50 transition-all shadow-sm group"
                   >
                     <div>
                       {/* Thumbnail Container */}
-                      <div className="relative aspect-video bg-slate-900 overflow-hidden">
+                      <div className="relative aspect-video bg-[#141416] overflow-hidden">
                         <img
                           src={thumb}
                           alt={v.title}
@@ -540,8 +540,8 @@ export const AdminMaterialsTab: React.FC<AdminMaterialsTabProps> = ({ courses })
       {/* UPLOAD / LINK MATERIAL MODAL */}
       {/* ========================================================= */}
       {showMaterialModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full max-w-md shadow-2xl p-6 space-y-4">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#141416] rounded-3xl border border-zinc-200 dark:border-[#26262a] w-full max-w-md shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <h3 className="font-black text-sm text-slate-900 dark:text-white">Upload / Link Study Material</h3>
               <button onClick={() => setShowMaterialModal(false)} className="p-1 text-slate-400 rounded-lg">
@@ -654,8 +654,8 @@ export const AdminMaterialsTab: React.FC<AdminMaterialsTabProps> = ({ courses })
       {/* ATTACH YOUTUBE / VIDEO MODAL */}
       {/* ========================================================= */}
       {showVideoModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full max-w-lg shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#141416] rounded-3xl border border-zinc-200 dark:border-[#26262a] w-full max-w-lg shadow-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <Video className="w-5 h-5 text-cyan-400" />
@@ -844,8 +844,8 @@ export const AdminMaterialsTab: React.FC<AdminMaterialsTabProps> = ({ courses })
       {/* WATCH PREVIEW MODAL */}
       {/* ========================================================= */}
       {previewVideo && (
-        <div className="fixed inset-0 bg-slate-900/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full max-w-3xl shadow-2xl overflow-hidden">
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#141416] rounded-3xl border border-zinc-200 dark:border-[#26262a] w-full max-w-3xl shadow-2xl overflow-hidden">
             <div className="p-4 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <Play className="w-4 h-4 text-cyan-400 fill-current" />

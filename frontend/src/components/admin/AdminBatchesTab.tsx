@@ -563,7 +563,7 @@ export const AdminBatchesTab: React.FC<AdminBatchesTabProps> = ({ courses, onBat
       {/* CREATE DOMAIN MODAL */}
       {/* ========================================================= */}
       {showCreateDomainModal && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-md shadow-2xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#1f2633]">
               <div className="flex items-center gap-2">
@@ -658,7 +658,7 @@ export const AdminBatchesTab: React.FC<AdminBatchesTabProps> = ({ courses, onBat
       {/* CREATE SUB-BATCH MODAL */}
       {/* ========================================================= */}
       {showCreateBatchModal && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-md shadow-2xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#1f2633]">
               <div className="flex items-center gap-2">
@@ -825,7 +825,7 @@ export const AdminBatchesTab: React.FC<AdminBatchesTabProps> = ({ courses, onBat
       {/* EDIT SUB-BATCH MODAL */}
       {/* ========================================================= */}
       {editingBatch && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-md shadow-2xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#1f2633]">
               <div className="flex items-center gap-2">
@@ -971,7 +971,7 @@ export const AdminBatchesTab: React.FC<AdminBatchesTabProps> = ({ courses, onBat
       {/* VIEW BATCH STUDENTS MODAL */}
       {/* ========================================================= */}
       {viewingStudentsBatch && (
-        <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-2xl shadow-2xl p-5 sm:p-6 space-y-4 max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#1f2633] shrink-0">
               <div className="flex items-center gap-2">

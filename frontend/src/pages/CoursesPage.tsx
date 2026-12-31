@@ -505,11 +505,11 @@ export const CoursesPage: React.FC = () => {
     const isCompleted = currentCourseProgress >= 100 && selectedCourse.sections.some((s) => s.lessons.length > 0);
     return (
       <div className="space-y-4 sm:space-y-5 max-w-[1700px] mx-auto pb-16">
-        <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="bg-[#141416] border border-[#26262a] rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3 flex-wrap">
             <button
               onClick={() => setSelectedCourse(null)}
-              className="p-2 px-3 rounded-xl bg-[#161922] hover:bg-[#1d2230] text-slate-300 hover:text-white border border-[#232836] flex items-center gap-1.5 text-xs font-medium"
+              className="p-2 px-3 rounded-xl bg-[#1b1b1e] hover:bg-[#232327] text-zinc-300 hover:text-white border border-[#2a2a30] flex items-center gap-1.5 text-xs font-medium"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Courses</span>
@@ -558,7 +558,7 @@ export const CoursesPage: React.FC = () => {
                 placeholder="Search lessons..."
                 value={lessonSearch}
                 onChange={(e) => setLessonSearch(e.target.value)}
-                className="w-full bg-[#161922] border border-[#232836] focus:border-blue-500 text-slate-200 text-xs pl-8 pr-3 py-2 rounded-xl outline-none"
+                className="w-full bg-[#1b1b1e] border border-[#2a2a30] focus:border-blue-500 text-zinc-200 text-xs pl-8 pr-3 py-2 rounded-xl outline-none"
               />
             </div>
           </div>

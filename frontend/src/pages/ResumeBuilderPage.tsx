@@ -8,9 +8,6 @@ import {
   Trash2,
   CheckCircle2,
   AlertCircle,
-  Copy,
-  Check,
-  Sparkles,
   FileCode2,
   Briefcase,
   GraduationCap,
@@ -134,14 +131,6 @@ const toHref = (val: string): string => {
   return `https://${s}`;
 };
 
-const escTex = (s: string): string =>
-  (s || '')
-    .replace(/\\/g, '\\textbackslash{}')
-    .replace(/([&%$#_{}])/g, '\\$1')
-    .replace(/~/g, '\\textasciitilde{}')
-    .replace(/\^/g, '\\textasciicircum{}')
-    .replace(/–|—/g, '--');
-
 const uid = () => Math.random().toString(36).slice(2, 9);
 
 const buildProfileStarterResume = (profile: any, authUser: any): ResumeData => {
@@ -245,100 +234,6 @@ const buildProfileStarterResume = (profile: any, authUser: any): ResumeData => {
   };
 };
 
-const REFERENCE_TEMPLATE_RESUME: ResumeData = {
-  fullName: 'PRAJWAL DIGGAVI',
-  location: 'Vijayapura, Karnataka, India',
-  phone: '+91 96063 97090',
-  email: 'diggaviprajwal49@gmail.com',
-  linkedin: 'linkedin.com/in/prajwald49',
-  github: 'github.com/prajwaldiggavi',
-  portfolio: '',
-  summary:
-    'Entry-level Software Developer with a B.E. in Information Science & Engineering (2026). Experienced in building full stack, database-driven applications and AI-powered features using Java, JDBC, and SQL, with internship experience delivering production-ready features alongside cross-functional teams. Eager to contribute to a software team building reliable, scalable products.',
-  skills: [
-    { id: 's1', category: 'Programming Languages', items: 'Java, Python, SQL, C' },
-    { id: 's2', category: 'Frontend', items: 'HTML5, CSS3, JavaScript' },
-    { id: 's3', category: 'Backend', items: 'Java, JDBC' },
-    { id: 's4', category: 'Databases', items: 'MySQL, MongoDB' },
-    { id: 's5', category: 'Tools', items: 'Git, GitHub, VS Code, Vercel' },
-    { id: 's6', category: 'Core Concepts', items: 'OOP, DBMS, Operating Systems, Computer Networks' },
-  ],
-  experiences: [
-    {
-      id: 'e1',
-      company: 'Airowire Networks Pvt. Ltd.',
-      dateRange: 'Jan 2026 – Jun 2026',
-      role: 'AI & Full Stack Intern',
-      bullets: [
-        'Built Lost & Found Reunion, an item-matching platform with advanced search and filtering to connect lost and found listings.',
-        'Developed Lumina Assessment Engine, an automated system for quiz generation, evaluation, and performance reporting.',
-        'Delivered production-ready features in collaboration with cross-functional networking and software teams.',
-      ],
-    },
-    {
-      id: 'e2',
-      company: 'TAP Academy',
-      dateRange: 'Jun 2026 – Present',
-      role: 'Full Stack Development Intern (Java)',
-      bullets: [
-        'Developed full stack applications using Java, JDBC, SQL, HTML, CSS, and JavaScript.',
-        'Applied OOP principles (inheritance, polymorphism, abstraction, encapsulation) to design modular, reusable Java code.',
-        'Implemented end-to-end workflows spanning the front end, Java business logic, and SQL database layers.',
-        'Built FinCore, a Java banking system using OOP, JDBC, and MySQL.',
-      ],
-    },
-  ],
-  projects: [
-    {
-      id: 'p1',
-      title: 'Skillex Portal – AI-Powered Learning Management System',
-      date: '2026',
-      techStack: 'Java, JDBC, MySQL, HTML, CSS, JavaScript',
-      bullets: [
-        'Developed an AI-powered learning management system with separate Student and Admin portals, using Java and JDBC for backend logic and MySQL for data storage.',
-        'Designed a normalized MySQL schema (users, courses, modules, assignments, tests, attendance, notifications, jobs) and wrote SQL queries and JDBC data-access classes for reliable data handling.',
-        'Built learning features including courses with topic hierarchy, recorded video lectures, bookmarks, cheatsheets, assignments with lab submissions, and live classes.',
-        'Created assessment features including an MCQ question bank, timed mock tests, and an in-browser coding workspace with interactive problems and test cases.',
-        'Added QR-based attendance with an admin scanner, a student dashboard with progress stats and streaks, email notifications, a jobs board, and an AI learning assistant for student doubts.',
-      ],
-    },
-    {
-      id: 'p2',
-      title: 'FinCore – Core Banking System',
-      date: '2026',
-      techStack: 'Java, JDBC, MySQL',
-      bullets: [
-        'Developed a banking application modeling Savings, Current, and Fixed Deposit accounts using OOP principles.',
-        'Implemented secure transactions with custom exception handling and rollback support.',
-        'Designed a normalized MySQL schema and integrated it through JDBC.',
-        'Built interest calculation and mini-statement modules.',
-      ],
-    },
-  ],
-  educations: [
-    {
-      id: 'ed1',
-      degree: 'B.E., Information Science & Engineering',
-      years: '2022 – 2026',
-      institution: 'BLDE Engineering College, Vijayapura',
-      score: 'CGPA: 8.1/10',
-    },
-    {
-      id: 'ed2',
-      degree: 'Pre-University Course',
-      years: '2020 – 2022',
-      institution: 'Oxford PU College, Vijayapura',
-      score: '89%',
-    },
-  ],
-  certifications: [
-    'Java Programming – Udemy',
-    'Python for Beginners – GUVI',
-    'SQL Fundamentals – IBM',
-  ],
-  languages: 'English, Hindi, Kannada',
-};
-
 const ACTION_VERBS_REGEX =
   /\b(built|developed|designed|implemented|engineered|architected|integrated|optimized|improved|created|delivered|automated|managed|tested|led|launched|deployed|configured|applied|added)\b/i;
 
@@ -362,7 +257,6 @@ export const ResumeBuilderPage: React.FC = () => {
   const [fontChoice, setFontChoice] = useState<AtsFontId>('auto');
   const [profileData, setProfileData] = useState<any | null>(null);
   const [activeTab, setActiveTab] = useState<SectionTab>('header');
-  const [copiedPlain, setCopiedPlain] = useState(false);
   const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -423,11 +317,6 @@ export const ResumeBuilderPage: React.FC = () => {
   const handleLoadStarter = () => {
     setResume(buildProfileStarterResume(profileData, user));
     showToast('Reset to your personalized profile starter resume.');
-  };
-
-  const handleLoadReferenceExample = () => {
-    setResume(REFERENCE_TEMPLATE_RESUME);
-    showToast('Loaded the LaTeX Reference A4 resume content.');
   };
 
   // Live ATS Completeness Analyzer
@@ -567,166 +456,6 @@ export const ResumeBuilderPage: React.FC = () => {
     a.download = `${(resume.fullName || 'Resume').replace(/\s+/g, '_')}_ATS_Resume.doc`;
     a.click();
     URL.revokeObjectURL(url);
-  };
-
-  // Export clean Overleaf/XeLaTeX .tex source matching the exact user LaTeX template
-  const handleDownloadLatex = () => {
-    const line1Parts = [escTex(resume.location), escTex(resume.phone)].filter(Boolean);
-    if (resume.email.trim()) {
-      line1Parts.push(`\\href{mailto:${resume.email.trim()}}{${escTex(resume.email.trim())}}`);
-    }
-    const line2Parts = [resume.linkedin, resume.github, resume.portfolio]
-      .filter((u) => u.trim())
-      .map((u) => `\\href{${toHref(u)}}{${escTex(cleanHandle(u))}}`);
-
-    const tex = `\\documentclass[10.5pt,a4paper]{article}
-\\usepackage{fontspec}
-\\setmainfont{Liberation Serif}
-\\usepackage[left=0.6in,right=0.6in,top=0.4in,bottom=0.4in]{geometry}
-\\usepackage{enumitem}
-\\usepackage[hidelinks,pdftitle={${escTex(resume.fullName)} - Resume},pdfauthor={${escTex(resume.fullName)}}]{hyperref}
-\\usepackage{titlesec}
-
-\\pagestyle{empty}
-\\setlength{\\parindent}{0pt}
-\\raggedbottom
-\\hyphenpenalty=10000
-\\exhyphenpenalty=10000
-
-\\titleformat{\\section}{\\bfseries\\normalsize\\MakeUppercase}{}{0em}{}[\\vspace{-6pt}\\rule{\\linewidth}{0.5pt}]
-\\titlespacing*{\\section}{0pt}{5pt}{3pt}
-
-\\setlist[itemize]{leftmargin=0.2in,itemsep=0pt,topsep=1pt,parsep=0pt}
-
-\\newcommand{\\entry}[3]{\\textbf{#1} \\hfill #3\\\\ \\textit{#2}\\vspace{1pt}}
-
-\\begin{document}
-
-\\begin{center}
-  {\\LARGE\\bfseries ${escTex((resume.fullName || 'YOUR NAME').toUpperCase())}}\\\\[3pt]
-  ${line1Parts.join(' $|$ ')}${line2Parts.length ? '\\\\\n  ' + line2Parts.join(' $|$ ') : ''}
-\\end{center}
-
-${
-  resume.summary.trim()
-    ? `\\section{Professional Summary}\n${escTex(resume.summary)}\n`
-    : ''
-}
-${
-  resume.skills.some((s) => s.category.trim() || s.items.trim())
-    ? `\\section{Technical Skills}
-\\begin{itemize}[leftmargin=0pt,label={}]
-${resume.skills
-  .filter((s) => s.category.trim() || s.items.trim())
-  .map((s) => `  \\item \\textbf{${escTex(s.category)}:} ${escTex(s.items)}`)
-  .join('\n')}
-\\end{itemize}\n`
-    : ''
-}
-${
-  resume.experiences.length
-    ? `\\section{Experience}
-${resume.experiences
-  .map(
-    (ex) => `\\entry{${escTex(ex.role)}}{${escTex(ex.company)}}{${escTex(ex.dateRange)}}
-\\begin{itemize}
-${ex.bullets
-  .filter((b) => b.trim())
-  .map((b) => `  \\item ${escTex(b)}`)
-  .join('\n')}
-\\end{itemize}`
-  )
-  .join('\n\n\\vspace{3pt}\n')}\n`
-    : ''
-}
-${
-  resume.projects.length
-    ? `\\section{Projects}
-${resume.projects
-  .map(
-    (pr) => `\\entry{${escTex(pr.title)}}{${escTex(pr.techStack)}}{${escTex(pr.date)}}
-\\begin{itemize}
-${pr.bullets
-  .filter((b) => b.trim())
-  .map((b) => `  \\item ${escTex(b)}`)
-  .join('\n')}
-\\end{itemize}`
-  )
-  .join('\n\n\\vspace{3pt}\n')}\n`
-    : ''
-}
-${
-  resume.educations.length
-    ? `\\section{Education}
-${resume.educations
-  .map(
-    (ed) =>
-      `\\entry{${escTex(ed.degree)}${ed.score.trim() ? ` $|$ ${escTex(ed.score)}` : ''}}{${escTex(
-        ed.institution
-      )}}{${escTex(ed.years)}}`
-  )
-  .join('\n\\vspace{2pt}\n\n')}\n`
-    : ''
-}
-${
-  resume.certifications.some((c) => c.trim())
-    ? `\\section{Certifications}\n${resume.certifications
-        .filter((c) => c.trim())
-        .map((c) => escTex(c))
-        .join(' $|$ ')}\n`
-    : ''
-}
-${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n` : ''}
-\\end{document}
-`;
-
-    const blob = new Blob([tex], { type: 'application/x-tex' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${(resume.fullName || 'Resume').replace(/\s+/g, '_')}_ATS_Resume.tex`;
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast('Downloaded Overleaf/XeLaTeX (.tex) source file.');
-  };
-
-  const handleCopyPlainText = () => {
-    const text = [
-      resume.fullName.toUpperCase(),
-      [resume.location, resume.phone, resume.email].filter(Boolean).join(' | '),
-      [resume.linkedin, resume.github, resume.portfolio].filter(Boolean).join(' | '),
-      '',
-      'PROFESSIONAL SUMMARY',
-      resume.summary,
-      '',
-      'TECHNICAL SKILLS',
-      ...resume.skills.map((s) => `${s.category}: ${s.items}`),
-      '',
-      'EXPERIENCE',
-      ...resume.experiences.flatMap((ex) => [
-        `${ex.role} | ${ex.company} (${ex.dateRange})`,
-        ...ex.bullets.map((b) => `• ${b}`),
-      ]),
-      '',
-      'PROJECTS',
-      ...resume.projects.flatMap((pr) => [
-        `${pr.title} | ${pr.techStack} (${pr.date})`,
-        ...pr.bullets.map((b) => `• ${b}`),
-      ]),
-      '',
-      'EDUCATION',
-      ...resume.educations.map((ed) => `${ed.degree}${ed.score ? ` | ${ed.score}` : ''} — ${ed.institution} (${ed.years})`),
-      '',
-      'CERTIFICATIONS',
-      resume.certifications.filter(Boolean).join(' | '),
-      '',
-      'LANGUAGES',
-      resume.languages,
-    ].join('\n');
-
-    navigator.clipboard.writeText(text);
-    setCopiedPlain(true);
-    setTimeout(() => setCopiedPlain(false), 2000);
   };
 
   const tabs: { id: SectionTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -1257,21 +986,21 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
   return (
     <div className="space-y-5 max-w-[1520px] mx-auto pb-12 print-reset-layout">
       {/* Top Action Header (hidden when printing) */}
-      <div className="no-print bg-[#111318] border border-[#1e222d] rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="no-print bg-[#141416] border border-[#26262a] rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
+            <div className="w-8 h-8 rounded-lg bg-[#1b1b1e] border border-[#2a2a30] flex items-center justify-center text-blue-400">
               <ScrollText className="w-4 h-4" />
             </div>
             <h1 className="text-xl sm:text-2xl font-semibold text-white tracking-tight">
-              ATS Resume Generator
+              ATS Resume Builder
             </h1>
             <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[11px] font-medium">
-              A4 · 3 Verified ATS Templates
+              A4 · 3 Standard Templates
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-slate-400">
-            Generate a crisp single-column A4 resume auto-filled with your SkillX details, custom projects &amp; skills, and export as PDF, Word, or LaTeX (.tex).
+          <p className="text-xs sm:text-sm text-zinc-400">
+            Build a crisp single-column A4 resume from your SkillX profile and download directly as PDF or Word.
           </p>
         </div>
 
@@ -1279,55 +1008,31 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
           <button
             type="button"
             onClick={handleSyncFromProfile}
-            className="px-3 py-2 rounded-lg bg-[#161922] hover:bg-[#1c202c] border border-[#232836] text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-colors"
+            className="px-3 py-2 rounded-lg bg-[#1b1b1e] hover:bg-[#232328] border border-[#2a2a30] text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5 text-blue-400" />
             <span>Sync Profile</span>
           </button>
           <button
             type="button"
-            onClick={handleLoadReferenceExample}
-            className="px-3 py-2 rounded-lg bg-[#161922] hover:bg-[#1c202c] border border-[#232836] text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-colors"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>LaTeX Sample</span>
-          </button>
-          <button
-            type="button"
             onClick={handleLoadStarter}
-            className="px-3 py-2 rounded-lg bg-[#161922] hover:bg-[#1c202c] border border-[#232836] text-xs font-medium text-slate-300 flex items-center gap-1.5 transition-colors"
+            className="px-3 py-2 rounded-lg bg-[#1b1b1e] hover:bg-[#232328] border border-[#2a2a30] text-xs font-medium text-zinc-300 flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
-            <span>Reset Starter</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleCopyPlainText}
-            className="px-3 py-2 rounded-lg bg-[#161922] hover:bg-[#1c202c] border border-[#232836] text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-colors"
-          >
-            {copiedPlain ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-slate-400" />}
-            <span>{copiedPlain ? 'Copied' : 'Copy Text'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleDownloadLatex}
-            className="px-3 py-2 rounded-lg bg-[#161922] hover:bg-[#1c202c] border border-[#232836] text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-colors"
-          >
-            <FileText className="w-3.5 h-3.5 text-amber-400" />
-            <span>LaTeX (.tex)</span>
+            <RotateCcw className="w-3.5 h-3.5 text-zinc-400" />
+            <span>Reset</span>
           </button>
           <button
             type="button"
             onClick={handleDownloadWord}
-            className="px-3 py-2 rounded-lg bg-[#161922] hover:bg-[#1c202c] border border-[#232836] text-xs font-medium text-slate-200 flex items-center gap-1.5 transition-colors"
+            className="px-3 py-2 rounded-lg bg-[#1b1b1e] hover:bg-[#232328] border border-[#2a2a30] text-xs font-medium text-zinc-200 flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <Download className="w-3.5 h-3.5 text-blue-400" />
+            <Download className="w-3.5 h-3.5 text-zinc-300" />
             <span>Word (.doc)</span>
           </button>
           <button
             type="button"
             onClick={handlePrintPdf}
-            className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center gap-1.5 transition-colors"
+            className="px-4 py-2 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>Download A4 PDF</span>
@@ -1346,14 +1051,14 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
               onClick={() => setTemplateId(tpl.id)}
               className={`text-left p-3.5 rounded-xl border transition-all flex items-start justify-between gap-3 ${
                 active
-                  ? 'bg-[#151c2e] border-blue-500/70 text-white'
-                  : 'bg-[#111318] border-[#1e222d] hover:border-[#2c3347] text-slate-300'
+                  ? 'bg-[#1f1f24] border-zinc-400 text-white'
+                  : 'bg-[#141416] border-[#26262a] hover:border-[#34343a] text-zinc-300'
               }`}
             >
               <div className="flex items-start gap-2.5 min-w-0">
                 <div
                   className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
-                    active ? 'bg-blue-600 text-white' : 'bg-[#161922] text-slate-400 border border-[#232836]'
+                    active ? 'bg-white text-zinc-950' : 'bg-[#1b1b1e] text-zinc-400 border border-[#2a2a30]'
                   }`}
                 >
                   <LayoutTemplate className="w-4 h-4" />
@@ -1367,7 +1072,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                 className={`px-2 py-0.5 rounded-md text-[10px] font-medium shrink-0 ${
                   active
                     ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                    : 'bg-[#161922] text-slate-400 border border-[#232836]'
+                    : 'bg-[#1b1b1e] text-zinc-400 border border-[#2a2a30]'
                 }`}
               >
                 {tpl.badge}
@@ -1387,7 +1092,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN: Structured Resume Editor + ATS Readiness Score */}
         <div className="no-print xl:col-span-5 space-y-4">
-          <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-4 space-y-3">
+          <div className="bg-[#141416] border border-[#26262a] rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div>
                 <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400 block">
@@ -1415,7 +1120,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
               </span>
             </div>
 
-            <div className="w-full h-1.5 rounded-full bg-[#1a1f2b] overflow-hidden">
+            <div className="w-full h-1.5 rounded-full bg-[#1f1f24] overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all ${
                   atsAnalysis.score >= 85 ? 'bg-emerald-500' : atsAnalysis.score >= 60 ? 'bg-amber-500' : 'bg-blue-500'
@@ -1440,8 +1145,8 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
             </div>
           </div>
 
-          <div className="bg-[#111318] border border-[#1e222d] rounded-2xl overflow-hidden">
-            <div className="flex overflow-x-auto border-b border-[#1e222d] bg-[#0d1016] no-scrollbar">
+          <div className="bg-[#141416] border border-[#26262a] rounded-2xl overflow-hidden">
+            <div className="flex overflow-x-auto border-b border-[#26262a] bg-[#101012] no-scrollbar">
               {tabs.map((t) => {
                 const Icon = t.icon;
                 const active = activeTab === t.id;
@@ -1452,7 +1157,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                     onClick={() => setActiveTab(t.id)}
                     className={`px-3.5 py-3 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap border-b-2 transition-colors ${
                       active
-                        ? 'border-blue-500 text-white bg-[#141824]'
+                        ? 'border-white text-white bg-[#1b1b1e]'
                         : 'border-transparent text-slate-400 hover:text-slate-200'
                     }`}
                   >
@@ -1472,7 +1177,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                       type="text"
                       value={resume.fullName}
                       onChange={(e) => setResume({ ...resume, fullName: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg bg-[#161922] border border-[#232836] focus:border-blue-500 text-xs text-slate-100 outline-none"
+                      className="w-full px-3 py-2 rounded-lg bg-[#1b1b1e] border border-[#2a2a30] focus:border-blue-500 text-xs text-slate-100 outline-none"
                     />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1482,7 +1187,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                         type="text"
                         value={resume.location}
                         onChange={(e) => setResume({ ...resume, location: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg bg-[#161922] border border-[#232836] focus:border-blue-500 text-xs text-slate-100 outline-none"
+                        className="w-full px-3 py-2 rounded-lg bg-[#1b1b1e] border border-[#2a2a30] focus:border-blue-500 text-xs text-slate-100 outline-none"
                       />
                     </div>
                     <div>
@@ -1491,7 +1196,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                         type="text"
                         value={resume.phone}
                         onChange={(e) => setResume({ ...resume, phone: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg bg-[#161922] border border-[#232836] focus:border-blue-500 text-xs text-slate-100 outline-none"
+                        className="w-full px-3 py-2 rounded-lg bg-[#1b1b1e] border border-[#2a2a30] focus:border-blue-500 text-xs text-slate-100 outline-none"
                       />
                     </div>
                   </div>
@@ -1502,7 +1207,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                         type="email"
                         value={resume.email}
                         onChange={(e) => setResume({ ...resume, email: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg bg-[#161922] border border-[#232836] focus:border-blue-500 text-xs text-slate-100 outline-none"
+                        className="w-full px-3 py-2 rounded-lg bg-[#1b1b1e] border border-[#2a2a30] focus:border-blue-500 text-xs text-slate-100 outline-none"
                       />
                     </div>
                     <div>
@@ -1512,7 +1217,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                         placeholder="yourdomain.dev"
                         value={resume.portfolio}
                         onChange={(e) => setResume({ ...resume, portfolio: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg bg-[#161922] border border-[#232836] focus:border-blue-500 text-xs text-slate-100 outline-none"
+                        className="w-full px-3 py-2 rounded-lg bg-[#1b1b1e] border border-[#2a2a30] focus:border-blue-500 text-xs text-slate-100 outline-none"
                       />
                     </div>
                   </div>
@@ -1523,7 +1228,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                         type="text"
                         value={resume.linkedin}
                         onChange={(e) => setResume({ ...resume, linkedin: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg bg-[#161922] border border-[#232836] focus:border-blue-500 text-xs text-slate-100 outline-none"
+                        className="w-full px-3 py-2 rounded-lg bg-[#1b1b1e] border border-[#2a2a30] focus:border-blue-500 text-xs text-slate-100 outline-none"
                       />
                     </div>
                     <div>
@@ -1532,7 +1237,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                         type="text"
                         value={resume.github}
                         onChange={(e) => setResume({ ...resume, github: e.target.value })}
-                        className="w-full px-3 py-2 rounded-lg bg-[#161922] border border-[#232836] focus:border-blue-500 text-xs text-slate-100 outline-none"
+                        className="w-full px-3 py-2 rounded-lg bg-[#1b1b1e] border border-[#2a2a30] focus:border-blue-500 text-xs text-slate-100 outline-none"
                       />
                     </div>
                   </div>
@@ -1542,7 +1247,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                       rows={4}
                       value={resume.summary}
                       onChange={(e) => setResume({ ...resume, summary: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg bg-[#161922] border border-[#232836] focus:border-blue-500 text-xs text-slate-100 outline-none leading-relaxed"
+                      className="w-full px-3 py-2 rounded-lg bg-[#1b1b1e] border border-[#2a2a30] focus:border-blue-500 text-xs text-slate-100 outline-none leading-relaxed"
                     />
                   </div>
                 </div>
@@ -1551,7 +1256,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
               {activeTab === 'skills' && (
                 <div className="space-y-3">
                   {resume.skills.map((skill, idx) => (
-                    <div key={skill.id} className="p-3 rounded-xl bg-[#161922] border border-[#232836] space-y-2">
+                    <div key={skill.id} className="p-3 rounded-xl bg-[#1b1b1e] border border-[#2a2a30] space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <input
                           type="text"
@@ -1562,7 +1267,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                             next[idx] = { ...skill, category: e.target.value };
                             setResume({ ...resume, skills: next });
                           }}
-                          className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#0d1016] border border-[#232836] text-xs font-semibold text-white outline-none"
+                          className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#101012] border border-[#2a2a30] text-xs font-semibold text-white outline-none"
                         />
                         <button
                           type="button"
@@ -1582,7 +1287,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                           next[idx] = { ...skill, items: e.target.value };
                           setResume({ ...resume, skills: next });
                         }}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#0d1016] border border-[#232836] text-xs text-slate-200 outline-none"
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#101012] border border-[#2a2a30] text-xs text-slate-200 outline-none"
                       />
                     </div>
                   ))}
@@ -1594,7 +1299,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                         skills: [...resume.skills, { id: uid(), category: 'Frameworks', items: '' }],
                       })
                     }
-                    className="w-full py-2 rounded-lg border border-dashed border-[#2b3245] hover:border-blue-500/60 text-xs font-medium text-blue-400 flex items-center justify-center gap-1.5"
+                    className="w-full py-2 rounded-lg border border-dashed border-[#2e2e34] hover:border-zinc-400 text-xs font-medium text-blue-400 flex items-center justify-center gap-1.5"
                   >
                     <Plus className="w-3.5 h-3.5" /> Add Skill Category
                   </button>
@@ -1604,7 +1309,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
               {activeTab === 'experience' && (
                 <div className="space-y-4">
                   {resume.experiences.map((ex, idx) => (
-                    <div key={ex.id} className="p-3.5 rounded-xl bg-[#161922] border border-[#232836] space-y-2.5">
+                    <div key={ex.id} className="p-3.5 rounded-xl bg-[#1b1b1e] border border-[#2a2a30] space-y-2.5">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-semibold uppercase text-blue-400">Experience #{idx + 1}</span>
                         <button
@@ -1625,7 +1330,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                             next[idx] = { ...ex, role: e.target.value };
                             setResume({ ...resume, experiences: next });
                           }}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#0d1016] border border-[#232836] text-xs font-medium text-white outline-none"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#101012] border border-[#2a2a30] text-xs font-medium text-white outline-none"
                         />
                         <input
                           type="text"
@@ -1636,7 +1341,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                             next[idx] = { ...ex, dateRange: e.target.value };
                             setResume({ ...resume, experiences: next });
                           }}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#0d1016] border border-[#232836] text-xs text-slate-200 outline-none"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#101012] border border-[#2a2a30] text-xs text-slate-200 outline-none"
                         />
                       </div>
                       <input
@@ -1648,7 +1353,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                           next[idx] = { ...ex, company: e.target.value };
                           setResume({ ...resume, experiences: next });
                         }}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#0d1016] border border-[#232836] text-xs text-slate-200 outline-none"
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#101012] border border-[#2a2a30] text-xs text-slate-200 outline-none"
                       />
                       <div className="space-y-1.5 pt-1">
                         {ex.bullets.map((b, bIdx) => (
@@ -1664,7 +1369,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                                 next[idx] = { ...ex, bullets: nextBullets };
                                 setResume({ ...resume, experiences: next });
                               }}
-                              className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#0d1016] border border-[#232836] text-xs text-slate-200 outline-none"
+                              className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#101012] border border-[#2a2a30] text-xs text-slate-200 outline-none"
                             />
                             <button
                               type="button"
@@ -1704,7 +1409,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                         ],
                       })
                     }
-                    className="w-full py-2 rounded-lg border border-dashed border-[#2b3245] hover:border-blue-500/60 text-xs font-medium text-blue-400 flex items-center justify-center gap-1.5"
+                    className="w-full py-2 rounded-lg border border-dashed border-[#2e2e34] hover:border-zinc-400 text-xs font-medium text-blue-400 flex items-center justify-center gap-1.5"
                   >
                     <Plus className="w-3.5 h-3.5" /> Add Experience / Internship
                   </button>
@@ -1714,7 +1419,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
               {activeTab === 'projects' && (
                 <div className="space-y-4">
                   {resume.projects.map((pr, idx) => (
-                    <div key={pr.id} className="p-3.5 rounded-xl bg-[#161922] border border-[#232836] space-y-2.5">
+                    <div key={pr.id} className="p-3.5 rounded-xl bg-[#1b1b1e] border border-[#2a2a30] space-y-2.5">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-semibold uppercase text-emerald-400">Project #{idx + 1}</span>
                         <button
@@ -1735,7 +1440,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                             next[idx] = { ...pr, title: e.target.value };
                             setResume({ ...resume, projects: next });
                           }}
-                          className="sm:col-span-2 px-2.5 py-1.5 rounded-lg bg-[#0d1016] border border-[#232836] text-xs font-medium text-white outline-none"
+                          className="sm:col-span-2 px-2.5 py-1.5 rounded-lg bg-[#101012] border border-[#2a2a30] text-xs font-medium text-white outline-none"
                         />
                         <input
                           type="text"
@@ -1746,7 +1451,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                             next[idx] = { ...pr, date: e.target.value };
                             setResume({ ...resume, projects: next });
                           }}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#0d1016] border border-[#232836] text-xs text-slate-200 outline-none"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#101012] border border-[#2a2a30] text-xs text-slate-200 outline-none"
                         />
                       </div>
                       <input
@@ -1758,7 +1463,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                           next[idx] = { ...pr, techStack: e.target.value };
                           setResume({ ...resume, projects: next });
                         }}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#0d1016] border border-[#232836] text-xs text-slate-200 outline-none"
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-[#101012] border border-[#2a2a30] text-xs text-slate-200 outline-none"
                       />
                       <div className="space-y-1.5 pt-1">
                         {pr.bullets.map((b, bIdx) => (
@@ -1774,7 +1479,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                                 next[idx] = { ...pr, bullets: nextBullets };
                                 setResume({ ...resume, projects: next });
                               }}
-                              className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#0d1016] border border-[#232836] text-xs text-slate-200 outline-none"
+                              className="flex-1 px-2.5 py-1.5 rounded-lg bg-[#101012] border border-[#2a2a30] text-xs text-slate-200 outline-none"
                             />
                             <button
                               type="button"
@@ -1814,7 +1519,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                         ],
                       })
                     }
-                    className="w-full py-2 rounded-lg border border-dashed border-[#2b3245] hover:border-blue-500/60 text-xs font-medium text-blue-400 flex items-center justify-center gap-1.5"
+                    className="w-full py-2 rounded-lg border border-dashed border-[#2e2e34] hover:border-zinc-400 text-xs font-medium text-blue-400 flex items-center justify-center gap-1.5"
                   >
                     <Plus className="w-3.5 h-3.5" /> Add Project
                   </button>
@@ -1824,7 +1529,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
               {activeTab === 'education' && (
                 <div className="space-y-3">
                   {resume.educations.map((ed, idx) => (
-                    <div key={ed.id} className="p-3.5 rounded-xl bg-[#161922] border border-[#232836] space-y-2">
+                    <div key={ed.id} className="p-3.5 rounded-xl bg-[#1b1b1e] border border-[#2a2a30] space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-semibold uppercase text-blue-400">Education #{idx + 1}</span>
                         <button
@@ -1845,7 +1550,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                             next[idx] = { ...ed, degree: e.target.value };
                             setResume({ ...resume, educations: next });
                           }}
-                          className="sm:col-span-2 px-2.5 py-1.5 rounded-lg bg-[#0d1016] border border-[#232836] text-xs font-medium text-white outline-none"
+                          className="sm:col-span-2 px-2.5 py-1.5 rounded-lg bg-[#101012] border border-[#2a2a30] text-xs font-medium text-white outline-none"
                         />
                         <input
                           type="text"
@@ -1856,7 +1561,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                             next[idx] = { ...ed, years: e.target.value };
                             setResume({ ...resume, educations: next });
                           }}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#0d1016] border border-[#232836] text-xs text-slate-200 outline-none"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#101012] border border-[#2a2a30] text-xs text-slate-200 outline-none"
                         />
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1869,7 +1574,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                             next[idx] = { ...ed, institution: e.target.value };
                             setResume({ ...resume, educations: next });
                           }}
-                          className="sm:col-span-2 px-2.5 py-1.5 rounded-lg bg-[#0d1016] border border-[#232836] text-xs text-slate-200 outline-none"
+                          className="sm:col-span-2 px-2.5 py-1.5 rounded-lg bg-[#101012] border border-[#2a2a30] text-xs text-slate-200 outline-none"
                         />
                         <input
                           type="text"
@@ -1880,7 +1585,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                             next[idx] = { ...ed, score: e.target.value };
                             setResume({ ...resume, educations: next });
                           }}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#0d1016] border border-[#232836] text-xs text-slate-200 outline-none"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#101012] border border-[#2a2a30] text-xs text-slate-200 outline-none"
                         />
                       </div>
                     </div>
@@ -1893,7 +1598,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                         educations: [...resume.educations, { id: uid(), degree: '', years: '2020 – 2022', institution: '', score: '' }],
                       })
                     }
-                    className="w-full py-2 rounded-lg border border-dashed border-[#2b3245] hover:border-blue-500/60 text-xs font-medium text-blue-400 flex items-center justify-center gap-1.5"
+                    className="w-full py-2 rounded-lg border border-dashed border-[#2e2e34] hover:border-zinc-400 text-xs font-medium text-blue-400 flex items-center justify-center gap-1.5"
                   >
                     <Plus className="w-3.5 h-3.5" /> Add Education
                   </button>
@@ -1917,7 +1622,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                             next[idx] = e.target.value;
                             setResume({ ...resume, certifications: next });
                           }}
-                          className="flex-1 px-3 py-1.5 rounded-lg bg-[#161922] border border-[#232836] text-xs text-slate-100 outline-none"
+                          className="flex-1 px-3 py-1.5 rounded-lg bg-[#1b1b1e] border border-[#2a2a30] text-xs text-slate-100 outline-none"
                         />
                         <button
                           type="button"
@@ -1949,7 +1654,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
                       placeholder="English, Hindi, Kannada"
                       value={resume.languages}
                       onChange={(e) => setResume({ ...resume, languages: e.target.value })}
-                      className="w-full px-3 py-2 rounded-lg bg-[#161922] border border-[#232836] text-xs text-slate-100 outline-none"
+                      className="w-full px-3 py-2 rounded-lg bg-[#1b1b1e] border border-[#2a2a30] text-xs text-slate-100 outline-none"
                     />
                   </div>
                 </div>
@@ -1969,7 +1674,7 @@ ${resume.languages.trim() ? `\\section{Languages}\n${escTex(resume.languages)}\n
               <select
                 value={fontChoice}
                 onChange={(e) => setFontChoice(e.target.value as AtsFontId)}
-                className="px-2.5 py-1 rounded-lg bg-[#111318] border border-[#232836] text-[11px] font-medium text-slate-200 outline-none focus:border-blue-500"
+                className="px-2.5 py-1 rounded-lg bg-[#141416] border border-[#2a2a30] text-[11px] font-medium text-zinc-200 outline-none focus:border-blue-500"
               >
                 <option value="auto">Auto (Template Standard)</option>
                 <option value="liberation-serif">Liberation Serif / Tinos (Exact PDF)</option>

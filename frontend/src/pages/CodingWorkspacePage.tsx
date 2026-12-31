@@ -910,7 +910,7 @@ class Solution {
   return (
     <div className="flex flex-col min-h-[calc(100vh-3.5rem)] lg:h-[calc(100vh-3.5rem)] -m-3 sm:-m-6 lg:-m-8 bg-[#090b0e] text-slate-200 overflow-y-auto lg:overflow-hidden">
       {/* Top Header Bar */}
-      <header className="min-h-12 py-1.5 border-b border-[#1f2430] bg-[#111318] px-3 sm:px-4 flex flex-wrap items-center justify-between gap-2 shrink-0 select-none">
+      <header className="min-h-12 py-1.5 border-b border-[#26262a] bg-[#141416] px-3 sm:px-4 flex flex-wrap items-center justify-between gap-2 shrink-0 select-none">
         {/* Left: Back Arrow + Title + EASY Badge */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <button
@@ -950,7 +950,7 @@ class Solution {
                 navigate(`/coding?questionId=${prevQuestion.id}&assignmentId=${assignmentId || 1}`);
               }
             }}
-            className="px-2.5 sm:px-3 py-1 bg-[#161922] hover:bg-[#1d222f] border border-[#232a3b] text-slate-300 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-2.5 sm:px-3 py-1 bg-[#1b1b1e] hover:bg-[#242429] border border-[#2a2a30] text-zinc-300 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
             <span>Prev</span>

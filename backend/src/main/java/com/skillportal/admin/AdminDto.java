@@ -1544,8 +1544,9 @@ public class AdminDto {
         private String title;
         private String message;
         private String type = "ANNOUNCEMENT";
-        private String target = "ALL"; // "ALL", "BATCH", "GENERAL"
+        private String target = "ALL"; // "ALL", "BATCH", "GENERAL", "STUDENT"
         private Long targetBatchId;
+        private Long targetUserId;
         private String linkUrl;
 
         public String getTitle() { return title; }
@@ -1563,8 +1564,58 @@ public class AdminDto {
         public Long getTargetBatchId() { return targetBatchId; }
         public void setTargetBatchId(Long targetBatchId) { this.targetBatchId = targetBatchId; }
 
+        public Long getTargetUserId() { return targetUserId; }
+        public void setTargetUserId(Long targetUserId) { this.targetUserId = targetUserId; }
+
         public String getLinkUrl() { return linkUrl; }
         public void setLinkUrl(String linkUrl) { this.linkUrl = linkUrl; }
+    }
+
+    public static class AdminNotificationItem {
+        private Long id;
+        private Long userId;
+        private String studentName;
+        private String studentEmail;
+        private String studentIdNumber;
+        private String title;
+        private String message;
+        private String type;
+        private String linkUrl;
+        private boolean read;
+        private String createdAt;
+
+        public Long getId() { return id; }
+        public void setId(Long id) { this.id = id; }
+
+        public Long getUserId() { return userId; }
+        public void setUserId(Long userId) { this.userId = userId; }
+
+        public String getStudentName() { return studentName; }
+        public void setStudentName(String studentName) { this.studentName = studentName; }
+
+        public String getStudentEmail() { return studentEmail; }
+        public void setStudentEmail(String studentEmail) { this.studentEmail = studentEmail; }
+
+        public String getStudentIdNumber() { return studentIdNumber; }
+        public void setStudentIdNumber(String studentIdNumber) { this.studentIdNumber = studentIdNumber; }
+
+        public String getTitle() { return title; }
+        public void setTitle(String title) { this.title = title; }
+
+        public String getMessage() { return message; }
+        public void setMessage(String message) { this.message = message; }
+
+        public String getType() { return type; }
+        public void setType(String type) { this.type = type; }
+
+        public String getLinkUrl() { return linkUrl; }
+        public void setLinkUrl(String linkUrl) { this.linkUrl = linkUrl; }
+
+        public boolean isRead() { return read; }
+        public void setRead(boolean read) { this.read = read; }
+
+        public String getCreatedAt() { return createdAt; }
+        public void setCreatedAt(String createdAt) { this.createdAt = createdAt; }
     }
 
     public static class AdminAnalyticsResponse {

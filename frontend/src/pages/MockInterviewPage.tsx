@@ -2097,7 +2097,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
               <span>Resume-based AI Video Interview</span>
             </div>
             <div className="grid grid-cols-3 gap-2">
-              <div className="h-1 rounded-full bg-rose-500" />
+              <div className="h-1 rounded-full bg-zinc-900 dark:bg-white" />
               <div className="h-1 rounded-full bg-zinc-300 dark:bg-zinc-800" />
               <div className="h-1 rounded-full bg-zinc-300 dark:bg-zinc-800" />
             </div>
@@ -2152,14 +2152,14 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                 </p>
               </div>
             ) : (
-              <label className="block rounded-2xl border-2 border-dashed border-zinc-300 dark:border-[#2e2e34] hover:border-rose-500/60 bg-zinc-50 dark:bg-[#18181b] p-10 text-center cursor-pointer transition-colors">
+              <label className="block rounded-2xl border-2 border-dashed border-zinc-300 dark:border-[#2e2e34] hover:border-zinc-500 dark:hover:border-zinc-400 bg-zinc-50 dark:bg-[#18181b] p-10 text-center cursor-pointer transition-colors">
                 <input
                   type="file"
                   accept=".pdf,.txt,.md,image/*"
                   onChange={handleResumeFileUpload}
                   className="hidden"
                 />
-                <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto mb-3">
+                <div className="w-12 h-12 rounded-2xl bg-zinc-200/80 dark:bg-[#242429] border border-zinc-300 dark:border-[#323238] text-zinc-900 dark:text-white flex items-center justify-center mx-auto mb-3">
                   <Upload className="w-5 h-5" />
                 </div>
                 <div className="text-sm font-semibold text-zinc-900 dark:text-white">
@@ -2168,7 +2168,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                 <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
                   PDF, TXT, or Image. Your skills &amp; projects are extracted automatically.
                 </p>
-                <div className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition-colors">
+                <div className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-semibold transition-colors">
                   <FileText className="w-3.5 h-3.5" />
                   <span>Choose a file</span>
                 </div>
@@ -2176,7 +2176,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
             )}
 
             {uploadError && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-600 dark:text-rose-400 flex items-center gap-2">
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-700 dark:text-amber-300 flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{uploadError}</span>
               </div>
@@ -2186,7 +2186,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
               <button
                 type="button"
                 onClick={() => setShowPasteBox((v) => !v)}
-                className="font-semibold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                className="font-semibold text-zinc-900 dark:text-white hover:underline cursor-pointer"
               >
                 {showPasteBox ? 'Hide paste box' : "I'll type or paste instead"}
               </button>
@@ -2208,7 +2208,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                   value={resumeText}
                   onChange={(e) => setResumeText(e.target.value)}
                   placeholder="Paste your resume summary, technical skills (Java, Spring Boot, SQL, React...), and project experience..."
-                  className="w-full p-3 rounded-xl bg-zinc-50 dark:bg-[#111113] border border-zinc-300 dark:border-[#2a2a30] text-xs text-zinc-900 dark:text-white outline-none focus:border-rose-500"
+                  className="w-full p-3 rounded-xl bg-zinc-50 dark:bg-[#111113] border border-zinc-300 dark:border-[#2a2a30] text-xs text-zinc-900 dark:text-white outline-none focus:border-blue-500"
                 />
                 <button
                   type="button"
@@ -2233,8 +2233,8 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
               <span>{resumeFileName || 'Resume Parsed'}</span>
             </div>
             <div className="grid grid-cols-3 gap-2">
-              <div className="h-1 rounded-full bg-rose-500" />
-              <div className="h-1 rounded-full bg-rose-500" />
+              <div className="h-1 rounded-full bg-zinc-900 dark:bg-white" />
+              <div className="h-1 rounded-full bg-zinc-900 dark:bg-white" />
               <div className="h-1 rounded-full bg-zinc-300 dark:bg-zinc-800" />
             </div>
           </div>
@@ -2259,13 +2259,13 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                 {roles.map((r) => (
                   <span
                     key={r}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-medium"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2e2e34] text-zinc-800 dark:text-zinc-200 text-xs font-medium"
                   >
                     <span>{r}</span>
                     <button
                       type="button"
                       onClick={() => setRoles((prev) => prev.filter((x) => x !== r))}
-                      className="hover:text-rose-500"
+                      className="text-zinc-500 hover:text-zinc-900 dark:hover:text-white"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -2396,7 +2396,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
               <button
                 type="button"
                 onClick={() => setStage('lobby')}
-                className="flex-1 py-2.5 px-5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="flex-1 py-2.5 px-5 rounded-xl bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-200 text-white dark:text-zinc-950 text-xs font-semibold transition-colors cursor-pointer"
               >
                 Continue to Interview Setup →
               </button>
@@ -2449,7 +2449,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
           {/* Header Card */}
           <div className="p-5 rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
                 Conversational AI Video Interview
               </span>
               <h1 className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-white mt-0.5">
@@ -2567,7 +2567,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                       onClick={() => setDurationMins(d.m)}
                       className={`p-3 rounded-xl border text-center transition-colors cursor-pointer ${
                         durationMins === d.m
-                          ? 'bg-rose-500/10 border-rose-500/50 text-zinc-900 dark:text-white'
+                          ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 border-zinc-900 dark:border-white'
                           : 'bg-zinc-50 dark:bg-[#18181b] border-zinc-200 dark:border-[#26262a] text-zinc-600 dark:text-zinc-400'
                       }`}
                     >
@@ -2754,7 +2754,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
               </button>
 
               <span className="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-xs font-mono font-semibold text-zinc-900 dark:text-white tabular-nums flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-rose-500" />
+                <Clock className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
                 {formatTimer(secondsLeft)}
               </span>
 
@@ -2763,7 +2763,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                 onClick={() => setCaptionsOn((v) => !v)}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
                   captionsOn
-                    ? 'bg-violet-600 text-white'
+                    ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-950'
                     : 'bg-zinc-100 dark:bg-[#1b1b1e] text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-[#2a2a30]'
                 }`}
               >
@@ -2787,7 +2787,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
               <button
                 type="button"
                 onClick={finishInterview}
-                className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
               >
                 <PhoneOff className="w-3.5 h-3.5" />
                 <span>End</span>
@@ -2841,7 +2841,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
             {/* Top-left REC + Question Progress Pill */}
             <div className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
               <div className="px-3 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-white text-xs font-semibold flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
                 <span>REC {formatTimer(elapsedSeconds)}</span>
               </div>
 
@@ -2885,7 +2885,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                         key={i}
                         className={`flex-1 rounded-full transition-all duration-150 ${
                           interviewerSpeaking
-                            ? 'bg-rose-400'
+                            ? 'bg-sky-400'
                             : isListening
                             ? 'bg-emerald-400'
                             : 'bg-white/30'
@@ -2915,7 +2915,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                 </div>
               )}
               <div className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 text-[9px] text-white font-semibold flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                 You
               </div>
             </div>
@@ -2982,7 +2982,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                 <span
                   className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold border ${
                     micMuted
-                      ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25'
+                      ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'
                       : isListening
                       ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
                       : interviewerSpeaking
@@ -2993,7 +2993,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                   <span
                     className={`w-1.5 h-1.5 rounded-full ${
                       micMuted
-                        ? 'bg-rose-500'
+                        ? 'bg-amber-500'
                         : isListening
                         ? 'bg-emerald-500 animate-ping'
                         : interviewerSpeaking
@@ -3138,7 +3138,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                   onClick={toggleMicTrack}
                   className="px-3 py-2 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-xs font-medium text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 cursor-pointer"
                 >
-                  {micMuted ? <MicOff className="w-3.5 h-3.5 text-rose-500" /> : <Mic className="w-3.5 h-3.5" />}
+                  {micMuted ? <MicOff className="w-3.5 h-3.5 text-amber-500" /> : <Mic className="w-3.5 h-3.5" />}
                   <span>{micMuted ? 'Unmute' : 'Mute'}</span>
                 </button>
 
@@ -3147,7 +3147,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                   onClick={toggleCameraTrack}
                   className="px-3 py-2 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-xs font-medium text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 cursor-pointer"
                 >
-                  {camMuted ? <VideoOff className="w-3.5 h-3.5 text-rose-500" /> : <Video className="w-3.5 h-3.5" />}
+                  {camMuted ? <VideoOff className="w-3.5 h-3.5 text-amber-500" /> : <Video className="w-3.5 h-3.5" />}
                   <span>{camMuted ? 'Cam Off' : 'Cam On'}</span>
                 </button>
 
@@ -3285,7 +3285,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
             ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35'
             : verdict === 'Average'
             ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/35'
-            : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/35';
+            : 'bg-zinc-500/15 text-zinc-700 dark:text-zinc-300 border-zinc-500/35';
 
         const categoryGroups = Array.from(
           turns.reduce((map, t) => {
@@ -3374,7 +3374,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                                 ? 'bg-emerald-500'
                                 : g.avg >= 62
                                 ? 'bg-amber-500'
-                                : 'bg-rose-500'
+                                : 'bg-zinc-500'
                             }`}
                             style={{ width: `${g.avg}%` }}
                           />

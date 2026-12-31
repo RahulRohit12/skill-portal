@@ -786,8 +786,8 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ batches, cou
       {/* ADD STUDENT MODAL (Direct, Regular Creation) */}
       {/* ========================================================= */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full max-w-lg shadow-2xl p-6 space-y-4">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-[#141416] rounded-3xl border border-zinc-200 dark:border-[#26262a] w-full max-w-lg shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <Users className="w-5 h-5 text-brand-600" />
@@ -993,8 +993,8 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ batches, cou
       {/* EDIT STUDENT MODAL */}
       {/* ========================================================= */}
       {editingStudent && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full max-w-md shadow-2xl p-6 space-y-4">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-[#141416] rounded-3xl border border-zinc-200 dark:border-[#26262a] w-full max-w-md shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <Edit3 className="w-5 h-5 text-brand-600" />
@@ -1160,8 +1160,8 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ batches, cou
       {/* RESET PASSWORD MODAL */}
       {/* ========================================================= */}
       {resetPwdStudent && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full max-w-sm shadow-2xl p-6 space-y-4">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#141416] rounded-3xl border border-zinc-200 dark:border-[#26262a] w-full max-w-sm shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <Key className="w-5 h-5 text-indigo-600" />
@@ -1242,8 +1242,8 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ batches, cou
       {/* DELETE SINGLE STUDENT CONFIRMATION MODAL */}
       {/* ========================================================= */}
       {studentToDelete && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full max-w-sm shadow-2xl p-6 space-y-4">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#141416] rounded-3xl border border-zinc-200 dark:border-[#26262a] w-full max-w-sm shadow-2xl p-6 space-y-4">
             <div className="flex items-center gap-2 pb-2 border-b border-slate-100 dark:border-slate-800 text-red-600">
               <Trash2 className="w-5 h-5" />
               <h3 className="font-black text-sm text-slate-900 dark:text-white">Delete Student Account</h3>
@@ -1280,8 +1280,8 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ batches, cou
       {/* DELETE ALL STUDENTS CONFIRMATION MODAL */}
       {/* ========================================================= */}
       {showDeleteAllModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-red-300 dark:border-red-900/60 w-full max-w-md shadow-2xl p-6 space-y-4">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#141416] rounded-3xl border border-red-300 dark:border-red-900/60 w-full max-w-md shadow-2xl p-6 space-y-4">
             <div className="flex items-center gap-2 pb-2 border-b border-red-100 dark:border-red-900/40 text-red-600">
               <AlertCircle className="w-5 h-5" />
               <h3 className="font-black text-sm text-red-600 dark:text-red-400">Danger: Delete All Students</h3>
@@ -1333,8 +1333,8 @@ export const AdminStudentsTab: React.FC<AdminStudentsTabProps> = ({ batches, cou
       {/* STUDENT DETAIL / ACADEMIC RECORD MODAL */}
       {/* ========================================================= */}
       {viewingDetail && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full max-w-3xl shadow-2xl p-6 space-y-4 max-h-[90vh] flex flex-col">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-[#141416] rounded-3xl border border-zinc-200 dark:border-[#26262a] w-full max-w-3xl shadow-2xl p-6 space-y-4 max-h-[90vh] flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-brand-50 dark:bg-brand-950/60 border border-brand-200 dark:border-brand-800 flex items-center justify-center text-brand-600 font-extrabold text-sm">

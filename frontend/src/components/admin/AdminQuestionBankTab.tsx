@@ -715,7 +715,7 @@ export const AdminQuestionBankTab: React.FC = () => {
       {/* BULK ADD 50+ QUESTIONS MODAL                              */}
       {/* ========================================================= */}
       {showBulkModal && (
-        <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
           <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-4xl shadow-2xl p-4 sm:p-6 space-y-4 max-h-[92vh] flex flex-col">
             <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#1f2633] shrink-0">
               <div>
@@ -967,7 +967,7 @@ export const AdminQuestionBankTab: React.FC = () => {
       {/* GUIDED 3-STEP SINGLE QUESTION WIZARD MODAL                 */}
       {/* ========================================================= */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
           <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-2xl shadow-2xl p-4 sm:p-6 space-y-4 max-h-[92vh] flex flex-col">
             <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#1f2633] shrink-0">
               <div>
@@ -1227,7 +1227,7 @@ export const AdminQuestionBankTab: React.FC = () => {
                       rows={4}
                       value={codingForm.starterCodeJava}
                       onChange={(e) => setCodingForm({ ...codingForm, starterCodeJava: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-900 text-emerald-400 font-mono text-[11px] outline-none"
+                      className="w-full px-3 py-2 rounded-xl bg-[#101012] text-emerald-400 font-mono text-[11px] outline-none"
                     />
                   </div>
 
@@ -1410,7 +1410,7 @@ export const AdminQuestionBankTab: React.FC = () => {
       {/* ASSIGN SELECTED QUESTIONS TO ASSIGNMENT MODAL              */}
       {/* ========================================================= */}
       {showAttachModal && (
-        <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-md shadow-2xl p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#1f2633]">
               <h3 className="font-black text-sm text-slate-900 dark:text-white">

@@ -214,7 +214,7 @@ export const AdminAttendanceTab: React.FC<AdminAttendanceTabProps> = ({ batches 
       )}
 
       {/* Header Controls */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+      <div className="p-6 rounded-3xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] shadow-sm space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
@@ -278,7 +278,7 @@ export const AdminAttendanceTab: React.FC<AdminAttendanceTabProps> = ({ batches 
       </div>
 
       {/* Today's Live QR Check-Ins Widget */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+      <div className="p-6 rounded-3xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] shadow-sm space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ScanLine className="w-4 h-4 text-[#00b4d8]" />
@@ -351,7 +351,7 @@ export const AdminAttendanceTab: React.FC<AdminAttendanceTabProps> = ({ batches 
       </div>
 
       {/* Sessions Grid / Table */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+      <div className="p-6 rounded-3xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] shadow-sm overflow-hidden">
         {loading ? (
           <div className="py-12 text-center text-xs text-slate-400">Loading attendance register...</div>
         ) : error ? (
@@ -417,8 +417,8 @@ export const AdminAttendanceTab: React.FC<AdminAttendanceTabProps> = ({ batches 
       {/* LIVE ATTENDANCE REGISTER SHEET MODAL */}
       {/* ========================================================= */}
       {activeSession && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full max-w-3xl shadow-2xl p-6 space-y-4 max-h-[90vh] flex flex-col">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-[#141416] rounded-3xl border border-zinc-200 dark:border-[#26262a] w-full max-w-3xl shadow-2xl p-6 space-y-4 max-h-[90vh] flex flex-col">
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
               <div>
@@ -563,8 +563,8 @@ export const AdminAttendanceTab: React.FC<AdminAttendanceTabProps> = ({ batches 
       {/* CREATE SESSION MODAL */}
       {/* ========================================================= */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 w-full max-w-md shadow-2xl p-6 space-y-4">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#141416] rounded-3xl border border-zinc-200 dark:border-[#26262a] w-full max-w-md shadow-2xl p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <h3 className="font-black text-sm text-slate-900 dark:text-white">Create Attendance Session</h3>
               <button onClick={() => setShowCreateModal(false)} className="p-1 text-slate-400 rounded-lg">

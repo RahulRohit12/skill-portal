@@ -663,7 +663,7 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
       {/* MANAGE / ADD 50 QUESTIONS TO EXISTING ASSIGNMENT MODAL     */}
       {/* ========================================================= */}
       {managingAssignment && (
-        <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
           <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-4xl shadow-2xl p-4 sm:p-6 space-y-4 max-h-[92vh] flex flex-col">
             <div className="flex items-start justify-between gap-2 pb-3 border-b border-slate-100 dark:border-[#1f2633] shrink-0">
               <div>
@@ -1035,7 +1035,7 @@ export const AdminAssignmentsTab: React.FC<AdminAssignmentsTabProps> = ({ course
       {/* CREATE MULTI-SECTION ASSIGNMENT WIZARD MODAL               */}
       {/* ========================================================= */}
       {showWizard && (
-        <div className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
           <div className="bg-white dark:bg-[#11151d] rounded-2xl border border-slate-200 dark:border-[#232b3b] w-full max-w-4xl shadow-2xl p-4 sm:p-6 space-y-4 max-h-[92vh] flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#1f2633] shrink-0">
               <div className="flex items-center gap-2">

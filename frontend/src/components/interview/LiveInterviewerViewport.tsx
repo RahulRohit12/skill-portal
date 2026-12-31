@@ -112,19 +112,19 @@ const ROCKETBOX_MORPH_MAP: Record<string, string[]> = {
 };
 
 const VISEME_GAIN: Partial<Record<VisemeKey, number>> = {
-  aa: 0.72,
-  E: 0.95,
-  I: 0.92,
-  O: 0.85,
-  U: 0.95,
-  PP: 1.0,
-  FF: 1.0,
-  TH: 0.82,
-  DD: 0.78,
-  kk: 0.76,
-  RR: 0.78,
-  SS: 0.82,
-  CH: 0.86,
+  aa: 0.24,
+  E: 0.30,
+  I: 0.28,
+  O: 0.26,
+  U: 0.28,
+  PP: 0.36,
+  FF: 0.34,
+  TH: 0.26,
+  DD: 0.24,
+  kk: 0.24,
+  RR: 0.26,
+  SS: 0.28,
+  CH: 0.28,
 };
 
 function buildPhonemeTimeline(text: string): PhonemeFrame[] {
@@ -791,30 +791,30 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
 
           if (totalEnergy > 0.045) {
             isSpeakingNow = true;
-            const syllabicMod = 0.85 + 0.15 * Math.sin(t * 14);
-            targetVisemes.aa = Math.min(0.95, lowN * 0.9 * syllabicMod);
-            targetVisemes.O = Math.min(0.75, lowN * 0.55);
-            targetVisemes.E = Math.min(0.88, midN * 0.85);
-            targetVisemes.I = Math.min(0.65, midN * 0.55);
-            targetVisemes.SS = Math.min(0.75, highN * 0.95);
-            if (totalEnergy < 0.14) targetVisemes.PP = 0.45;
+            const syllabicMod = 0.76 + 0.16 * Math.sin(t * 13);
+            targetVisemes.aa = Math.min(0.38, lowN * 0.42 * syllabicMod);
+            targetVisemes.O = Math.min(0.30, lowN * 0.26);
+            targetVisemes.E = Math.min(0.36, midN * 0.40);
+            targetVisemes.I = Math.min(0.28, midN * 0.28);
+            targetVisemes.SS = Math.min(0.30, highN * 0.42);
+            if (totalEnergy < 0.14) targetVisemes.PP = 0.26;
           }
         }
         // 2.5 Safety lip cadence whenever speaking flag is true without explicit stream cursor
         else if (st.speaking && !st.audioPlaying && !st.textLipSyncActive) {
           isSpeakingNow = true;
-          const syll = Math.max(0, Math.sin(t * 10.5));
-          const alt = Math.max(0, Math.cos(t * 7.2));
-          targetVisemes.aa = syll * 0.55;
-          targetVisemes.E = alt * 0.45;
-          targetVisemes.O = Math.max(0, Math.sin(t * 5.3)) * 0.35;
+          const syll = 0.5 - 0.5 * Math.cos(t * 9.0);
+          const alt = 0.5 - 0.5 * Math.sin(t * 6.4);
+          targetVisemes.aa = syll * 0.24;
+          targetVisemes.E = alt * 0.20;
+          targetVisemes.O = Math.max(0, Math.sin(t * 5.0)) * 0.16;
         }
 
-        // Apply mouth & jaw morphs smoothly at 60fps
+        // Apply mouth & jaw morphs smoothly at 60fps (subtle natural conversational motion)
         for (const v of ALL_VISEMES) {
-          const gain = VISEME_GAIN[v] ?? 1;
+          const gain = VISEME_GAIN[v] ?? 0.3;
           const val = (targetVisemes[v] ?? 0) * gain;
-          const speed = dtMs / (v === 'PP' || v === 'FF' ? 52 : 78);
+          const speed = dtMs / (v === 'PP' || v === 'FF' ? 60 : 88);
           setMorphSmooth(`viseme_${v}`, val, speed);
         }
 
@@ -825,12 +825,12 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
           targetVisemes.O ?? 0,
           targetVisemes.U ?? 0
         );
-        const jawAmount = 0.28 * vowelOpen * (1 - (targetVisemes.PP ?? 0));
-        setMorphSmooth('jawOpen', jawAmount, dtMs / 75);
-        setMorphSmooth('mouthLowerDownLeft', jawAmount * 0.55, dtMs / 80);
-        setMorphSmooth('mouthLowerDownRight', jawAmount * 0.55, dtMs / 80);
-        setMorphSmooth('mouthPucker', (targetVisemes.U ?? 0) * 0.8 + (targetVisemes.O ?? 0) * 0.45, dtMs / 95);
-        setMorphSmooth('mouthFunnel', (targetVisemes.O ?? 0) * 0.45 + (targetVisemes.CH ?? 0) * 0.35, dtMs / 95);
+        const jawAmount = Math.min(0.068, 0.068 * vowelOpen * (1 - (targetVisemes.PP ?? 0)));
+        setMorphSmooth('jawOpen', jawAmount, dtMs / 90);
+        setMorphSmooth('mouthLowerDownLeft', 0, dtMs / 90);
+        setMorphSmooth('mouthLowerDownRight', 0, dtMs / 90);
+        setMorphSmooth('mouthPucker', (targetVisemes.U ?? 0) * 0.28 + (targetVisemes.O ?? 0) * 0.18, dtMs / 100);
+        setMorphSmooth('mouthFunnel', (targetVisemes.O ?? 0) * 0.18 + (targetVisemes.CH ?? 0) * 0.14, dtMs / 100);
 
         // Warm empathetic Duchenne smile + eye/cheek squint while welcoming & listening
         const smileTarget = st.thinking ? 0.08 : st.listening ? 0.28 : isSpeakingNow ? 0.16 : 0.22;

@@ -25,13 +25,13 @@ const DEFAULT_ASSIGNMENTS: AssignmentItem[] = [
     id: 1,
     title: 'Java Quiz',
     difficulty: 'Beginner',
-    modulesCount: 4,
-    questionsCount: 24,
+    modulesCount: 5,
+    questionsCount: 42,
     marksObtained: 0,
-    totalMarks: 120,
+    totalMarks: 210,
     progressPercentage: 0,
     solvedCount: 0,
-    remainingCount: 24,
+    remainingCount: 42,
     iconType: 'java',
     status: 'IN_PROGRESS',
   },
@@ -40,12 +40,12 @@ const DEFAULT_ASSIGNMENTS: AssignmentItem[] = [
     title: 'Java Coding Scenarios',
     difficulty: 'Intermediate',
     modulesCount: 3,
-    questionsCount: 12,
+    questionsCount: 18,
     marksObtained: 0,
-    totalMarks: 150,
+    totalMarks: 240,
     progressPercentage: 0,
     solvedCount: 0,
-    remainingCount: 12,
+    remainingCount: 18,
     iconType: 'java',
     status: 'IN_PROGRESS',
   },
@@ -152,12 +152,26 @@ const DEFAULT_ASSIGNMENTS: AssignmentItem[] = [
     title: 'Python & Django Lab',
     difficulty: 'Intermediate',
     modulesCount: 3,
-    questionsCount: 10,
+    questionsCount: 16,
     marksObtained: 0,
-    totalMarks: 125,
+    totalMarks: 190,
     progressPercentage: 0,
     solvedCount: 0,
-    remainingCount: 10,
+    remainingCount: 16,
+    iconType: 'python',
+    status: 'IN_PROGRESS',
+  },
+  {
+    id: 11,
+    title: 'Data Science & AI Lab',
+    difficulty: 'Intermediate',
+    modulesCount: 3,
+    questionsCount: 22,
+    marksObtained: 0,
+    totalMarks: 220,
+    progressPercentage: 0,
+    solvedCount: 0,
+    remainingCount: 22,
     iconType: 'python',
     status: 'IN_PROGRESS',
   },
@@ -173,7 +187,12 @@ function isAssignmentAllowedForTrack(title: string, courseTitles: string[]): boo
   const lower = (title || '').toLowerCase();
   const isJavaExclusive =
     (lower.includes('java') && !lower.includes('script')) || lower.includes('spring');
-  const isPythonExclusive = lower.includes('python') || lower.includes('django');
+  const isPythonExclusive =
+    lower.includes('python') ||
+    lower.includes('django') ||
+    lower.includes('data science') ||
+    lower.includes('machine learning') ||
+    lower.includes('analytics');
 
   if (isJavaExclusive && !hasJava) return false;
   if (isPythonExclusive && !hasPython) return false;
@@ -211,7 +230,7 @@ export const AssignmentsPage: React.FC = () => {
             const lowerTitle = (item.title || '').toLowerCase();
             let matchedIcon: AssignmentItem['iconType'] = 'code';
             if (lowerTitle.includes('java') && !lowerTitle.includes('script')) matchedIcon = 'java';
-            else if (lowerTitle.includes('python') || lowerTitle.includes('django')) matchedIcon = 'python';
+            else if (lowerTitle.includes('python') || lowerTitle.includes('django') || lowerTitle.includes('data science') || lowerTitle.includes('machine learning')) matchedIcon = 'python';
             else if (lowerTitle.includes('sql')) matchedIcon = 'sql';
             else if (lowerTitle.includes('html')) matchedIcon = 'html';
             else if (lowerTitle.includes('css')) matchedIcon = 'css';
@@ -337,52 +356,52 @@ export const AssignmentsPage: React.FC = () => {
       <h1 className="text-2xl font-bold tracking-tight text-white">Assignments</h1>
 
       {/* Top Overall Progress Summary Card */}
-      <div className="bg-[#111318] border border-[#1e222d] rounded-2xl p-4 sm:p-6">
+      <div className="bg-[#141416] border border-[#26262a] rounded-2xl p-4 sm:p-6">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 items-center">
           {/* Col 1: Overall Progress */}
-          <div className="flex flex-col justify-between pr-2 sm:pr-4 sm:border-r border-[#1e222d]">
+          <div className="flex flex-col justify-between pr-2 sm:pr-4 sm:border-r border-[#26262a]">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-[11px] sm:text-xs font-medium text-slate-400">Overall progress</span>
+              <span className="text-[11px] sm:text-xs font-medium text-zinc-400">Overall progress</span>
               <span className="text-xl sm:text-2xl font-semibold text-blue-400 tabular-nums">{overallPercentage}%</span>
             </div>
             <div className="mt-1.5 text-xs sm:text-sm font-semibold text-white tabular-nums">
               {totalSolved} of {(totalQuestions / 1000).toFixed(2)}k solved
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">Across {assignments.length} assignments</div>
+            <div className="text-[11px] text-zinc-500 mt-0.5">Across {assignments.length} assignments</div>
           </div>
 
           {/* Col 2: Assignments Done */}
-          <div className="flex flex-col justify-between px-0 sm:px-4 lg:border-r border-[#1e222d]">
+          <div className="flex flex-col justify-between px-0 sm:px-4 lg:border-r border-[#26262a]">
             <div className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
-              <span className="text-[11px] sm:text-xs font-medium text-slate-400 truncate">Done</span>
+              <span className="text-[11px] sm:text-xs font-medium text-zinc-400 truncate">Done</span>
             </div>
             <div className="mt-1.5 text-xl sm:text-2xl font-semibold text-white tabular-nums">
               {completedCount} / {assignments.length}
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">Completed sets</div>
+            <div className="text-[11px] text-zinc-500 mt-0.5">Completed sets</div>
           </div>
 
           {/* Col 3: Questions Attempted */}
-          <div className="flex flex-col justify-between pr-2 sm:px-4 sm:border-r border-[#1e222d]">
+          <div className="flex flex-col justify-between pr-2 sm:px-4 sm:border-r border-[#26262a]">
             <div className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-blue-400 shrink-0"></span>
-              <span className="text-[11px] sm:text-xs font-medium text-slate-400 truncate">Solved</span>
+              <span className="text-[11px] sm:text-xs font-medium text-zinc-400 truncate">Solved</span>
             </div>
             <div className="mt-1.5 text-xl sm:text-2xl font-semibold text-white tabular-nums">{totalSolved}</div>
-            <div className="text-[11px] text-slate-500 mt-0.5 tabular-nums">{overallPercentage}% of total</div>
+            <div className="text-[11px] text-zinc-500 mt-0.5 tabular-nums">{overallPercentage}% of total</div>
           </div>
 
           {/* Col 4: Marks Earned */}
           <div className="flex flex-col justify-between pl-0 lg:pl-4">
             <div className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
-              <span className="text-[11px] sm:text-xs font-medium text-slate-400 truncate">Marks earned</span>
+              <span className="text-[11px] sm:text-xs font-medium text-zinc-400 truncate">Marks earned</span>
             </div>
             <div className="mt-1.5 text-lg sm:text-2xl font-semibold text-white tabular-nums">
               {(totalMarksEarned / 1000).toFixed(2)}k / {(totalAvailableMarks / 1000).toFixed(2)}k
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+            <div className="text-[11px] text-zinc-500 mt-0.5 tabular-nums">
               {totalAvailableMarks > 0 ? Math.round((totalMarksEarned / totalAvailableMarks) * 100) : 33}% of marks
             </div>
           </div>
@@ -392,17 +411,17 @@ export const AssignmentsPage: React.FC = () => {
       {/* Filter Tabs & Search Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         {/* Pills */}
-        <div className="flex items-center gap-1.5 bg-[#111318] p-1 rounded-xl border border-[#1e222d] max-w-full overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1.5 bg-[#141416] p-1 rounded-xl border border-[#26262a] max-w-full overflow-x-auto no-scrollbar">
           <button
             onClick={() => setActiveTab('all')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${
               activeTab === 'all'
-                ? 'bg-[#181c26] text-white shadow-sm border border-[#2a3040]'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#1f1f24] text-white shadow-sm border border-[#2e2e35]'
+                : 'text-zinc-400 hover:text-white'
             }`}
           >
             <span>All</span>
-            <span className="text-[10px] bg-[#242b3a] px-1.5 py-0.2 rounded-full text-slate-300 font-bold">
+            <span className="text-[10px] bg-[#26262c] px-1.5 py-0.2 rounded-full text-zinc-300 font-bold">
               {allCount}
             </span>
           </button>
@@ -411,12 +430,12 @@ export const AssignmentsPage: React.FC = () => {
             onClick={() => setActiveTab('in_progress')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${
               activeTab === 'in_progress'
-                ? 'bg-[#181c26] text-white shadow-sm border border-[#2a3040]'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#1f1f24] text-white shadow-sm border border-[#2e2e35]'
+                : 'text-zinc-400 hover:text-white'
             }`}
           >
             <span>In progress</span>
-            <span className="text-[10px] bg-[#242b3a] px-1.5 py-0.2 rounded-full text-slate-300 font-bold">
+            <span className="text-[10px] bg-[#26262c] px-1.5 py-0.2 rounded-full text-zinc-300 font-bold">
               {inProgressCount}
             </span>
           </button>
@@ -425,12 +444,12 @@ export const AssignmentsPage: React.FC = () => {
             onClick={() => setActiveTab('completed')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 ${
               activeTab === 'completed'
-                ? 'bg-[#181c26] text-white shadow-sm border border-[#2a3040]'
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-[#1f1f24] text-white shadow-sm border border-[#2e2e35]'
+                : 'text-zinc-400 hover:text-white'
             }`}
           >
             <span>Completed</span>
-            <span className="text-[10px] bg-[#242b3a] px-1.5 py-0.2 rounded-full text-slate-300 font-bold">
+            <span className="text-[10px] bg-[#26262c] px-1.5 py-0.2 rounded-full text-zinc-300 font-bold">
               {completedCount}
             </span>
           </button>
