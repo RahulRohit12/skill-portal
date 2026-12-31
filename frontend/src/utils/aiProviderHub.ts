@@ -365,7 +365,7 @@ async function directGroqWhisper(
     const form = new FormData();
     form.append('file', new Blob([arr], { type: mimeType }), `speech.${ext}`);
     form.append('model', 'whisper-large-v3-turbo');
-    form.append('language', 'en');
+    // Omit fixed language so mixed English, Hinglish, and regional Indian speech auto-detects cleanly
     form.append(
       'prompt',
       'Java, Spring Boot, Hibernate, JDBC, SQL, MySQL, JVM, JRE, JDK, HashMap, ArrayList, REST API, OOP'
@@ -653,7 +653,7 @@ async function directDeepgramStt(
     const arr = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
     const res = await fetch(
-      'https://api.deepgram.com/v1/listen?model=nova-3&language=en-IN&smart_format=true&punctuate=true',
+      'https://api.deepgram.com/v1/listen?model=nova-3&language=multi&smart_format=true&punctuate=true',
       {
         method: 'POST',
         headers: {
@@ -703,7 +703,7 @@ export async function transcribeAudioChunk(
               {
                 parts: [
                   {
-                    text: 'Transcribe the speaker English words verbatim. Keep Java, SQL, MySQL, JDBC, JVM, Spring Boot, Hibernate, OOP exact. Output ONLY spoken words.',
+                    text: 'Transcribe the speaker speech verbatim in the exact language or Hinglish mix spoken. Keep Java, SQL, MySQL, JDBC, JVM, Spring Boot, Hibernate, OOP exact. Output ONLY spoken words.',
                   },
                   { inlineData: { mimeType, data: audioBase64 } },
                 ],

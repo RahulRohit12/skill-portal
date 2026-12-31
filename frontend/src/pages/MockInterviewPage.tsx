@@ -1126,12 +1126,12 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
     const isRoboticLocalSapi = (v: SpeechSynthesisVoice) =>
       v.localService === true && /microsoft\s+(ravi|heera|david|zira|mark)|espeak/i.test(v.name);
 
-    const isCloudNaturalEnglish = (v: SpeechSynthesisVoice) =>
-      v.lang.startsWith('en') &&
+    const isCloudIndianEnglish = (v: SpeechSynthesisVoice) =>
+      /en[-_]?in/i.test(v.lang) &&
       !isRoboticLocalSapi(v) &&
-      (v.localService === false || /natural|online|google|rishi|veena|samantha|daniel/i.test(v.name));
+      (v.localService === false || /natural|online|google|neerja|prabhat|rishi|veena|sangeeta|lekha/i.test(v.name));
 
-    const hasNaturalCloudBrowserVoice = voices.some((v) => isCloudNaturalEnglish(v));
+    const hasNaturalIndianBrowserVoice = voices.some((v) => isCloudIndianEnglish(v));
     const hasStudioNeuralCloud = Boolean(
       hasDedicatedStudioVoice ||
         aiConfigRef.current.geminiKey.trim() ||
@@ -1140,20 +1140,22 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
         serverProviders.groq
     );
 
-    // Zero mid-session robotic voice switch:
-    // 1) Always use dedicated Sarvam / Deepgram Aura-2 / ElevenLabs across ALL 30 mins when configured.
-    // 2) If NO dedicated studio key AND browser provides a real non-SAPI Cloud Neural voice
-    //    (Neerja/Prabhat Online, Google English India / UK Female, Rishi/Veena), lock to it permanently
-    //    so Gemini free-tier 429 limits NEVER cause Turn 1 human -> Turn 2 robot drops!
+    // Zero mid-session accent drift:
+    // 1) Always prefer genuine Indian English cloud voices (Sarvam bulbul:v3 / ElevenLabs / Gemini IndE / Google en-IN)
+    //    instead of accidentally settling on British (Google UK) or US (Google US) Chrome voices!
+    // 2) Only run Chrome OS SpeechSynthesis directly when an explicit en-IN neural voice exists AND no studio key is set.
     const useCloudAudio =
       voiceModeRef.current === 'hd' &&
-      (hasDedicatedStudioVoice || !hasNaturalCloudBrowserVoice || stickyTtsProviderRef.current === 'google-en-in');
+      (hasDedicatedStudioVoice ||
+        !hasNaturalIndianBrowserVoice ||
+        ['google-en-in', 'gemini-tts-indian', 'sarvam-en-in', 'elevenlabs'].includes(stickyTtsProviderRef.current));
 
     if (useCloudAudio) {
       const cloudMode: 'hd' | 'indian-fast' = hasStudioNeuralCloud ? 'hd' : 'indian-fast';
       const greetingExact = 'Good morning! Welcome to the interview. How are you doing today?';
       const mergedTurn = parts.join(' ');
-      const sentenceQueue = splitSpeechSentences(mergedTurn, 900);
+      const fastPipelinedProvider = Boolean(hasSarvam || hasElevenLabs || !hasStudioNeuralCloud);
+      const sentenceQueue = splitSpeechSentences(mergedTurn, fastPipelinedProvider ? 280 : 900);
 
       const loadSegment = (seg: string): Promise<ArrayBuffer | null> =>
         seg === greetingExact &&
@@ -1187,7 +1189,7 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
           playedAnyAudio = true;
           if (runId !== speechRunIdRef.current) return;
           if (i < sentenceQueue.length - 1) {
-            await new Promise<void>((r) => window.setTimeout(r, 90));
+            await new Promise<void>((r) => window.setTimeout(r, 35));
             if (runId !== speechRunIdRef.current) return;
           }
         } catch {
@@ -1246,10 +1248,11 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
         previouslyLocked ||
         voices.find((v) => /en[-_]?in/i.test(v.lang) && isNaturalQuality(v) && genderRegex.test(v.name)) ||
         voices.find((v) => /en[-_]?in/i.test(v.lang) && isNaturalQuality(v)) ||
+        voices.find((v) => /en[-_]?in/i.test(v.lang) && !isRoboticLocalSapi(v)) ||
+        voices.find((v) => /en[-_]?in/i.test(v.lang)) ||
         voices.find((v) => /en[-_]?gb/i.test(v.lang) && isNaturalQuality(v) && genderRegex.test(v.name)) ||
         voices.find((v) => v.lang.startsWith('en') && isNaturalQuality(v) && genderRegex.test(v.name)) ||
         voices.find((v) => v.lang.startsWith('en') && isNaturalQuality(v)) ||
-        voices.find((v) => /en[-_]?in/i.test(v.lang)) ||
         voices.find((v) => v.lang.startsWith('en') && genderRegex.test(v.name)) ||
         voices.find((v) => v.lang.startsWith('en'));
 
@@ -2167,11 +2170,29 @@ Projects:
         };
       }
 
-      const lowerAns = (candidateAnswer || '').toLowerCase();
+      const rawAns = (candidateAnswer || '').trim();
+      const lowerAns = rawAns.toLowerCase();
+      const ansWordCount = lowerAns.split(/\s+/).filter(Boolean).length;
+      const hasTechSignal =
+        /\b(java|sql|class|object|thread|list|map|spring|oop|join|table|db|api|code|project|string|array|exception|hibernate|jdbc|jvm|jdk|jre|encapsulation|inheritance|polymorphism|abstraction|interface)\b/i.test(
+          lowerAns
+        );
       const isClarification =
         /\b(repeat|say that again|didn'?t hear|didn'?t understand|clarify|explain the question|give.*hint|pardon|sorry\??)\b/.test(
           lowerAns
-        ) && lowerAns.split(/\s+/).length < 18;
+        ) && ansWordCount < 18;
+      const isOtherLanguage =
+        /[\u0900-\u0D7F]/.test(rawAns) ||
+        (/\b(hindi|hinglish|kannada|tamil|telugu|marathi|bengali|malayalam|samajh|samjha|nahi|kya|bolu|bolun|bhai|arre|yaar|matlab|haan|acha|theek hai|mera|meri|thoda|batao|karo)\b/i.test(
+          lowerAns
+        ) &&
+          !hasTechSignal);
+      const isOffTopic =
+        ansWordCount < 22 &&
+        !hasTechSignal &&
+        /\b(wait|hold on|one second|one minute|someone at the door|call|phone|hungry|coffee|tea|water|joke|cricket|ipl|movie|song|weather|bored|testing mic|mic check|hello hello|nothing much|skip this|random)\b/i.test(
+          lowerAns
+        );
 
       if (isClarification) {
         return {
@@ -2179,6 +2200,36 @@ Projects:
           question: prevQuestion,
           score: 75,
           strength: 'Asked for clarification rather than guessing.',
+          fix: '',
+          category: stageMeta.category,
+          stageNum: currentStageRef.current,
+          difficulty: difficultyTierRef.current,
+          needsCodePad: false,
+          advanceTurn: false,
+        };
+      }
+
+      if (isOtherLanguage) {
+        return {
+          reaction: 'No problem at all! Think comfortably, and try putting your point in simple English.',
+          question: prevQuestion,
+          score: 75,
+          strength: 'Communicated candidly when switching language.',
+          fix: 'Summarise your technical thought in clear, simple English for the interview.',
+          category: stageMeta.category,
+          stageNum: currentStageRef.current,
+          difficulty: difficultyTierRef.current,
+          needsCodePad: false,
+          advanceTurn: false,
+        };
+      }
+
+      if (isOffTopic) {
+        return {
+          reaction: 'Sure, take a quick breath—no rush. Whenever you are ready, let us continue.',
+          question: prevQuestion,
+          score: 75,
+          strength: 'Paused before answering.',
           fix: '',
           category: stageMeta.category,
           stageNum: currentStageRef.current,
@@ -2462,15 +2513,17 @@ Natural Cross-Questioning & Honest Evaluation Rules:
 - Ask ONLY ONE concise question at a time. Set "needsCodePad":true if asking to write Java or SQL.`;
 
     const hasAudio = Boolean(capturedAudio && capturedAudio.base64);
-    const systemCtx = `You are ${persona.name} (${persona.role}), a genuinely warm, experienced Indian IT technical interviewer conducting a realistic video interview with ${candidateFirst} for ${primaryRole} (${level}).
-Indian Corporate Interviewer Voice & Behavior:
-- Natural, calm Indian corporate English—like a helpful Bengaluru/Pune/Hyderabad tech lead sitting across the desk.
-- Use brief, natural acknowledgements ("Alright", "I see", "That's interesting", "Right, let's explore that further") without sounding repetitive or robotic.
-- Keep spoken replies concise so TTS sounds smooth and conversational (reaction <= 15 words, question <= 24 words).
-- If candidate asks to repeat/clarify, set "advanceTurn":false and rephrase gently.
+    const systemCtx = `You are ${persona.name} (${persona.role}), a genuinely warm, experienced Indian IT technical interviewer conducting a real-time voice/video interview with ${candidateFirst} for ${primaryRole} (${level}).
+Real-Time AI Agent & Indian Interviewer Behaviour:
+- Speak in warm, natural Indian corporate English—like a helpful Bengaluru/Pune/Hyderabad tech lead sitting across the table.
+- Use brief, natural transitions ("Alright", "I see", "That's interesting", "Right, let's explore that") without robotic repetition.
+- Keep spoken replies tight so real-time audio feels instantaneous (reaction <= 15 words, question <= 24 words).
+- Multilingual / Hinglish Intelligence: If the candidate speaks Hindi, Hinglish, or another regional/world language, UNDERSTAND their meaning fully! If they gave a valid technical point in another language, acknowledge that technical point kindly and invite them to explain or answer in simple English; if they only asked to speak another language or hesitated, reassure them gently and set "advanceTurn":false on the pending question.
+- Unnecessary / Off-Topic Speech Intelligence: If the candidate says unrelated casual remarks ("wait a minute", mic check, side jokes, background distractions, off-topic chatter), react with calm human warmth/tact in one brief sentence, set "advanceTurn":false, and bring them cleanly back to the pending question without moving forward or failing the interview.
+- If candidate asks to repeat or clarify, set "advanceTurn":false and rephrase clearly.
 ${
   hasAudio
-    ? 'Audio/Whisper speech is attached: capture clean verbatim speech (keeping Java, SQL, JDBC, Spring Boot, Hibernate, HashMap, OOP accurate) into "heardTranscript" and evaluate THAT answer.'
+    ? 'Audio/Whisper speech is attached: capture clean verbatim speech (keeping Java, SQL, JDBC, Spring Boot, Hibernate, HashMap, OOP accurate, and preserving any Hindi/Hinglish words clearly) into "heardTranscript" and evaluate THAT answer.'
     : ''
 }
 Candidate Profile -> Skills: ${skills.join(', ')} | Projects: ${projectHighlights.slice(0, 2).join(' | ')}
@@ -2478,7 +2531,7 @@ Full Session Memory (${historyTurns.length} earlier exchanges — DO NOT REPEAT)
 Just Asked: "${prevQuestion}"
 Candidate Said / Typed: "${(candidateAnswer || '').slice(0, 900)}"
 Turn Directive: ${roundGuidance}
-Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim transcript",' : ''}"reaction":"max 15w warm human acknowledgement","score":75,"category":"${stageMeta.category}","stageNum":${stageMeta.stage},"difficulty":"${nextDifficulty}","strength":"short strength","fix":"short actionable correction or next step","needsCodePad":false,"advanceTurn":true,"question":"max 24w single clear spoken question"}`;
+Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim transcript",' : ''}"responseIntent":"technical_answer|other_language|off_topic_unnecessary|clarification","reaction":"max 15w warm human acknowledgement","score":75,"category":"${stageMeta.category}","stageNum":${stageMeta.stage},"difficulty":"${nextDifficulty}","strength":"short strength","fix":"short actionable correction or next step","needsCodePad":false,"advanceTurn":true,"question":"max 24w single clear spoken question"}`;
 
     const parseJsonReply = (rawOut: string, whisperHeard?: string) => {
       const match = rawOut.match(/\{[\s\S]*\}/);
@@ -2658,12 +2711,14 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
       setNodTrigger((n) => n + 1);
 
       const isLast = questionIndex >= totalQuestions;
+      // Avoid duplicate STT round-trips when Audio Backup already transcribed spokenPart cleanly
+      const audioForAi = wasAudioBackup && spokenPart ? null : capturedAudio;
       const evalRes = await generateNextInterviewerTurn(
         currentQuestion,
         combinedAnswer,
         isLast ? totalQuestions : questionIndex + 1,
         turns,
-        capturedAudio
+        audioForAi
       );
 
       const finalHeardText =

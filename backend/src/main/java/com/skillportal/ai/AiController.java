@@ -514,7 +514,7 @@ public class AiController {
 
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             writeFormField(baos, boundary, "model", "whisper-large-v3-turbo");
-            writeFormField(baos, boundary, "language", "en");
+            // Omit fixed language so mixed English, Hinglish, and regional Indian speech auto-detects cleanly
             writeFormField(baos, boundary, "response_format", "json");
             writeFormField(baos, boundary, "prompt",
                     "Java, Spring Boot, Hibernate, JDBC, SQL, MySQL, JVM, JRE, JDK, HashMap, ArrayList, REST API, OOP, Encapsulation, Polymorphism");
@@ -603,9 +603,9 @@ public class AiController {
             }
         }
 
-        // 4. Gemini Multimodal Audio STT
+        // 4. Gemini Multimodal Audio STT (supports English, Hinglish, and regional Indian speech seamlessly)
         if (!geminiKey.isEmpty()) {
-            String prompt = "Transcribe the speaker's English speech verbatim. Preserve Java/SQL technical words cleanly (Java, SQL, MySQL, JDBC, JVM, Spring Boot, Hibernate, OOP, REST API). Output ONLY the transcribed words and nothing else. If silence or unintelligible, return empty.";
+            String prompt = "Transcribe the speaker's speech verbatim in the exact language or Hinglish mix spoken. Preserve Java/SQL technical words accurately (Java, SQL, MySQL, JDBC, JVM, Spring Boot, Hibernate, OOP, REST API). Output ONLY the transcribed words and nothing else. If silence or unintelligible, return empty.";
             Map<String, String> res = callGeminiGenerate(prompt, geminiKey, false, audioBase64, cleanAudioMime, "gemini-2.5-flash-lite");
             if (res.containsKey("text")) {
                 return ResponseEntity.ok(ApiResponse.success(Map.of("text", res.get("text").trim(), "engine", "gemini-audio")));
@@ -623,7 +623,7 @@ public class AiController {
 
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             writeFormField(baos, boundary, "model", "saaras:v4");
-            writeFormField(baos, boundary, "mode", "transcribe");
+            writeFormField(baos, boundary, "mode", "codemix");
 
             String fileHeader = "--" + boundary + "\r\n"
                     + "Content-Disposition: form-data; name=\"file\"; filename=\"speech." + ext + "\"\r\n"
@@ -653,7 +653,7 @@ public class AiController {
         try {
             byte[] audioBytes = Base64.getDecoder().decode(audioBase64);
             HttpRequest req = HttpRequest.newBuilder()
-                    .uri(URI.create("https://api.deepgram.com/v1/listen?model=nova-3&language=en-IN&smart_format=true&punctuate=true"))
+                    .uri(URI.create("https://api.deepgram.com/v1/listen?model=nova-3&language=multi&smart_format=true&punctuate=true"))
                     .timeout(Duration.ofSeconds(10))
                     .header("Authorization", "Token " + deepgramKey)
                     .header("Content-Type", cleanAudioMime)
@@ -778,33 +778,15 @@ public class AiController {
             }
         }
 
-        // Tier 2.5: Deepgram Aura-2 ($200 free credits without credit card — consistent <300ms neural voice)
-        boolean tryDeepgram = !deepgramKeyToUse.isEmpty() && !"indian-fast".equals(mode)
+        // Tier 2.5: Deepgram Aura-2 (US/Neutral English — run before Gemini only if strictIndianAccent is off or explicitly selected)
+        boolean allowDeepgramBeforeIndian = !strictIndianAccent
+                || "deepgram-aura".equals(preferredProvider)
+                || "deepgram".equals(preferredProvider);
+        boolean tryDeepgramEarly = allowDeepgramBeforeIndian && !deepgramKeyToUse.isEmpty() && !"indian-fast".equals(mode)
                 && (preferredProvider.isEmpty() || "deepgram-aura".equals(preferredProvider) || "deepgram".equals(preferredProvider));
-        if (tryDeepgram) {
-            try {
-                String dgModel = "aarav".equals(persona) ? "aura-2-apollo-en" : "aura-2-thalia-en";
-                String dgPayload = objectMapper.writeValueAsString(Map.of("text", clippedText));
-                HttpRequest req = HttpRequest.newBuilder()
-                        .uri(URI.create("https://api.deepgram.com/v1/speak?model=" + dgModel))
-                        .timeout(Duration.ofSeconds(8))
-                        .header("Authorization", "Token " + deepgramKeyToUse)
-                        .header("Content-Type", "application/json")
-                        .POST(HttpRequest.BodyPublishers.ofString(dgPayload))
-                        .build();
-                HttpResponse<byte[]> dgResp = httpClient.send(req, HttpResponse.BodyHandlers.ofByteArray());
-                if (dgResp.statusCode() >= 200 && dgResp.statusCode() < 300 && dgResp.body().length > 256) {
-                    return ResponseEntity.ok()
-                            .contentType(MediaType.parseMediaType("audio/mpeg"))
-                            .header(HttpHeaders.CACHE_CONTROL, "no-store")
-                            .header("X-TTS-Provider", "deepgram-aura")
-                            .header("X-TTS-Fallback-Reason", fallbackReason.toString())
-                            .body(dgResp.body());
-                }
-                fallbackReason.append("deepgram-http-").append(dgResp.statusCode()).append(";");
-            } catch (Exception ex) {
-                fallbackReason.append("deepgram-err;");
-            }
+        if (tryDeepgramEarly) {
+            ResponseEntity<byte[]> dgRes = callDeepgramTts(clippedText, persona, deepgramKeyToUse, fallbackReason);
+            if (dgRes != null) return dgRes;
         }
 
         // Tier 3 (HD): Gemini 2.5 Flash Native Neural TTS with consistent Indian Audio Profile
@@ -970,9 +952,43 @@ public class AiController {
             // Frontend will seamlessly use locked Indian OS voice
         }
 
+        // Last cloud resort if genuine en-IN providers failed and user still has Deepgram credits
+        if (!allowDeepgramBeforeIndian && !deepgramKeyToUse.isEmpty() && !"indian-fast".equals(mode)) {
+            ResponseEntity<byte[]> dgRes = callDeepgramTts(clippedText, persona, deepgramKeyToUse, fallbackReason);
+            if (dgRes != null) return dgRes;
+        }
+
         return ResponseEntity.status(503)
                 .header("X-TTS-Fallback-Reason", fallbackReason.toString())
                 .build();
+    }
+
+    private ResponseEntity<byte[]> callDeepgramTts(
+            String clippedText, String persona, String deepgramKeyToUse, StringBuilder fallbackReason) {
+        try {
+            String dgModel = "aarav".equals(persona) ? "aura-2-apollo-en" : "aura-2-thalia-en";
+            String dgPayload = objectMapper.writeValueAsString(Map.of("text", clippedText));
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("https://api.deepgram.com/v1/speak?model=" + dgModel))
+                    .timeout(Duration.ofSeconds(8))
+                    .header("Authorization", "Token " + deepgramKeyToUse)
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(dgPayload))
+                    .build();
+            HttpResponse<byte[]> dgResp = httpClient.send(req, HttpResponse.BodyHandlers.ofByteArray());
+            if (dgResp.statusCode() >= 200 && dgResp.statusCode() < 300 && dgResp.body().length > 256) {
+                return ResponseEntity.ok()
+                        .contentType(MediaType.parseMediaType("audio/mpeg"))
+                        .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                        .header("X-TTS-Provider", "deepgram-aura")
+                        .header("X-TTS-Fallback-Reason", fallbackReason.toString())
+                        .body(dgResp.body());
+            }
+            fallbackReason.append("deepgram-http-").append(dgResp.statusCode()).append(";");
+        } catch (Exception ex) {
+            fallbackReason.append("deepgram-err;");
+        }
+        return null;
     }
 
     private static List<String> splitForTts(String text, int maxLen) {
