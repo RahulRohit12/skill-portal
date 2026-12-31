@@ -224,7 +224,7 @@ public class AiController {
                 HttpRequest req = HttpRequest.newBuilder()
                         .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/"
                                 + "gemini-2.5-flash-preview-tts:generateContent?key=" + keyToUse))
-                        .timeout(Duration.ofSeconds(6))
+                        .timeout(Duration.ofSeconds(10))
                         .header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString(payload))
                         .build();

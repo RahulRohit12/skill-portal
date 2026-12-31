@@ -356,7 +356,7 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
           const myToken = ++ac.token;
           const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
           if (!ac.ctx) ac.ctx = new AudioCtx({ latencyHint: 'interactive' });
-          if (ac.ctx.state === 'suspended') await ac.ctx.resume();
+          if (ac.ctx.state !== 'running') await ac.ctx.resume();
 
           const decoded = await ac.ctx.decodeAudioData(audioBytes.slice(0));
           if (myToken !== ac.token) return;
@@ -375,7 +375,11 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
           st.audioPlaying = true;
 
           await new Promise<void>((resolve) => {
-            src.onended = () => {
+            let done = false;
+            const finish = () => {
+              if (done) return;
+              done = true;
+              window.clearTimeout(safetyTimer);
               if (ac.source === src) {
                 ac.source = null;
                 ac.analyser = null;
@@ -383,7 +387,14 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
               }
               resolve();
             };
-            src.start();
+            const safetyMs = Math.max(2500, Math.ceil((decoded.duration || 4) * 1000) + 1800);
+            const safetyTimer = window.setTimeout(finish, safetyMs);
+            src.onended = finish;
+            try {
+              src.start();
+            } catch {
+              finish();
+            }
           });
         },
         stopAudio: () => {

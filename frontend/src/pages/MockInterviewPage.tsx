@@ -323,6 +323,7 @@ export const MockInterviewPage: React.FC = () => {
   const voiceModeRef = useRef<'hd' | 'realtime'>('hd');
   const micLevelRef = useRef<number>(0);
   const recognitionTokenRef = useRef<number>(0);
+  const isArmingRecRef = useRef<boolean>(false);
   const evaluatingRef = useRef<boolean>(false);
   const interviewerSpeakingRef = useRef<boolean>(false);
   const voicesCacheRef = useRef<SpeechSynthesisVoice[]>([]);
@@ -376,6 +377,7 @@ export const MockInterviewPage: React.FC = () => {
         !micMutedRef.current &&
         !interviewerSpeakingRef.current &&
         !evaluatingRef.current &&
+        !isArmingRecRef.current &&
         !recognitionRef.current
       ) {
         startRecognition(true);
@@ -603,7 +605,7 @@ export const MockInterviewPage: React.FC = () => {
           elevenVoiceId: customVoice,
           mode: modeOverride || 'hd',
         },
-        { responseType: 'arraybuffer', timeout: 7000 }
+        { responseType: 'arraybuffer', timeout: 12000 }
       );
       if (resp.data && (resp.data as ArrayBuffer).byteLength > 256) {
         return resp.data as ArrayBuffer;
@@ -696,27 +698,27 @@ export const MockInterviewPage: React.FC = () => {
       const cloudMode: 'hd' | 'indian-fast' =
         voiceModeRef.current === 'hd' || hasElevenLabs ? 'hd' : 'indian-fast';
       const greetingExact = 'Good morning! Welcome to the interview. How are you doing today?';
-      const sentenceQueue = parts.flatMap((p) => splitSpeechSentences(p, 165));
-      const audioPromises = sentenceQueue.map((segment) => {
-        if (
+      // Keep reaction + question unified into a single coherent TTS call (<= 240 chars)
+      // to avoid concurrent Gemini TTS 429 rate-limits on Turn 2+!
+      const mergedTurn = parts.join(' ');
+      const sentenceQueue = splitSpeechSentences(mergedTurn, 240);
+
+      let playedAnyAudio = false;
+      for (let i = 0; i < sentenceQueue.length; i++) {
+        const segment = sentenceQueue[i];
+        const audioBytes =
           segment === greetingExact &&
           preloadedGreetingRef.current?.persona === persona.id &&
           preloadedGreetingRef.current?.mode === voiceModeRef.current
-        ) {
-          return Promise.resolve(preloadedGreetingRef.current.bytes.slice(0));
-        }
-        return fetchTtsAudioBytes(segment, cloudMode);
-      });
-
-      let playedAnyAudio = false;
-      for (const promise of audioPromises) {
-        const audioBytes = await promise;
+            ? preloadedGreetingRef.current.bytes.slice(0)
+            : await fetchTtsAudioBytes(segment, cloudMode);
         if (runId !== speechRunIdRef.current) return;
         if (!audioBytes) {
           playedAnyAudio = false;
           break;
         }
         try {
+          interviewerSpeakingRef.current = true;
           setInterviewerSpeaking(true);
           await avatarHandleRef.current.speakAudio(audioBytes);
           playedAnyAudio = true;
@@ -728,20 +730,24 @@ export const MockInterviewPage: React.FC = () => {
       }
 
       if (playedAnyAudio) {
+        interviewerSpeakingRef.current = false;
         setInterviewerSpeaking(false);
         window.setTimeout(() => {
           if (runId === speechRunIdRef.current) onEndCallback?.();
-        }, 180);
+        }, 200);
         return;
       }
       if (runId !== speechRunIdRef.current) return;
+      interviewerSpeakingRef.current = false;
       setInterviewerSpeaking(false);
     }
 
-    // Zero-latency 0ms Native Indian English OS Voice + 3D phoneme lip-sync
+    // Native Indian English OS Voice + 3D phoneme lip-sync (reliable fallback with guaranteed completion)
     const combinedText = parts.join(' ');
     try {
       if (!('speechSynthesis' in window)) {
+        interviewerSpeakingRef.current = false;
+        setInterviewerSpeaking(false);
         onEndCallback?.();
         return;
       }
@@ -766,25 +772,30 @@ export const MockInterviewPage: React.FC = () => {
       utt.rate = 0.98;
       utt.pitch = isNeuralVoice ? 1.0 : persona.id === 'maya' ? 1.03 : 0.95;
 
-      const cleanupWatchdog = () => {
+      let finished = false;
+      const finishOsSpeech = () => {
+        if (finished) return;
+        finished = true;
         if (speechKeepAliveRef.current) {
-          window.clearInterval(speechKeepAliveRef.current);
+          window.clearTimeout(speechKeepAliveRef.current);
           speechKeepAliveRef.current = null;
         }
+        if (runId !== speechRunIdRef.current) return;
+        avatarHandleRef.current?.stopLipSync();
+        interviewerSpeakingRef.current = false;
+        setInterviewerSpeaking(false);
+        window.setTimeout(() => {
+          if (runId === speechRunIdRef.current) onEndCallback?.();
+        }, 200);
       };
 
-      // Chrome pauses long SpeechSynthesis silently after ~14s without pause/resume pulse
-      speechKeepAliveRef.current = window.setInterval(() => {
-        try {
-          if (window.speechSynthesis.speaking) {
-            window.speechSynthesis.pause();
-            window.speechSynthesis.resume();
-          }
-        } catch {}
-      }, 6000);
+      // Safety timeout guarantees mic ALWAYS re-opens on Question 2+ even if browser drops onend
+      const estWords = Math.max(4, combinedText.split(/\s+/).length);
+      speechKeepAliveRef.current = window.setTimeout(finishOsSpeech, estWords * 550 + 3000);
 
       utt.onstart = () => {
         if (runId !== speechRunIdRef.current) return;
+        interviewerSpeakingRef.current = true;
         setInterviewerSpeaking(true);
         avatarHandleRef.current?.startTextLipSync(combinedText);
       };
@@ -793,30 +804,21 @@ export const MockInterviewPage: React.FC = () => {
         setWordPulseCount((c) => c + 1);
         avatarHandleRef.current?.syncCharIndex(ev.charIndex);
       };
-      utt.onend = () => {
-        cleanupWatchdog();
-        if (runId !== speechRunIdRef.current) return;
-        avatarHandleRef.current?.stopLipSync();
-        setInterviewerSpeaking(false);
-        window.setTimeout(() => {
-          if (runId === speechRunIdRef.current) onEndCallback?.();
-        }, 180);
-      };
-      utt.onerror = () => {
-        cleanupWatchdog();
-        if (runId !== speechRunIdRef.current) return;
-        avatarHandleRef.current?.stopLipSync();
-        setInterviewerSpeaking(false);
-        onEndCallback?.();
-      };
+      utt.onend = finishOsSpeech;
+      utt.onerror = finishOsSpeech;
 
-      // Start lip-sync immediately on same frame and speak with zero HTTP wait
+      interviewerSpeakingRef.current = true;
       setInterviewerSpeaking(true);
       avatarHandleRef.current?.startTextLipSync(combinedText);
-      window.speechSynthesis.speak(utt);
+      // 65ms delay after cancel() prevents Chrome from silently dropping Question 2 utterances
+      window.setTimeout(() => {
+        if (runId !== speechRunIdRef.current) return;
+        window.speechSynthesis.speak(utt);
+      }, 65);
     } catch {
       if (runId === speechRunIdRef.current) {
         avatarHandleRef.current?.stopLipSync();
+        interviewerSpeakingRef.current = false;
         setInterviewerSpeaking(false);
         onEndCallback?.();
       }
@@ -837,13 +839,19 @@ export const MockInterviewPage: React.FC = () => {
 
   const stopRecognition = () => {
     shouldListenRef.current = false;
+    isArmingRecRef.current = false;
     recognitionTokenRef.current += 1;
     clearAutoSendTimers();
     const prevRec = recognitionRef.current;
     recognitionRef.current = null;
-    try {
-      prevRec?.abort ? prevRec.abort() : prevRec?.stop();
-    } catch {}
+    if (prevRec) {
+      try {
+        prevRec.onresult = null;
+        prevRec.onerror = null;
+        prevRec.onend = null;
+        prevRec.abort ? prevRec.abort() : prevRec.stop();
+      } catch {}
+    }
     setIsListening(false);
   };
 
@@ -904,12 +912,13 @@ export const MockInterviewPage: React.FC = () => {
     }
     if (micMutedRef.current) return;
 
-    if (!isAutoRestart) {
+    if (interviewerSpeakingRef.current || !isAutoRestart) {
       stopSpeaking();
-      ensureAudioMicMeter();
     }
+    ensureAudioMicMeter();
 
     shouldListenRef.current = true;
+    isArmingRecRef.current = true;
     setMicWarning(null);
     const token = ++recognitionTokenRef.current;
     clearAutoSendTimers();
@@ -926,11 +935,13 @@ export const MockInterviewPage: React.FC = () => {
       } catch {}
     }
 
-    // Small 140ms settle delay prevents Chrome InvalidStateError / dropped mic handle on Windows
+    // Small 160ms settle delay prevents Chrome InvalidStateError / dropped mic handle on Question 2+
     window.setTimeout(() => {
       if (token !== recognitionTokenRef.current || !shouldListenRef.current || micMutedRef.current) {
+        isArmingRecRef.current = false;
         return;
       }
+      isArmingRecRef.current = false;
       try {
         const rec = new SpeechRec();
         rec.continuous = true;
@@ -950,7 +961,6 @@ export const MockInterviewPage: React.FC = () => {
 
           const armFinalCheck = (delayMs: number) => {
             silenceTimerRef.current = window.setTimeout(() => {
-              // If user mic still shows live speech energy, extend wait instead of cutting off
               if (micLevelRef.current > 12) {
                 setAutoSendCountdown(2);
                 armFinalCheck(2000);
@@ -1015,9 +1025,17 @@ export const MockInterviewPage: React.FC = () => {
         recognitionRef.current = rec;
         rec.start();
       } catch {
+        recognitionRef.current = null;
         setIsListening(false);
+        if (shouldListenRef.current && stageRef.current === 'call' && !micMutedRef.current) {
+          window.setTimeout(() => {
+            if (token === recognitionTokenRef.current && shouldListenRef.current) {
+              startRecognition(true);
+            }
+          }, 350);
+        }
       }
-    }, 140);
+    }, 160);
   };
 
   const interruptAndAnswerNow = () => {
