@@ -692,11 +692,11 @@ public class AiController {
             String directorScript =
                     "# AUDIO PROFILE: " + speakerLabel + "\n"
                             + "## THE SCENE\n"
-                            + "A relaxed, warm one-on-one mock interview inside a quiet Bengaluru software office.\n"
+                            + "Sitting across a wooden desk in a quiet Bengaluru software office, having an encouraging one-on-one conversation.\n"
                             + "### DIRECTOR'S NOTES\n"
-                            + "* Accent: Natural urban Indian English (Bengaluru / Mumbai corporate tone), gentle crisp Indian retroflex articulation, completely authentic and never theatrical.\n"
-                            + "* Style & Feeling: Warm vocal smile, genuinely empathetic, encouraging, and expressive like a real human interviewer having a friendly conversation.\n"
-                            + "* Pacing: Calm, unhurried conversational rhythm with soft natural breathing pauses between sentences.\n"
+                            + "* Accent: Authentic educated Indian English (IndE)—syllable-timed clarity retaining full vowels in function words (to, for, that), crisp gentle retroflex T/D stops on technical words (data, database, status, debug), natural Indian corporate hammock-shaped intonation contour—never American schwa-slurred and never theatrical caricature.\n"
+                            + "* Style & Feeling: Warm vocal smile, genuinely empathetic, patient, reassuring human colleague energy.\n"
+                            + "* Pacing: Calm, unhurried rhythm with soft breathing pauses after transitional openers ('Right,', 'Okay,', 'So,').\n"
                             + "#### TRANSCRIPT\n"
                             + "[warm] " + clippedText;
             for (boolean useMinimalCfg : new boolean[]{false, true}) {

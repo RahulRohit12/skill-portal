@@ -204,6 +204,105 @@ export const SkillexAssistant: React.FC = () => {
 
   const [chatOpen, setChatOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [roboOffset, setRoboOffset] = useState<{ x: number; y: number }>(() => {
+    try {
+      const raw = localStorage.getItem('skillex_robo_pos');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed?.x === 'number' && typeof parsed?.y === 'number') {
+          return { x: parsed.x, y: parsed.y };
+        }
+      }
+    } catch {}
+    return { x: 0, y: 0 };
+  });
+  const [isDragging, setIsDragging] = useState(false);
+  const [dragTilt, setDragTilt] = useState(0);
+  const dragStateRef = useRef<{
+    active: boolean;
+    didDrag: boolean;
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+    lastX: number;
+  }>({ active: false, didDrag: false, startX: 0, startY: 0, origX: 0, origY: 0, lastX: 0 });
+  const roboOffsetRef = useRef(roboOffset);
+  useEffect(() => {
+    roboOffsetRef.current = roboOffset;
+  }, [roboOffset]);
+
+  const clampOffset = (x: number, y: number) => {
+    if (typeof window === 'undefined') return { x, y };
+    const maxLeft = Math.max(0, window.innerWidth - 116);
+    const maxUp = Math.max(0, window.innerHeight - 124);
+    return {
+      x: Math.min(8, Math.max(-maxLeft, x)),
+      y: Math.min(8, Math.max(-maxUp, y)),
+    };
+  };
+
+  useEffect(() => {
+    const onResize = () => {
+      setRoboOffset((prev) => clampOffset(prev.x, prev.y));
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const handleRoboPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const cur = roboOffsetRef.current;
+    dragStateRef.current = {
+      active: true,
+      didDrag: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: cur.x,
+      origY: cur.y,
+      lastX: e.clientX,
+    };
+
+    const onMove = (ev: PointerEvent) => {
+      const ds = dragStateRef.current;
+      if (!ds.active) return;
+      const dx = ev.clientX - ds.startX;
+      const dy = ev.clientY - ds.startY;
+      if (!ds.didDrag && Math.hypot(dx, dy) > 6) {
+        ds.didDrag = true;
+        setIsDragging(true);
+        setHovered(false);
+      }
+      if (ds.didDrag) {
+        const vx = ev.clientX - ds.lastX;
+        ds.lastX = ev.clientX;
+        setDragTilt(Math.max(-18, Math.min(18, vx * 1.35)));
+        setRoboOffset(clampOffset(ds.origX + dx, ds.origY + dy));
+      }
+    };
+
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      const ds = dragStateRef.current;
+      ds.active = false;
+      setIsDragging(false);
+      setDragTilt(0);
+      if (ds.didDrag) {
+        try {
+          localStorage.setItem('skillex_robo_pos', JSON.stringify(roboOffsetRef.current));
+        } catch {}
+        window.setTimeout(() => {
+          dragStateRef.current.didDrag = false;
+        }, 60);
+      }
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  };
   const [chatInput, setChatInput] = useState('');
   const [sending, setSending] = useState(false);
   const [showKeyConfig, setShowKeyConfig] = useState(false);
@@ -525,14 +624,28 @@ Instructions:
     <div className="no-print fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40">
       {!chatOpen ? (
         <div
-          className="relative flex items-end justify-end"
+          onPointerDown={handleRoboPointerDown}
+          onDoubleClick={() => {
+            setRoboOffset({ x: 0, y: 0 });
+            try {
+              localStorage.removeItem('skillex_robo_pos');
+            } catch {}
+          }}
+          style={{
+            transform: `translate3d(${roboOffset.x}px, ${roboOffset.y}px, 0) rotate(${dragTilt}deg) scale(${isDragging ? 1.1 : 1})`,
+            transition: isDragging ? 'none' : 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)',
+            touchAction: 'none',
+          }}
+          className={`relative flex items-end justify-end select-none ${
+            isDragging ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
           onMouseEnter={handleRoboHover}
           onMouseLeave={() => setHovered(false)}
         >
           {/* Hover Speech Bubble ("Hi! I am Skillex, I can help you!") */}
           <div
             className={`absolute bottom-[94px] right-0 whitespace-nowrap pointer-events-none transition-all duration-200 origin-bottom-right ${
-              hovered || isSpeaking
+              (hovered || isSpeaking) && !isDragging
                 ? 'opacity-100 translate-y-0 scale-100'
                 : 'opacity-0 translate-y-2 scale-95'
             }`}
@@ -547,19 +660,24 @@ Instructions:
                 )}
               </div>
               <div className="text-[10px] text-zinc-500 dark:text-zinc-400">
-                I can help you! Click to talk
+                Click to talk · Drag me anywhere!
               </div>
             </div>
           </div>
 
           <button
             type="button"
-            onClick={handleOpenChat}
-            className="animate-robo-hover focus:outline-none cursor-pointer transition-transform hover:scale-105 active:scale-95"
-            title="Hi! I am Skillex — Click to talk & navigate"
+            onClick={() => {
+              if (dragStateRef.current.didDrag) return;
+              handleOpenChat();
+            }}
+            className={`focus:outline-none transition-transform active:scale-95 ${
+              isDragging ? '' : 'animate-robo-hover hover:scale-105'
+            } ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+            title="Hi! I am Skillex — Click to talk or drag me anywhere (double-click to reset)"
             aria-label="Open Skillex AI Assistant"
           >
-            <SkillexRobotMascot waving={hovered} speaking={isSpeaking} />
+            <SkillexRobotMascot waving={hovered || isDragging} speaking={isSpeaking || isDragging} />
           </button>
         </div>
       ) : (

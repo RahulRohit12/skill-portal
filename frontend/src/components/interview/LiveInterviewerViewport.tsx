@@ -518,6 +518,13 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
       let baseModelY = 0;
       let faceMeshes: THREE.Mesh[] = [];
       let faceCenter = new THREE.Vector3(0, 1.62, 0);
+      let headBone: THREE.Bone | null = null;
+      let neckBone: THREE.Bone | null = null;
+      let eyeBones: THREE.Bone[] = [];
+      let restHeadQuat = new THREE.Quaternion();
+      let restNeckQuat = new THREE.Quaternion();
+      const eyeRestQuats = new Map<THREE.Bone, THREE.Quaternion>();
+      let smileMorphTargets: Array<{ mesh: THREE.Mesh; idx: number }> = [];
       let loadToken = 0;
       let blinkAt = -1;
       let nextBlinkAt = 2.1;
@@ -525,6 +532,25 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
       let headPitch = 0;
       let headYaw = 0;
       let headRoll = 0;
+      let eyePitch = 0;
+      let eyeYaw = 0;
+      let pointerLookX = 0;
+      let pointerLookY = 0;
+      let saccadeX = 0;
+      let saccadeY = 0;
+      let nextSaccadeAt = 1.8;
+
+      const onPointerMove = (ev: PointerEvent) => {
+        const rect = container.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.42;
+        const nx = THREE.MathUtils.clamp((ev.clientX - cx) / (window.innerWidth * 0.45), -1, 1);
+        const ny = THREE.MathUtils.clamp((ev.clientY - cy) / (window.innerHeight * 0.45), -1, 1);
+        pointerLookX = nx;
+        pointerLookY = ny;
+      };
+      window.addEventListener('pointermove', onPointerMove, { passive: true });
 
       const loader = new GLTFLoader();
       loader.setMeshoptDecoder(MeshoptDecoder);
@@ -563,14 +589,42 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
             modelRoot = root;
             baseModelY = root.position.y;
             faceMeshes = [];
+            headBone = null;
+            neckBone = null;
+            eyeBones = [];
+            eyeRestQuats.clear();
+            smileMorphTargets = [];
             scene.add(root);
 
             const oldMats = new Set<THREE.Material>();
             const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
             root.traverse((obj) => {
+              if ((obj as THREE.Bone).isBone) {
+                const b = obj as THREE.Bone;
+                const bn = b.name.toLowerCase();
+                if (!headBone && /(?:^|[_\s:.])head$/i.test(b.name)) {
+                  headBone = b;
+                  restHeadQuat = b.quaternion.clone();
+                } else if (!neckBone && /(?:^|[_\s:.])neck$/i.test(b.name)) {
+                  neckBone = b;
+                  restNeckQuat = b.quaternion.clone();
+                } else if (/eye$/i.test(b.name) || bn.includes('lefteye') || bn.includes('righteye')) {
+                  if (!eyeBones.includes(b)) {
+                    eyeBones.push(b);
+                    eyeRestQuats.set(b, b.quaternion.clone());
+                  }
+                }
+              }
               const m = obj as THREE.Mesh;
               if (!m.isMesh) return;
-              if (m.morphTargetDictionary) faceMeshes.push(m);
+              if (m.morphTargetDictionary) {
+                faceMeshes.push(m);
+                for (const [mName, mIdx] of Object.entries(m.morphTargetDictionary)) {
+                  if (/smile/i.test(mName)) {
+                    smileMorphTargets.push({ mesh: m, idx: mIdx });
+                  }
+                }
+              }
               const swap = (mat: THREE.Material) => {
                 const enh = enhanceSkinMaterial(m, mat);
                 if (enh !== mat) oldMats.add(mat);
@@ -694,29 +748,38 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
             }
           }
         }
-        // 2. HD Audio Buffer Web Audio spectral formant driver
+        // 2. HD Audio Buffer Web Audio spectral formant driver (sample-rate calibrated Hz bands)
         else if (st.audioPlaying && audioControlRef.current.analyser && audioControlRef.current.freqData) {
           const analyser = audioControlRef.current.analyser;
           const freq = audioControlRef.current.freqData;
           analyser.getByteFrequencyData(freq);
+          const sampleRate = audioControlRef.current.ctx?.sampleRate || 44100;
+          const binHz = sampleRate / analyser.fftSize;
+          const loStart = Math.max(1, Math.floor(110 / binHz));
+          const loEnd = Math.max(loStart + 2, Math.ceil(650 / binHz));
+          const midEnd = Math.max(loEnd + 3, Math.ceil(2400 / binHz));
+          const hiEnd = Math.min(freq.length - 1, Math.max(midEnd + 4, Math.ceil(6500 / binHz)));
+
           let low = 0;
           let mid = 0;
           let high = 0;
-          for (let i = 1; i < 6; i++) low += freq[i];
-          for (let i = 6; i < 18; i++) mid += freq[i];
-          for (let i = 18; i < 42; i++) high += freq[i];
-          const lowN = Math.min(1, low / (5 * 140));
-          const midN = Math.min(1, mid / (12 * 120));
-          const highN = Math.min(1, high / (24 * 85));
+          for (let i = loStart; i < loEnd; i++) low += freq[i];
+          for (let i = loEnd; i < midEnd; i++) mid += freq[i];
+          for (let i = midEnd; i < hiEnd; i++) high += freq[i];
+          const lowN = Math.min(1, low / (Math.max(1, loEnd - loStart) * 135));
+          const midN = Math.min(1, mid / (Math.max(1, midEnd - loEnd) * 110));
+          const highN = Math.min(1, high / (Math.max(1, hiEnd - midEnd) * 75));
           const totalEnergy = lowN * 0.45 + midN * 0.4 + highN * 0.15;
 
-          if (totalEnergy > 0.06) {
+          if (totalEnergy > 0.045) {
             isSpeakingNow = true;
-            targetVisemes.aa = Math.min(0.9, lowN * 0.85);
+            const syllabicMod = 0.85 + 0.15 * Math.sin(t * 14);
+            targetVisemes.aa = Math.min(0.95, lowN * 0.9 * syllabicMod);
             targetVisemes.O = Math.min(0.75, lowN * 0.55);
-            targetVisemes.E = Math.min(0.85, midN * 0.8);
-            targetVisemes.SS = Math.min(0.7, highN * 0.9);
-            if (totalEnergy < 0.16) targetVisemes.PP = 0.5;
+            targetVisemes.E = Math.min(0.88, midN * 0.85);
+            targetVisemes.I = Math.min(0.65, midN * 0.55);
+            targetVisemes.SS = Math.min(0.75, highN * 0.95);
+            if (totalEnergy < 0.14) targetVisemes.PP = 0.45;
           }
         }
 
@@ -724,7 +787,7 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
         for (const v of ALL_VISEMES) {
           const gain = VISEME_GAIN[v] ?? 1;
           const val = (targetVisemes[v] ?? 0) * gain;
-          const speed = dtMs / (v === 'PP' || v === 'FF' ? 65 : 95);
+          const speed = dtMs / (v === 'PP' || v === 'FF' ? 58 : 88);
           setMorphSmooth(`viseme_${v}`, val, speed);
         }
 
@@ -735,48 +798,108 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
           targetVisemes.O ?? 0,
           targetVisemes.U ?? 0
         );
-        setMorphSmooth('jawOpen', 0.14 * vowelOpen * (1 - (targetVisemes.PP ?? 0)), dtMs / 95);
-        setMorphSmooth('mouthPucker', (targetVisemes.U ?? 0) * 0.85 + (targetVisemes.O ?? 0) * 0.5, dtMs / 110);
+        setMorphSmooth('jawOpen', 0.22 * vowelOpen * (1 - (targetVisemes.PP ?? 0)), dtMs / 85);
+        setMorphSmooth('mouthPucker', (targetVisemes.U ?? 0) * 0.85 + (targetVisemes.O ?? 0) * 0.5, dtMs / 100);
+
+        // Warm empathetic facial micro-smile while listening/welcoming
+        const smileTarget = st.thinking ? 0.05 : st.listening ? 0.24 : isSpeakingNow ? 0.14 : 0.18;
+        for (const sm of smileMorphTargets) {
+          const inf = sm.mesh.morphTargetInfluences;
+          if (inf) inf[sm.idx] = THREE.MathUtils.lerp(inf[sm.idx], smileTarget, 1 - Math.exp(-dtSec * 4));
+        }
 
         // Eye blinking + expressive eyebrows
         if (t >= nextBlinkAt) {
           blinkAt = t;
-          const range = st.thinking ? [1.6, 3.8] : isSpeakingNow ? [2.0, 4.4] : [2.6, 5.5];
-          nextBlinkAt = t + 0.18 + range[0] + Math.random() * (range[1] - range[0]);
+          const range = st.thinking ? [1.5, 3.4] : isSpeakingNow ? [1.9, 4.2] : [2.5, 5.2];
+          nextBlinkAt = t + 0.17 + range[0] + Math.random() * (range[1] - range[0]);
         }
-        const blinkElapsed = (t - blinkAt) / 0.18;
+        const blinkElapsed = (t - blinkAt) / 0.17;
         const blinkWeight =
           blinkElapsed >= 1 ? 0 : blinkElapsed < 0.35 ? blinkElapsed / 0.35 : 1 - (blinkElapsed - 0.35) / 0.65;
         setMorphLerp('eyeBlinkLeft', blinkWeight, 1);
         setMorphLerp('eyeBlinkRight', blinkWeight, 1);
 
-        const browTarget = st.thinking ? 0.16 : isSpeakingNow ? 0.08 + 0.06 * vowelOpen : 0.04;
-        browLevel += (browTarget - browLevel) * (1 - Math.exp(-dtMs / 360));
+        const browTarget = st.thinking ? 0.18 : st.listening ? 0.1 : isSpeakingNow ? 0.09 + 0.07 * vowelOpen : 0.05;
+        browLevel += (browTarget - browLevel) * (1 - Math.exp(-dtMs / 320));
         setMorphLerp('browInnerUp', browLevel, 1 - Math.exp(-dtMs / 70));
 
-        // Organic 3D head movement, breathing & attentive nods
-        if (st.nodImpulse > 0) {
-          st.nodImpulse = Math.max(0, st.nodImpulse - dtSec * 2.2);
+        // Realistic human gaze micro-saccades + thinking upward glance + eye-to-eye lock
+        if (t >= nextSaccadeAt) {
+          nextSaccadeAt = t + 1.8 + Math.random() * 2.4;
+          saccadeX = (Math.random() - 0.5) * 0.025;
+          saccadeY = (Math.random() - 0.5) * 0.018;
         }
-        const nodWave = st.nodImpulse > 0 ? Math.sin(st.nodImpulse * Math.PI) * 0.045 : 0;
-        const targetPitch =
-          (isSpeakingNow ? Math.sin(t * 2.1) * 0.022 : Math.sin(t * 0.8) * 0.01) + nodWave;
-        const targetYaw = isSpeakingNow
-          ? Math.sin(t * 1.1) * 0.032
-          : st.listening
-          ? 0.028 * Math.sin(t * 0.5)
-          : 0;
-        const targetRoll = isSpeakingNow ? Math.cos(t * 0.9) * 0.018 : st.listening ? -0.02 : 0;
+        const desiredEyeYaw = st.thinking
+          ? 0.11 + saccadeX
+          : pointerLookX * 0.09 + saccadeX;
+        const desiredEyePitch = st.thinking
+          ? -0.07 + saccadeY
+          : pointerLookY * 0.06 + saccadeY;
+        const eyeSmooth = 1 - Math.exp(-dtSec * 13);
+        eyeYaw += (desiredEyeYaw - eyeYaw) * eyeSmooth;
+        eyePitch += (desiredEyePitch - eyePitch) * eyeSmooth;
 
-        const rotSmooth = 1 - Math.exp(-dtSec * 6.5);
+        const eyeDelta = new THREE.Quaternion().setFromEuler(new THREE.Euler(eyePitch, eyeYaw, 0, 'YXZ'));
+        for (const eb of eyeBones) {
+          const rest = eyeRestQuats.get(eb);
+          if (rest) eb.quaternion.copy(rest).multiply(eyeDelta);
+        }
+
+        // Organic 3D head/neck pivot, breathing & attentive nods (pivoting at neck/head, NOT feet!)
+        if (st.nodImpulse > 0) {
+          st.nodImpulse = Math.max(0, st.nodImpulse - dtSec * 2.1);
+        }
+        const nodWave = st.nodImpulse > 0 ? Math.sin(st.nodImpulse * Math.PI) * 0.075 : 0;
+        const targetPitch =
+          (st.thinking
+            ? -0.035
+            : isSpeakingNow
+            ? Math.sin(t * 2.1) * 0.032 + vowelOpen * 0.025
+            : st.listening
+            ? Math.sin(t * 1.1) * 0.015 + 0.015
+            : Math.sin(t * 0.8) * 0.01) +
+          nodWave +
+          pointerLookY * 0.04;
+        const targetYaw = st.thinking
+          ? 0.065
+          : isSpeakingNow
+          ? Math.sin(t * 1.05) * 0.048 + pointerLookX * 0.045
+          : st.listening
+          ? 0.032 * Math.sin(t * 0.55) + pointerLookX * 0.06
+          : pointerLookX * 0.04;
+        const targetRoll = st.thinking
+          ? -0.045
+          : isSpeakingNow
+          ? Math.cos(t * 0.9) * 0.028
+          : st.listening
+          ? -0.042
+          : 0.012 * Math.sin(t * 0.4);
+
+        const rotSmooth = 1 - Math.exp(-dtSec * 6.2);
         headPitch += (targetPitch - headPitch) * rotSmooth;
         headYaw += (targetYaw - headYaw) * rotSmooth;
         headRoll += (targetRoll - headRoll) * rotSmooth;
 
-        if (modelRoot) {
-          // Rotate gently around neck/camera look without losing framing
-          modelRoot.rotation.set(headPitch * 0.45, headYaw, headRoll * 0.55);
-          modelRoot.position.y = baseModelY + Math.sin(t * 1.5) * 0.0022;
+        if (neckBone || headBone) {
+          if (neckBone) {
+            const neckDelta = new THREE.Quaternion().setFromEuler(
+              new THREE.Euler(headPitch * 0.35, headYaw * 0.35, headRoll * 0.35, 'YXZ')
+            );
+            neckBone.quaternion.copy(restNeckQuat).multiply(neckDelta);
+          }
+          if (headBone) {
+            const headDelta = new THREE.Quaternion().setFromEuler(
+              new THREE.Euler(headPitch * 0.65, headYaw * 0.65, headRoll * 0.65, 'YXZ')
+            );
+            headBone.quaternion.copy(restHeadQuat).multiply(headDelta);
+          }
+          if (modelRoot) {
+            modelRoot.position.y = baseModelY + Math.sin(t * 1.55) * 0.0024;
+          }
+        } else if (modelRoot) {
+          modelRoot.rotation.set(headPitch * 0.35, headYaw * 0.7, headRoll * 0.45);
+          modelRoot.position.y = baseModelY + Math.sin(t * 1.55) * 0.0024;
         }
 
         renderer.render(scene, camera);
@@ -787,6 +910,7 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
 
       return () => {
         disposed = true;
+        window.removeEventListener('pointermove', onPointerMove);
         cancelAnimationFrame(rafId);
         resizeObs.disconnect();
         stopAudioPlayback();

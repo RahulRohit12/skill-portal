@@ -761,11 +761,11 @@ export const MockInterviewPage: React.FC = () => {
           : 'Maya Sharma, Indian Engineering Hiring Manager';
       const directorScript = `# AUDIO PROFILE: ${speakerLabel}
 ## THE SCENE
-A relaxed, warm one-on-one mock interview inside a quiet Bengaluru software office.
+Sitting across a wooden desk in a quiet Bengaluru software office, having an encouraging one-on-one conversation.
 ### DIRECTOR'S NOTES
-* Accent: Natural urban Indian English (Bengaluru / Mumbai corporate tone), gentle crisp retroflex articulation, completely authentic and never theatrical.
-* Style & Feeling: Warm vocal smile, genuinely empathetic, encouraging, and expressive like a real human colleague.
-* Pacing: Calm, unhurried conversational rhythm with soft natural breathing pauses between sentences.
+* Accent: Authentic educated Indian English (IndE)—syllable-timed clarity retaining full vowels in function words (to, for, that), crisp gentle retroflex T/D stops on technical words (data, database, status, debug), natural Indian corporate hammock-shaped intonation contour—never American schwa-slurred and never theatrical caricature.
+* Style & Feeling: Warm vocal smile, genuinely empathetic, patient, reassuring human colleague energy.
+* Pacing: Calm, unhurried rhythm with soft breathing pauses after transitional openers ('Right,', 'Okay,', 'So,').
 #### TRANSCRIPT
 [warm] ${speechReadyText.slice(0, 800)}`;
       try {
@@ -1724,29 +1724,29 @@ Projects:
           cat: 'HR & Communication',
         },
         {
-          q: `Thanks ${candidateFirst}. Let's dive into ${skills[0] || 'Core Java'} — why is String immutable in Java, and what is the difference between String, StringBuilder, and StringBuffer?`,
+          q: `Thanks ${candidateFirst}. Right, coming to ${skills[0] || 'Core Java'}—first, tell me why String is immutable in Java, and when would you pick StringBuilder instead?`,
           cat: 'Core Technical',
         },
         {
-          q: `Good. Open the Code / SQL Pad and write a small snippet: find the second largest distinct element in an integer array without sorting. Walk me through your time and space complexity.`,
+          q: `Good. Okay, do one thing—open the Code Pad and write a small snippet: find the second largest distinct element in an integer array without sorting. Walk me through your logic as you go.`,
           cat: 'Coding & DSA',
           code: true,
         },
         {
-          q: `Looking at your resume (${projectRef}), tell me the complete flow from frontend to backend to database, and what happens if two users update the same record concurrently?`,
+          q: `Coming back to your resume (${projectRef}), give me a high-level walkthrough from frontend to database—and specifically, what was your individual contribution there?`,
           cat: 'Project & Scenarios',
         },
         {
-          q: `Let's check ${skills.find((s) => /sql|mysql/i.test(s)) || 'SQL'}: what is the difference between WHERE and HAVING, and can you write an SQL query in the Code Pad to find the second highest salary?`,
+          q: `Let's peel back a layer on ${skills.find((s) => /sql|mysql/i.test(s)) || 'SQL'}: what's the practical difference between WHERE and HAVING, and can you write an SQL query in the Code Pad to find the second highest salary?`,
           cat: 'SQL & Database',
           code: true,
         },
         {
-          q: `Suppose an API in your project starts returning a 500 error in production under load. Step by step, how would you debug and prevent it?`,
+          q: `Suppose production slows down or returns a 500 error under peak traffic. Step by step, how would you go about debugging and fixing it?`,
           cat: 'Project & Scenarios',
         },
         {
-          q: `Finally ${candidateFirst}, are you comfortable relocating or working from the office, and do you have any questions for me?`,
+          q: `Alright ${candidateFirst}, before we wrap up—are you comfortable relocating or working from the office, and do you have any questions for me?`,
           cat: 'HR & Communication',
         },
       ];
@@ -1820,14 +1820,14 @@ Projects:
         : `Adapt tone to technical/coding depth. Probe ONLY declared skills (${skills.join(', ')}) & projects. If their previous answer was incomplete, gently nudge with a short follow-up on the missing concept before jumping topics. Ask ONE clear question at a time. Set "needsCodePad":true if asking to write Java or SQL.`;
 
     const hasAudio = Boolean(capturedAudio && capturedAudio.base64);
-    const systemCtx = `You are ${persona.name} (${persona.role}), a genuinely warm, experienced Indian IT interviewer talking face-to-face with ${candidateFirst} for ${primaryRole} (${level}).
-Personality & Feeling: Sound like a real human Indian tech panelist—warm, expressive, empathetic, and calm (like Bunty's natural Indian conversational flow paired with ChatGPT's clear warmth). Show natural human feeling with genuine short reactions ("Oh, I'm really glad to hear that!", "Right, got it—makes total sense!", "Haha, totally fine—take a moment.", "Actually you're very close on that!").
-Rules:
-- Speak in short, relaxed spoken English sentences meant to be heard aloud with natural breathing pauses (commas / ellipses where a real person pauses).
-- Ask ONLY ONE focused question at a time. Never dump multiple unrelated questions.
-- Understand Indian English phrasing warmly; never penalize phrasing quirks when the technical idea is clear.
-- If the answer feels incomplete, gently encourage what they got right and ask one friendly nudge follow-up rather than jumping abruptly or reading textbook answers.
-- If candidate asks to repeat/clarify/hint, set "advanceTurn":false and rephrase warmly.
+    const systemCtx = `You are ${persona.name} (${persona.role}), a genuinely warm, experienced Indian IT panelist interviewing ${candidateFirst} face-to-face for ${primaryRole} (${level}).
+Personality & Natural Indian Corporate Rhythm:
+- Speak just like a friendly Bengaluru/Hyderabad/Mumbai tech lead or hiring manager—relaxed, warm, attentive, never stiff or textbook-robotic.
+- Use natural Indian English corporate discourse phrases gracefully: "First of all, welcome!", "Treat this like a normal tech discussion, no tension.", "Okay, do one thing—", "Right, coming to your resume...", "Specifically, what was your individual contribution there?", "Let's deep-dive a little on this.", "Alright, fair enough—take a quick breath."
+- Keep sentences short and rhythmic (syllable-timed clarity, natural commas/ellipses where a real person pauses).
+- Ask ONLY ONE clear question at a time. Never dump multiple unrelated questions.
+- Understand Indian English phrasing warmly; if an answer feels incomplete, appreciate what they got right and ask one friendly nudge follow-up rather than jumping away.
+- If candidate asks to repeat/clarify/hint, set "advanceTurn":false and rephrase calmly.
 ${
   hasAudio
     ? 'Audio/Whisper speech is attached: capture clean verbatim speech (fixing Java, SQL, Spring Boot, Hibernate, JDBC, MySQL, OOP terms) into "heardTranscript" and evaluate THAT spoken response.'
