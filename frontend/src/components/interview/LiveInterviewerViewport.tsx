@@ -587,12 +587,17 @@ export const LiveInterviewerViewport = forwardRef<LiveInterviewerHandle, LiveInt
         camera.aspect = w / h;
 
         const fovHalfTan = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-        const span = Math.max(0.41, 0.31 / Math.max(0.5, camera.aspect));
+        // Keep head & shoulders crisp and centered across both narrow mobile screens and wide desktop panels
+        const span =
+          camera.aspect < 1.15
+            ? Math.max(0.37, 0.36 / Math.max(0.75, camera.aspect))
+            : Math.max(0.41, 0.31 / Math.max(0.5, camera.aspect));
         const dist = span / fovHalfTan;
         camera.far = Math.max(10, dist + 2);
         camera.updateProjectionMatrix();
-        camera.position.set(faceCenter.x, faceCenter.y + 0.025, faceCenter.z + dist);
-        camera.lookAt(faceCenter.x, faceCenter.y - 0.015, faceCenter.z);
+        const yOffset = camera.aspect < 1.15 ? 0.015 : 0.025;
+        camera.position.set(faceCenter.x, faceCenter.y + yOffset, faceCenter.z + dist);
+        camera.lookAt(faceCenter.x, faceCenter.y - 0.012, faceCenter.z);
       };
 
       const loadAvatar = (url: string) => {

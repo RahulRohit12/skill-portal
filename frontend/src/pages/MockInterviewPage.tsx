@@ -132,6 +132,9 @@ const CURRICULUM_STAGES: CurriculumStageMeta[] = [
   },
 ];
 
+const IS_MOBILE_DEVICE =
+  typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
 const TECH_WORD_HINT_RE =
   /\b(java|jvm|jre|jdk|jdbc|sql|mysql|mongodb|spring|hibernate|react|javascript|typescript|python|hashmap|hashset|arraylist|linkedlist|polymorphism|encapsulation|inheritance|abstraction|interface|constructor|exception|multithreading|thread|servlet|jsp|rest|api|dsa|oop|git|stack|queue|heap|stringbuilder)\b/i;
 
@@ -1498,7 +1501,30 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
     }, 1000);
   };
 
+  const releaseAudioTracksForBrowserSpeech = () => {
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+    }
+    if (audioCtxRef.current) {
+      audioCtxRef.current.close().catch(() => {});
+      audioCtxRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getAudioTracks().forEach((tr) => {
+        try {
+          tr.stop();
+        } catch {}
+        streamRef.current?.removeTrack(tr);
+      });
+    }
+  };
+
   const ensureAudioMicMeter = async () => {
+    if (IS_MOBILE_DEVICE && sttModeRef.current === 'browser') {
+      // Android/iOS OS gives exclusive hardware mic access: never hold getUserMedia audio open alongside native SpeechRecognition
+      return;
+    }
     const hasLiveAudio = Boolean(streamRef.current?.getAudioTracks().some((t) => t.readyState === 'live'));
     if (hasLiveAudio || !navigator.mediaDevices?.getUserMedia) return;
     try {
@@ -1690,13 +1716,17 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
       return;
     }
 
-    // Never run MediaRecorder alongside Web SpeechRecognition (prevents Windows WASAPI mic capture lock)
+    // Never run MediaRecorder alongside Web SpeechRecognition (prevents Windows WASAPI & Android mic lock)
     stopAudioBackupLoop();
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       try {
         mediaRecorderRef.current.stop();
       } catch {}
       mediaRecorderRef.current = null;
+    }
+    if (IS_MOBILE_DEVICE) {
+      // Free WebAudio/getUserMedia audio track on mobile so Google/Apple SpeechRecognition never throws "can't record"
+      releaseAudioTracksForBrowserSpeech();
     }
 
     if (!isAutoRestart) {
@@ -1810,7 +1840,7 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
             speechLangRef.current = 'en-US';
             setSpeechLang('en-US');
             setMicWarning('Switched speech accent to en-US for browser compatibility.');
-          } else if (errCode === 'network' || errCode === 'service-not-allowed') {
+          } else if (errCode === 'network' || errCode === 'service-not-allowed' || errCode === 'audio-capture' || errCode === 'aborted') {
             const canTranscribeAudio = Boolean(
               aiConfigRef.current.groqKey.trim() ||
                 aiConfigRef.current.geminiKey.trim() ||
@@ -1820,16 +1850,14 @@ Sitting across a wooden desk in a quiet Bengaluru software office, having an enc
             if (canTranscribeAudio) {
               setSttMode('audio-backup');
               sttModeRef.current = 'audio-backup';
-              setMicWarning(`Browser STT (${errCode}) offline — switched to Audio AI Transcription.`);
+              setMicWarning(`Mobile/Browser STT (${errCode}) busy — switched to Audio AI Transcription.`);
               startAudioBackupListening();
-            } else {
+            } else if (errCode === 'audio-capture') {
+              releaseAudioTracksForBrowserSpeech();
+              setMicWarning('Mic capture busy on this device — freed background audio tap, tap Speak Answer to retry.');
+            } else if (errCode !== 'aborted') {
               shouldListenRef.current = false;
-              setMicWarning(`Browser speech unreachable (${errCode}). Check connection/Chrome or add a free Groq/Gemini key.`);
-            }
-          } else if (errCode === 'audio-capture') {
-            setMicWarning('Mic capture conflict detected — releasing extra mic tap and retrying...');
-            if (streamRef.current) {
-              streamRef.current.getAudioTracks().forEach((t) => t.stop());
+              setMicWarning(`Browser speech unreachable (${errCode}). Check mic permissions or add a free Groq/Gemini key.`);
             }
           }
         };
@@ -2502,6 +2530,23 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
     setInterviewerReaction('');
     setLastLatencyMs(null);
     setEvaluating(true);
+    const canAudioStt = Boolean(
+      aiConfigRef.current.groqKey.trim() ||
+        aiConfigRef.current.geminiKey.trim() ||
+        serverProviders.groq ||
+        serverProviders.gemini
+    );
+    if (IS_MOBILE_DEVICE) {
+      if (canAudioStt) {
+        // On Android/iOS phones, Audio AI + RMS VAD avoids "Google can't record you" hardware mic contention
+        setSttMode('audio-backup');
+        sttModeRef.current = 'audio-backup';
+      } else {
+        setSttMode('browser');
+        sttModeRef.current = 'browser';
+        releaseAudioTracksForBrowserSpeech();
+      }
+    }
     if (!micMutedRef.current) {
       ensureAudioMicMeter();
     }
@@ -3311,36 +3356,61 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
       {stage === 'call' && (
         <div className="space-y-4">
           {/* Top Call Bar */}
-          <div className="px-4 py-3 rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <img
-                src={persona.imageUrl}
-                alt={persona.name}
-                className="w-9 h-9 rounded-full object-cover border border-emerald-500/50"
-              />
-              <div>
-                <div className="text-xs font-semibold text-zinc-900 dark:text-white flex items-center gap-2">
-                  <span>{persona.name} · {persona.role}</span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-semibold">
-                    <span className={`w-1.5 h-1.5 rounded-full ${isPaused ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse'}`} />
-                    {isPaused ? 'Paused' : 'Live'}
-                  </span>
+          <div className="px-3 sm:px-4 py-2.5 sm:py-3 rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <img
+                  src={persona.imageUrl}
+                  alt={persona.name}
+                  className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover border border-emerald-500/50 shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-zinc-900 dark:text-white flex items-center gap-1.5 flex-wrap">
+                    <span className="truncate">{persona.name}</span>
+                    <span className="hidden md:inline text-zinc-400">· {persona.role}</span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[10px] font-semibold">
+                      <span className={`w-1.5 h-1.5 rounded-full ${isPaused ? 'bg-amber-500' : 'bg-emerald-500 animate-pulse'}`} />
+                      {isPaused ? 'Paused' : 'Live'}
+                    </span>
+                  </div>
+                  <div className="text-[10px] sm:text-[11px] text-zinc-500 dark:text-zinc-400 flex flex-wrap items-center gap-1.5">
+                    <span>Q {questionIndex}/{totalQuestions}</span>
+                    <span>·</span>
+                    <span className="font-medium text-zinc-700 dark:text-zinc-300 truncate max-w-[175px] sm:max-w-none">
+                      Stage {currentStage}/7: {CURRICULUM_STAGES[currentStage - 1]?.title || focusType}
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-[10px] font-semibold">
+                      {difficultyTier}
+                    </span>
+                    <span className="hidden md:inline text-[10px] opacity-75">· {activeVoiceLabel}</span>
+                  </div>
                 </div>
-                <div className="text-[11px] text-zinc-500 dark:text-zinc-400 flex flex-wrap items-center gap-2">
-                  <span>Question {questionIndex} of {totalQuestions}</span>
-                  <span>·</span>
-                  <span className="font-medium text-zinc-700 dark:text-zinc-300">
-                    Stage {currentStage}/7: {CURRICULUM_STAGES[currentStage - 1]?.title || focusType}
-                  </span>
-                  <span className="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-[10px] font-semibold">
-                    {difficultyTier}
-                  </span>
-                  <span className="hidden md:inline text-[10px] opacity-75">· {activeVoiceLabel}</span>
-                </div>
+              </div>
+
+              {/* Mobile-quick timer + Pause + End in first row */}
+              <div className="flex sm:hidden items-center gap-1.5 shrink-0">
+                <span className="px-2 py-1 rounded-lg bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-[11px] font-mono font-semibold text-zinc-900 dark:text-white tabular-nums">
+                  {formatTimer(secondsLeft)}
+                </span>
+                <button
+                  type="button"
+                  onClick={togglePauseInterview}
+                  className="p-1.5 rounded-lg bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-zinc-800 dark:text-zinc-200 cursor-pointer"
+                  aria-label={isPaused ? 'Resume interview' : 'Pause interview'}
+                >
+                  {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={finishInterview}
+                  className="px-2.5 py-1.5 rounded-lg bg-red-600 text-white text-[11px] font-semibold cursor-pointer"
+                >
+                  End
+                </button>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               {lastLatencyMs !== null && (
                 <span
                   title="Last AI response turnaround & active model"
@@ -3356,7 +3426,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                 onClick={() =>
                   setSpeechPace((p) => (p === 'calm' ? 'natural' : p === 'natural' ? 'brisk' : 'calm'))
                 }
-                className="px-2.5 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-[11px] font-semibold text-zinc-700 dark:text-zinc-200 cursor-pointer"
+                className="px-2.5 py-1 sm:py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-[10px] sm:text-[11px] font-semibold text-zinc-700 dark:text-zinc-200 cursor-pointer"
                 title="Adjust interviewer speaking pace (Slow & Clear, Natural, Brisk)"
               >
                 Pace: {speechPace === 'calm' ? 'Slow & Clear' : speechPace === 'natural' ? 'Natural' : 'Brisk'}
@@ -3365,13 +3435,13 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
               <button
                 type="button"
                 onClick={() => setVoiceMode((m) => (m === 'hd' ? 'realtime' : 'hd'))}
-                className="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-[11px] font-semibold text-zinc-700 dark:text-zinc-200 cursor-pointer"
+                className="px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-[10px] sm:text-[11px] font-semibold text-zinc-700 dark:text-zinc-200 cursor-pointer"
                 title="Switch between ElevenLabs/Gemini Neural Indian voice and 0ms browser voice"
               >
-                {voiceMode === 'hd' ? 'Neural Indian Voice' : 'Instant Voice (0ms)'}
+                {voiceMode === 'hd' ? 'Neural Voice' : 'Instant (0ms)'}
               </button>
 
-              <span className="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-xs font-mono font-semibold text-zinc-900 dark:text-white tabular-nums flex items-center gap-1.5">
+              <span className="hidden sm:flex px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-xs font-mono font-semibold text-zinc-900 dark:text-white tabular-nums items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
                 {formatTimer(secondsLeft)}
               </span>
@@ -3379,7 +3449,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
               <button
                 type="button"
                 onClick={() => setCaptionsOn((v) => !v)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-[10px] sm:text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
                   captionsOn
                     ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-950'
                     : 'bg-zinc-100 dark:bg-[#1b1b1e] text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-[#2a2a30]'
@@ -3392,7 +3462,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
               <button
                 type="button"
                 onClick={() => setShowTranscript((v) => !v)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl text-[10px] sm:text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
                   showTranscript
                     ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-950'
                     : 'bg-zinc-100 dark:bg-[#1b1b1e] text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-[#2a2a30]'
@@ -3405,7 +3475,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
               <button
                 type="button"
                 onClick={togglePauseInterview}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer border transition-colors ${
+                className={`hidden sm:flex px-3 py-1.5 rounded-xl text-xs font-semibold items-center gap-1.5 cursor-pointer border transition-colors ${
                   isPaused
                     ? 'bg-emerald-600 border-emerald-500 text-white'
                     : 'bg-zinc-100 dark:bg-[#1b1b1e] border-zinc-200 dark:border-[#2a2a30] text-zinc-800 dark:text-zinc-200'
@@ -3419,7 +3489,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
               <button
                 type="button"
                 onClick={finishInterview}
-                className="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                className="hidden sm:flex px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-semibold items-center gap-1.5 cursor-pointer"
               >
                 <PhoneOff className="w-3.5 h-3.5" />
                 <span>End</span>
@@ -3428,10 +3498,10 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-            <div className={`${showTranscript ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-4`}>
-              {/* Video Stage */}
-              <div className="relative aspect-video min-h-[360px] rounded-2xl overflow-hidden bg-[#09090b] border border-zinc-300 dark:border-[#26262a] shadow-2xl">
-            {/* Real-Time 3D WebGL Talking Interviewer Model (CNN Audio Visemes + Natural Blinks) */}
+            <div className={`${showTranscript ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-3 sm:space-y-4`}>
+              {/* Video Stage: Unobstructed avatar frame on mobile, wide 16:9 w/ captions on desktop */}
+              <div className="relative w-full aspect-[4/3] sm:aspect-video min-h-[255px] sm:min-h-[380px] rounded-2xl overflow-hidden bg-[#0b0b0d] border border-zinc-300 dark:border-[#26262a] shadow-2xl">
+            {/* Real-Time 3D WebGL Talking Interviewer Model */}
             <LiveInterviewerViewport
               ref={avatarHandleRef}
               personaId={persona.id}
@@ -3444,21 +3514,21 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
             />
 
             {/* Subtle studio vignette */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-black/25 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/20 pointer-events-none" />
 
             {/* Auto-Send 2.5s VAD Silence Countdown Banner */}
             {autoSendCountdown !== null && (
-              <div className="absolute top-14 left-1/2 -translate-x-1/2 z-20 px-4 py-1.5 rounded-full bg-emerald-600/95 text-white text-xs font-semibold shadow-xl flex items-center gap-3 animate-fade-up">
-                <span>Silence detected · Submitting in {autoSendCountdown}s</span>
+              <div className="absolute top-11 sm:top-14 left-1/2 -translate-x-1/2 z-20 max-w-[92%] px-3 sm:px-4 py-1.5 rounded-full bg-emerald-600/95 text-white text-[11px] sm:text-xs font-semibold shadow-xl flex items-center gap-2 sm:gap-3 animate-fade-up whitespace-nowrap">
+                <span>Sending in {autoSendCountdown}s</span>
                 <button
                   type="button"
                   onClick={() => {
                     clearAutoSendTimers();
                     lastSpeechActivityAtRef.current = Date.now() + 2500;
                   }}
-                  className="px-2 py-0.5 rounded bg-black/25 hover:bg-black/40 text-[11px] font-bold cursor-pointer"
+                  className="px-2 py-0.5 rounded bg-black/25 hover:bg-black/40 text-[10px] sm:text-[11px] font-bold cursor-pointer"
                 >
-                  Keep Speaking
+                  Wait
                 </button>
                 <button
                   type="button"
@@ -3466,7 +3536,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                     clearAutoSendTimers();
                     handleSubmitAnswer();
                   }}
-                  className="underline text-[11px] font-bold cursor-pointer"
+                  className="underline text-[10px] sm:text-[11px] font-bold cursor-pointer"
                 >
                   Send now
                 </button>
@@ -3474,20 +3544,20 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
             )}
 
             {/* Top-left REC + Question Progress Pill */}
-            <div className="absolute top-4 left-4 right-4 flex items-center justify-between pointer-events-none">
-              <div className="px-3 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-white text-xs font-semibold flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+            <div className="absolute top-2.5 left-2.5 right-2.5 sm:top-4 sm:left-4 sm:right-4 flex items-center justify-between pointer-events-none">
+              <div className="px-2.5 sm:px-3 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-white text-[10px] sm:text-xs font-semibold flex items-center gap-1.5 sm:gap-2">
+                <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-red-500 animate-pulse" />
                 <span>REC {formatTimer(elapsedSeconds)}</span>
               </div>
 
-              <div className="px-3 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-white text-xs font-semibold">
+              <div className="px-2.5 sm:px-3 py-1 rounded-full bg-black/70 backdrop-blur-md border border-white/15 text-white text-[10px] sm:text-xs font-semibold">
                 Question {questionIndex} of {totalQuestions}
               </div>
             </div>
 
-            {/* Bottom-left Captions + Equalizer Waveform (like Huru Screenshot 9) */}
+            {/* Desktop Floating Captions + Equalizer Waveform (hidden on mobile so avatar face stays 100% clear) */}
             {captionsOn && (
-              <div className="absolute bottom-4 left-4 right-4 sm:right-64 max-w-2xl rounded-2xl bg-black/75 backdrop-blur-md border border-white/15 p-4 text-white space-y-2.5">
+              <div className="hidden sm:block absolute bottom-4 left-4 right-64 max-w-2xl rounded-2xl bg-black/75 backdrop-blur-md border border-white/15 p-4 text-white space-y-2.5">
                 {interviewerReaction && (
                   <div className="text-[11px] text-emerald-300 font-medium">
                     {persona.name.split(' ')[0]}: {interviewerReaction}
@@ -3497,7 +3567,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                 <div className="text-[10px] uppercase tracking-wider text-zinc-300 font-semibold flex items-center gap-2">
                   <span>{focusType}</span>
                   {interviewerSpeaking && (
-                    <span className="text-sky-300 animate-pulse">· Speaking</span>
+                    <span className="text-amber-300 animate-pulse">· Speaking</span>
                   )}
                   {evaluating && (
                     <span className="text-amber-300 animate-pulse">· Reviewing answer...</span>
@@ -3534,8 +3604,8 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
               </div>
             )}
 
-            {/* Bottom-right Student Self-View PiP Webcam */}
-            <div className="hidden sm:block absolute bottom-4 right-4 w-52 aspect-video rounded-xl overflow-hidden bg-zinc-900 border-2 border-white/25 shadow-2xl">
+            {/* Self-View PiP Webcam (Compact corner card on mobile, full PiP on desktop) */}
+            <div className="absolute bottom-2.5 right-2.5 sm:bottom-4 sm:right-4 w-20 sm:w-52 aspect-[3/4] sm:aspect-video rounded-xl overflow-hidden bg-zinc-900 border border-white/25 sm:border-2 shadow-2xl">
               {mediaEnabled && !camMuted ? (
                 <video
                   ref={callVideoRef}
@@ -3545,17 +3615,63 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                   className="w-full h-full object-cover scale-x-[-1]"
                 />
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center text-zinc-400 text-[11px] gap-1">
-                  <VideoOff className="w-4 h-4" />
-                  <span>{candidateFirst}</span>
+                <div className="w-full h-full flex flex-col items-center justify-center text-zinc-400 text-[10px] sm:text-[11px] gap-1">
+                  <VideoOff className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  <span className="truncate max-w-[90%]">{candidateFirst}</span>
                 </div>
               )}
-              <div className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/70 text-[9px] text-white font-semibold flex items-center gap-1">
+              <div className="absolute top-1 left-1 sm:top-1.5 sm:left-1.5 px-1.5 py-0.5 rounded bg-black/70 text-[8px] sm:text-[9px] text-white font-semibold flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                 You
               </div>
             </div>
           </div>
+
+          {/* Mobile Question & Waveform Card (Cleanly below video so mobile 3D avatar is 100% unobstructed) */}
+          {captionsOn && (
+            <div className="sm:hidden p-3.5 rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] space-y-2">
+              {interviewerReaction && (
+                <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+                  {persona.name.split(' ')[0]}: {interviewerReaction}
+                </div>
+              )}
+              <div className="flex items-center justify-between text-[10px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold">
+                <span>Stage {currentStage}/7 · {difficultyTier}</span>
+                {interviewerSpeaking ? (
+                  <span className="text-amber-500 animate-pulse">AI Speaking</span>
+                ) : evaluating ? (
+                  <span className="text-amber-500 animate-pulse">Evaluating...</span>
+                ) : isListening ? (
+                  <span className="text-emerald-500">Listening</span>
+                ) : null}
+              </div>
+              <p className="text-sm font-semibold leading-snug text-zinc-900 dark:text-white">
+                &ldquo;{currentQuestion || 'Joining interview room...'}&rdquo;
+              </p>
+              <div className="flex items-center gap-1 h-5 pt-0.5">
+                {Array.from({ length: 24 }).map((_, i) => {
+                  const wavePx = interviewerSpeaking
+                    ? 4 + Math.round(Math.abs(Math.sin((wordPulseCount + 1) * 0.8 + i * 0.55)) * 13)
+                    : isListening && !micMuted && !isPaused
+                    ? Math.min(18, micSpectrum[i] ?? 4)
+                    : 3;
+                  return (
+                    <span
+                      key={i}
+                      className={`flex-1 rounded-full transition-all duration-75 ${
+                        interviewerSpeaking
+                          ? 'bg-amber-400'
+                          : isListening && !micMuted && !isPaused
+                          ? 'bg-emerald-500'
+                          : 'bg-zinc-300 dark:bg-zinc-700'
+                      }`}
+                      style={{ height: `${wavePx}px` }}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           {/* Live Coding / SQL Scratchpad (collapsible when interviewer asks code/query) */}
           {showCodePad && (
