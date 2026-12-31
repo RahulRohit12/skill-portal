@@ -27,9 +27,12 @@ export const StudentAiKeysModal: React.FC<StudentAiKeysModalProps> = ({
     config.activeProvider !== 'auto' ? config.activeProvider : null
   );
   const [cfAccountId, setCfAccountId] = useState<string>(config.cloudflareAccountId || '');
-  const [showVoiceExtra, setShowVoiceExtra] = useState<boolean>(Boolean(config.elevenLabsKey));
+  const [showVoiceExtra, setShowVoiceExtra] = useState<boolean>(
+    Boolean(config.elevenLabsKey || config.sarvamKey)
+  );
   const [elevenKey, setElevenKey] = useState<string>(config.elevenLabsKey || '');
   const [elevenVoiceId, setElevenVoiceId] = useState<string>(config.elevenVoiceId || '');
+  const [sarvamKey, setSarvamKey] = useState<string>(config.sarvamKey || '');
 
   const [checking, setChecking] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -54,6 +57,7 @@ export const StudentAiKeysModal: React.FC<StudentAiKeysModalProps> = ({
         ...config,
         elevenLabsKey: elevenKey.trim(),
         elevenVoiceId: elevenVoiceId.trim(),
+        sarvamKey: sarvamKey.trim(),
       },
       manualProvider || undefined,
       cfAccountId
@@ -224,23 +228,30 @@ export const StudentAiKeysModal: React.FC<StudentAiKeysModalProps> = ({
           className="inline-flex items-center gap-1 text-[10px] text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
         >
           {showVoiceExtra ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-          <span>Optional: ElevenLabs Bunty Studio Voice Key</span>
+          <span>Optional: Studio Indian Voice Key (Sarvam / ElevenLabs Bunty)</span>
         </button>
 
         {showVoiceExtra && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
+            <input
+              type="password"
+              value={sarvamKey}
+              onChange={(e) => setSarvamKey(e.target.value)}
+              placeholder="Sarvam AI Key (en-IN Kavya/Shubh)"
+              className="w-full px-3 py-1.5 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2e2e36] text-zinc-900 dark:text-white outline-none text-[11px]"
+            />
             <input
               type="password"
               value={elevenKey}
               onChange={(e) => setElevenKey(e.target.value)}
-              placeholder="ElevenLabs API Key (optional)"
+              placeholder="ElevenLabs Key (optional)"
               className="w-full px-3 py-1.5 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2e2e36] text-zinc-900 dark:text-white outline-none text-[11px]"
             />
             <input
               type="text"
               value={elevenVoiceId}
               onChange={(e) => setElevenVoiceId(e.target.value)}
-              placeholder="Voice ID (blank = Bunty / Monika)"
+              placeholder="ElevenLabs Voice ID"
               className="w-full px-3 py-1.5 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2e2e36] text-zinc-900 dark:text-white outline-none font-mono text-[11px]"
             />
           </div>

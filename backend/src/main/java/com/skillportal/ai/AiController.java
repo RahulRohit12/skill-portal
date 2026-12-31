@@ -80,6 +80,9 @@ public class AiController {
     @Value("${CLOUDFLARE_ACCOUNT_ID:}")
     private String serverCloudflareAccountId;
 
+    @Value("${SARVAM_API_KEY:}")
+    private String serverSarvamKey;
+
     private final ObjectMapper objectMapper;
     private final HttpClient httpClient;
 
@@ -109,6 +112,7 @@ public class AiController {
         providers.put("cloudflare", (serverCloudflareToken != null && !serverCloudflareToken.isBlank())
                 && (serverCloudflareAccountId != null && !serverCloudflareAccountId.isBlank()));
         providers.put("elevenlabs", elevenConfigured);
+        providers.put("sarvam", serverSarvamKey != null && !serverSarvamKey.isBlank());
 
         return ResponseEntity.ok(ApiResponse.success(Map.of(
                 "serverKeyConfigured", configured,
@@ -589,14 +593,14 @@ public class AiController {
         String clientKey = body != null ? body.getOrDefault("apiKey", "").trim() : "";
         String clientElevenKey = body != null ? body.getOrDefault("elevenLabsKey", "").trim() : "";
         String customVoiceId = body != null ? body.getOrDefault("elevenVoiceId", "").trim() : "";
+        String clientSarvamKey = body != null ? body.getOrDefault("sarvamKey", "").trim() : "";
+        String clientGroqKey = body != null ? body.getOrDefault("groqKey", "").trim() : "";
         String mode = body != null ? body.getOrDefault("mode", "").trim().toLowerCase() : "";
 
-        String keyToUse = (serverGeminiKey != null && !serverGeminiKey.isBlank())
-                ? serverGeminiKey.trim()
-                : clientKey;
-        String elevenKeyToUse = !clientElevenKey.isEmpty()
-                ? clientElevenKey
-                : (serverElevenLabsKey != null ? serverElevenLabsKey.trim() : "");
+        String keyToUse = firstNonBlank(serverGeminiKey, clientKey);
+        String elevenKeyToUse = firstNonBlank(clientElevenKey, serverElevenLabsKey);
+        String sarvamKeyToUse = firstNonBlank(clientSarvamKey, serverSarvamKey);
+        String groqKeyToUse = firstNonBlank(clientGroqKey, serverGroqKey);
 
         if (text.isEmpty()) {
             return ResponseEntity.badRequest().build();
@@ -613,9 +617,9 @@ public class AiController {
                         "text", clippedText,
                         "model_id", "eleven_turbo_v2_5",
                         "voice_settings", Map.of(
-                                "stability", 0.56,
+                                "stability", 0.50,
                                 "similarity_boost", 0.80,
-                                "style", 0.22,
+                                "style", 0.28,
                                 "use_speaker_boost", true
                         )
                 ));
@@ -637,25 +641,71 @@ public class AiController {
                             .body(elevenResp.body());
                 }
             } catch (Exception ignored) {
-                // Fall through cleanly to fast en-IN / Gemini TTS
+                // Fall through cleanly
             }
         }
 
-        // Tier 2 (Optional HD): Gemini 2.5 Flash native neural TTS (skipped in fast modes)
+        // Tier 2: Sarvam AI Bulbul v3 (authentic expressive Indian English voices: kavya / shubh)
+        if (!sarvamKeyToUse.isEmpty() && !"indian-fast".equals(mode)) {
+            try {
+                String speaker = "aarav".equals(persona) ? "shubh" : "kavya";
+                Map<String, Object> sarvamBody = new HashMap<>();
+                sarvamBody.put("text", clippedText);
+                sarvamBody.put("language_code", "en-IN");
+                sarvamBody.put("model", "bulbul:v3");
+                sarvamBody.put("speaker", speaker);
+                sarvamBody.put("pace", 0.94);
+                sarvamBody.put("temperature", 0.72);
+                sarvamBody.put("speech_sample_rate", 24000);
+                sarvamBody.put("output_audio_codec", "wav");
+
+                String payload = objectMapper.writeValueAsString(sarvamBody);
+                HttpRequest req = HttpRequest.newBuilder()
+                        .uri(URI.create("https://api.sarvam.ai/text-to-speech"))
+                        .timeout(Duration.ofSeconds(8))
+                        .header("api-subscription-key", sarvamKeyToUse)
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(payload))
+                        .build();
+                HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+                if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                    String b64 = objectMapper.readTree(resp.body()).path("audios").path(0).asText("");
+                    if (!b64.isEmpty()) {
+                        byte[] wav = Base64.getDecoder().decode(b64);
+                        return ResponseEntity.ok()
+                                .header(HttpHeaders.CONTENT_TYPE, "audio/wav")
+                                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                                .header("X-TTS-Provider", "sarvam-en-in")
+                                .body(wav);
+                    }
+                }
+            } catch (Exception ignored) {
+                // Fall through cleanly
+            }
+        }
+
+        // Tier 3 (HD): Gemini 2.5 Flash Native Neural TTS with Structured Indian Audio Profile & Director's Notes
         boolean skipGeminiTts = "fast".equals(mode) || "indian-fast".equals(mode);
         if (!keyToUse.isEmpty() && !skipGeminiTts) {
             String voiceName = "aarav".equals(persona) ? "Orus" : "Aoede";
+            String speakerLabel = "aarav".equals(persona) ? "Aarav Mehta, Indian Senior Tech Lead" : "Maya Sharma, Indian Engineering Hiring Manager";
             String directorScript =
-                    "Speak aloud at an unhurried, calm conversational pace in a warm, natural neutral Indian English accent — combining friendly human warmth with clear, intelligent studio modulation, gentle breathing pauses between thoughts, and crisp pronunciation of technical terms: \""
-                            + clippedText.replace("\"", "'")
-                            + "\"";
+                    "# AUDIO PROFILE: " + speakerLabel + "\n"
+                            + "## THE SCENE\n"
+                            + "A relaxed, warm one-on-one mock interview inside a quiet Bengaluru software office.\n"
+                            + "### DIRECTOR'S NOTES\n"
+                            + "* Accent: Natural urban Indian English (Bengaluru / Mumbai corporate tone), gentle crisp Indian retroflex articulation, completely authentic and never theatrical.\n"
+                            + "* Style & Feeling: Warm vocal smile, genuinely empathetic, encouraging, and expressive like a real human interviewer having a friendly conversation.\n"
+                            + "* Pacing: Calm, unhurried conversational rhythm with soft natural breathing pauses between sentences.\n"
+                            + "#### TRANSCRIPT\n"
+                            + "[warm] " + clippedText;
             for (boolean useMinimalCfg : new boolean[]{false, true}) {
                 try {
                     String textForModel = useMinimalCfg ? clippedText : directorScript;
                     Map<String, Object> genCfg = new HashMap<>();
                     genCfg.put("responseModalities", List.of("AUDIO"));
                     if (!useMinimalCfg) {
-                        genCfg.put("temperature", 0.35);
+                        genCfg.put("temperature", 0.55);
                     }
                     genCfg.put("speechConfig", Map.of(
                             "voiceConfig", Map.of(
@@ -707,6 +757,37 @@ public class AiController {
                 } catch (Exception ignored) {
                     if (useMinimalCfg) break;
                 }
+            }
+        }
+
+        // Tier 4: Groq Orpheus Expressive Neural TTS (human warmth + vocal emotion when student links free Groq key)
+        if (!groqKeyToUse.isEmpty() && !"indian-fast".equals(mode)) {
+            try {
+                String groqVoice = "aarav".equals(persona) ? "troy" : "hannah";
+                String expressiveInput = "[warm] " + clippedText;
+                String groqPayload = objectMapper.writeValueAsString(Map.of(
+                        "model", "canopylabs/orpheus-v1-english",
+                        "voice", groqVoice,
+                        "input", expressiveInput.length() > 500 ? expressiveInput.substring(0, 500) : expressiveInput,
+                        "response_format", "wav"
+                ));
+                HttpRequest req = HttpRequest.newBuilder()
+                        .uri(URI.create("https://api.groq.com/openai/v1/audio/speech"))
+                        .timeout(Duration.ofSeconds(8))
+                        .header("Authorization", "Bearer " + groqKeyToUse)
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(groqPayload))
+                        .build();
+                HttpResponse<byte[]> groqResp = httpClient.send(req, HttpResponse.BodyHandlers.ofByteArray());
+                if (groqResp.statusCode() >= 200 && groqResp.statusCode() < 300 && groqResp.body().length > 256) {
+                    return ResponseEntity.ok()
+                            .header(HttpHeaders.CONTENT_TYPE, "audio/wav")
+                            .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                            .header("X-TTS-Provider", "groq-orpheus")
+                            .body(groqResp.body());
+                }
+            } catch (Exception ignored) {
+                // Fall through cleanly
             }
         }
 

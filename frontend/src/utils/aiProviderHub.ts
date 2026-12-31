@@ -19,6 +19,7 @@ export interface AiProviderConfig {
   cloudflareAccountId: string;
   elevenLabsKey: string;
   elevenVoiceId: string;
+  sarvamKey: string;
 }
 
 export interface ProviderMetadata {
@@ -207,6 +208,7 @@ export function loadAiProviderConfig(): AiProviderConfig {
     cloudflareAccountId: saved.cloudflareAccountId || '',
     elevenLabsKey: saved.elevenLabsKey || legacyEleven || '',
     elevenVoiceId: saved.elevenVoiceId || legacyVoice || '',
+    sarvamKey: saved.sarvamKey || '',
   };
 }
 

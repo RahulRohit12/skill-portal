@@ -573,6 +573,8 @@ export const MockInterviewPage: React.FC = () => {
           apiKey: apiKey.trim(),
           elevenLabsKey: elevenLabsKey.trim(),
           elevenVoiceId: aiConfig.elevenVoiceId.trim(),
+          sarvamKey: aiConfig.sarvamKey.trim(),
+          groqKey: aiConfig.groqKey.trim(),
           mode: 'hd',
         },
         { responseType: 'arraybuffer', timeout: 8000 }
@@ -692,6 +694,8 @@ export const MockInterviewPage: React.FC = () => {
   ): Promise<ArrayBuffer | null> => {
     const localElevenKey = elevenKeyRef.current.trim();
     const customVoice = elevenVoiceRef.current.trim();
+    const localSarvamKey = aiConfigRef.current.sarvamKey.trim();
+    const localGroqKey = aiConfigRef.current.groqKey.trim();
     const speechReadyText = formatSpeechForNaturalIndianVoice(spokenText);
 
     // Zero-hop direct ElevenLabs Turbo v2.5 (Bunty / Monika Indian English ~250ms) when user enters key
@@ -713,9 +717,9 @@ export const MockInterviewPage: React.FC = () => {
               text: speechReadyText.slice(0, 800),
               model_id: 'eleven_turbo_v2_5',
               voice_settings: {
-                stability: 0.56,
+                stability: 0.50,
                 similarity_boost: 0.80,
-                style: 0.22,
+                style: 0.28,
                 use_speaker_boost: true,
               },
             }),
@@ -737,6 +741,8 @@ export const MockInterviewPage: React.FC = () => {
           apiKey: aiConfigRef.current.geminiKey.trim(),
           elevenLabsKey: localElevenKey,
           elevenVoiceId: customVoice,
+          sarvamKey: localSarvamKey,
+          groqKey: localGroqKey,
           mode: modeOverride || 'hd',
         },
         { responseType: 'arraybuffer', timeout: 12000 }
@@ -746,12 +752,22 @@ export const MockInterviewPage: React.FC = () => {
       }
     } catch {}
 
-    // Client-side direct Gemini 2.5 Neural Indian Director TTS fallback if user entered a local API key
+    // Client-side direct Gemini 2.5 Neural Indian Director TTS fallback with structured Audio Profile
     const localGemKey = aiConfigRef.current.geminiKey.trim();
     if (localGemKey) {
-      const directorScript = `Speak aloud at an unhurried, calm conversational pace in a warm, natural neutral Indian English accent — combining friendly human warmth with clear, intelligent studio modulation, gentle breathing pauses between thoughts, and crisp pronunciation of technical terms: "${speechReadyText
-        .slice(0, 800)
-        .replace(/"/g, "'")}"`;
+      const speakerLabel =
+        persona.id === 'aarav'
+          ? 'Aarav Mehta, Indian Senior Tech Lead'
+          : 'Maya Sharma, Indian Engineering Hiring Manager';
+      const directorScript = `# AUDIO PROFILE: ${speakerLabel}
+## THE SCENE
+A relaxed, warm one-on-one mock interview inside a quiet Bengaluru software office.
+### DIRECTOR'S NOTES
+* Accent: Natural urban Indian English (Bengaluru / Mumbai corporate tone), gentle crisp retroflex articulation, completely authentic and never theatrical.
+* Style & Feeling: Warm vocal smile, genuinely empathetic, encouraging, and expressive like a real human colleague.
+* Pacing: Calm, unhurried conversational rhythm with soft natural breathing pauses between sentences.
+#### TRANSCRIPT
+[warm] ${speechReadyText.slice(0, 800)}`;
       try {
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${localGemKey}`,
@@ -762,7 +778,7 @@ export const MockInterviewPage: React.FC = () => {
               contents: [{ role: 'user', parts: [{ text: directorScript }] }],
               generationConfig: {
                 responseModalities: ['AUDIO'],
-                temperature: 0.35,
+                temperature: 0.55,
                 speechConfig: {
                   voiceConfig: {
                     prebuiltVoiceConfig: {
@@ -787,6 +803,29 @@ export const MockInterviewPage: React.FC = () => {
             const rate = rateMatch ? Number(rateMatch[1]) : 24000;
             return mime.includes('wav') ? bytes.buffer : wrapPcmAsWavBrowser(bytes, rate);
           }
+        }
+      } catch {}
+    }
+
+    // Client-side direct Groq Orpheus Expressive TTS fallback when user linked Groq key
+    if (localGroqKey && modeOverride !== 'indian-fast') {
+      try {
+        const res = await fetch('https://api.groq.com/openai/v1/audio/speech', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${localGroqKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: 'canopylabs/orpheus-v1-english',
+            voice: persona.id === 'aarav' ? 'troy' : 'hannah',
+            input: `[warm] ${speechReadyText.slice(0, 480)}`,
+            response_format: 'wav',
+          }),
+        });
+        if (res.ok) {
+          const buf = await res.arrayBuffer();
+          if (buf.byteLength > 256) return buf;
         }
       } catch {}
     }
@@ -817,16 +856,27 @@ export const MockInterviewPage: React.FC = () => {
         : [];
 
     const hasElevenLabs = Boolean(elevenKeyRef.current.trim() || elevenServerRef.current);
-    const hasNativeIndianVoice = voices.some((v) =>
-      /en[-_]?in|neerja|prabhat|rishi|veena|sangeeta|heera|ravi|lekha|india/i.test(v.lang + ' ' + v.name)
+    const hasStudioNeuralCloud = Boolean(
+      hasElevenLabs ||
+        aiConfigRef.current.sarvamKey.trim() ||
+        aiConfigRef.current.geminiKey.trim() ||
+        aiConfigRef.current.groqKey.trim() ||
+        serverProviders.sarvam ||
+        serverProviders.gemini ||
+        serverProviders.groq
+    );
+    const hasNaturalIndianOsVoice = voices.some((v) =>
+      /en[-_]?in/i.test(v.lang) && /natural|online|google|rishi|veena/i.test(v.name)
     );
 
-    const useCloudAudio =
-      voiceModeRef.current === 'hd' || hasElevenLabs || !hasNativeIndianVoice;
+    // Prefer true expressive studio voices (ElevenLabs/Sarvam/Gemini/Groq) when available;
+    // otherwise use Edge/macOS Natural Indian voices (Neerja/Prabhat/Rishi) BEFORE flat Google Translate!
+    const useCloudAudio = hasStudioNeuralCloud
+      ? voiceModeRef.current === 'hd'
+      : !hasNaturalIndianOsVoice && voiceModeRef.current === 'hd';
 
     if (useCloudAudio) {
-      const cloudMode: 'hd' | 'indian-fast' =
-        voiceModeRef.current === 'hd' || hasElevenLabs ? 'hd' : 'indian-fast';
+      const cloudMode: 'hd' | 'indian-fast' = hasStudioNeuralCloud ? 'hd' : 'indian-fast';
       const greetingExact = 'Good morning! Welcome to the interview. How are you doing today?';
       // Keep reaction + question unified into a single coherent TTS call (<= 240 chars)
       // to avoid concurrent Gemini TTS 429 rate-limits on Turn 2+!
@@ -938,12 +988,27 @@ export const MockInterviewPage: React.FC = () => {
           localWatch = window.setTimeout(finishOne, estWords * 720 + 2800);
 
           const isQuestion = sentence.trim().endsWith('?');
+          const isWarmReaction = /^(oh|nice|great|good|haha|right|got it|fair enough|sure|that's)/i.test(sentence.trim());
           const makeUtterance = (voiceToUse: SpeechSynthesisVoice | undefined) => {
             const u = new SpeechSynthesisUtterance(sentence);
             if (voiceToUse) u.voice = voiceToUse;
             u.lang = voiceToUse?.lang || 'en-IN';
-            u.rate = isQuestion ? Math.max(0.84, paceRate - 0.02) : paceRate;
-            u.pitch = isNeuralVoice ? 1.0 : isQuestion ? Math.min(1.12, basePitch + 0.015) : basePitch;
+            u.rate = isQuestion
+              ? Math.max(0.84, paceRate - 0.02)
+              : isWarmReaction
+              ? Math.min(1.04, paceRate + 0.02)
+              : paceRate;
+            u.pitch = isNeuralVoice
+              ? isWarmReaction
+                ? 1.02
+                : isQuestion
+                ? 1.01
+                : 0.99
+              : isWarmReaction
+              ? Math.min(1.14, basePitch + 0.03)
+              : isQuestion
+              ? Math.min(1.12, basePitch + 0.02)
+              : basePitch;
             u.onstart = () => {
               if (runId !== speechRunIdRef.current) return;
               avatarHandleRef.current?.startTextLipSync(sentence);
@@ -1697,10 +1762,10 @@ Projects:
 
       return {
         reaction: saidDontKnow
-          ? "That's completely alright if you're unsure—try thinking through the underlying principle."
+          ? "Hey, that's completely alright—no stress at all. Take a quick breath and try thinking from the basics."
           : wordCount >= 18
-          ? 'Fair enough, let me note that down and probe a little deeper.'
-          : 'Okay—keep your explanations slightly more structured with a concrete example.',
+          ? 'Oh, nice—that actually makes a lot of sense. Let me build right on top of that.'
+          : 'Got it, thanks for sharing. Just to hear a bit more depth from you...',
         question: picked.q,
         score: sc,
         strength: saidDontKnow
@@ -1755,13 +1820,14 @@ Projects:
         : `Adapt tone to technical/coding depth. Probe ONLY declared skills (${skills.join(', ')}) & projects. If their previous answer was incomplete, gently nudge with a short follow-up on the missing concept before jumping topics. Ask ONE clear question at a time. Set "needsCodePad":true if asking to write Java or SQL.`;
 
     const hasAudio = Boolean(capturedAudio && capturedAudio.base64);
-    const systemCtx = `You are ${persona.name} (${persona.role}), an experienced, warm Indian IT interviewer speaking with ${candidateFirst} for ${primaryRole} (${level}).
-Voice personality: blend natural Indian warmth (Bunty-like relatable poise) with calm, articulate studio clarity. Write SHORT, natural spoken sentences meant to be heard aloud—use gentle phrases like "Oh nice, good to hear.", "Right, that makes sense.", "Fair enough.", "Okay, take a moment—think through how...".
+    const systemCtx = `You are ${persona.name} (${persona.role}), a genuinely warm, experienced Indian IT interviewer talking face-to-face with ${candidateFirst} for ${primaryRole} (${level}).
+Personality & Feeling: Sound like a real human Indian tech panelist—warm, expressive, empathetic, and calm (like Bunty's natural Indian conversational flow paired with ChatGPT's clear warmth). Show natural human feeling with genuine short reactions ("Oh, I'm really glad to hear that!", "Right, got it—makes total sense!", "Haha, totally fine—take a moment.", "Actually you're very close on that!").
 Rules:
-- Ask ONLY ONE clear question at a time. Never dump multiple unrelated questions.
-- Understand Indian English phrasing and technical accents gracefully; never penalize phrasing quirks when the concept is clear.
-- If the candidate's answer is partial/incomplete, acknowledge what was right and ask a focused follow-up hint rather than revealing the full textbook answer.
-- If candidate asks to repeat/clarify/hint, set "advanceTurn":false and rephrase calmly.
+- Speak in short, relaxed spoken English sentences meant to be heard aloud with natural breathing pauses (commas / ellipses where a real person pauses).
+- Ask ONLY ONE focused question at a time. Never dump multiple unrelated questions.
+- Understand Indian English phrasing warmly; never penalize phrasing quirks when the technical idea is clear.
+- If the answer feels incomplete, gently encourage what they got right and ask one friendly nudge follow-up rather than jumping abruptly or reading textbook answers.
+- If candidate asks to repeat/clarify/hint, set "advanceTurn":false and rephrase warmly.
 ${
   hasAudio
     ? 'Audio/Whisper speech is attached: capture clean verbatim speech (fixing Java, SQL, Spring Boot, Hibernate, JDBC, MySQL, OOP terms) into "heardTranscript" and evaluate THAT spoken response.'
