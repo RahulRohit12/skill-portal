@@ -59,6 +59,38 @@ interface QaTurn {
   submittedCode?: string;
 }
 
+function splitSpeechSentences(text: string, maxLen = 165): string[] {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (!clean) return [];
+  if (clean.length <= maxLen) return [clean];
+  const rawSentences = clean.match(/[^.!?]+[.!?]*/g) || [clean];
+  const chunks: string[] = [];
+  let buf = '';
+  for (const s of rawSentences) {
+    const trimmed = s.trim();
+    if (!trimmed) continue;
+    if ((buf + ' ' + trimmed).trim().length <= maxLen) {
+      buf = (buf + ' ' + trimmed).trim();
+    } else {
+      if (buf) chunks.push(buf);
+      if (trimmed.length <= maxLen) {
+        buf = trimmed;
+      } else {
+        let rest = trimmed;
+        while (rest.length > maxLen) {
+          let cut = Math.max(rest.lastIndexOf(', ', maxLen), rest.lastIndexOf(' ', maxLen));
+          if (cut <= 10) cut = maxLen;
+          chunks.push(rest.slice(0, cut + 1).trim());
+          rest = rest.slice(cut + 1).trim();
+        }
+        buf = rest;
+      }
+    }
+  }
+  if (buf) chunks.push(buf);
+  return chunks;
+}
+
 function wrapPcmAsWavBrowser(pcmBytes: Uint8Array, sampleRate = 24000): ArrayBuffer {
   const dataLen = pcmBytes.byteLength;
   const buffer = new ArrayBuffer(44 + dataLen);
@@ -615,7 +647,8 @@ export const MockInterviewPage: React.FC = () => {
       const cloudMode: 'hd' | 'indian-fast' =
         voiceModeRef.current === 'hd' || hasElevenLabs ? 'hd' : 'indian-fast';
       const greetingExact = 'Good morning! Welcome to the interview. How are you doing today?';
-      const audioPromises = parts.map((segment) => {
+      const sentenceQueue = parts.flatMap((p) => splitSpeechSentences(p, 165));
+      const audioPromises = sentenceQueue.map((segment) => {
         if (
           segment === greetingExact &&
           preloadedGreetingRef.current?.persona === persona.id &&
@@ -647,7 +680,9 @@ export const MockInterviewPage: React.FC = () => {
 
       if (playedAnyAudio) {
         setInterviewerSpeaking(false);
-        onEndCallback?.();
+        window.setTimeout(() => {
+          if (runId === speechRunIdRef.current) onEndCallback?.();
+        }, 180);
         return;
       }
       if (runId !== speechRunIdRef.current) return;
@@ -675,11 +710,12 @@ export const MockInterviewPage: React.FC = () => {
         voices.find((v) => v.lang.startsWith('en') && persona.voiceHint.test(v.name)) ||
         voices.find((v) => v.lang.startsWith('en'));
 
+      const isNeuralVoice = Boolean(picked && /natural|online|google|rishi|veena/i.test(picked.name));
       const utt = new SpeechSynthesisUtterance(combinedText);
       if (picked) utt.voice = picked;
       utt.lang = picked?.lang || 'en-IN';
-      utt.rate = 0.99;
-      utt.pitch = persona.id === 'maya' ? 1.04 : 0.94;
+      utt.rate = 0.98;
+      utt.pitch = isNeuralVoice ? 1.0 : persona.id === 'maya' ? 1.03 : 0.95;
 
       const cleanupWatchdog = () => {
         if (speechKeepAliveRef.current) {
@@ -713,7 +749,9 @@ export const MockInterviewPage: React.FC = () => {
         if (runId !== speechRunIdRef.current) return;
         avatarHandleRef.current?.stopLipSync();
         setInterviewerSpeaking(false);
-        onEndCallback?.();
+        window.setTimeout(() => {
+          if (runId === speechRunIdRef.current) onEndCallback?.();
+        }, 180);
       };
       utt.onerror = () => {
         cleanupWatchdog();
@@ -775,19 +813,20 @@ export const MockInterviewPage: React.FC = () => {
       rec.lang = 'en-IN';
       let baseText = draftRef.current ? draftRef.current + ' ' : '';
 
-      const scheduleAutoSend = (currentText: string) => {
+      const scheduleAutoSend = (currentText: string, hasInterim: boolean) => {
         clearAutoSendTimers();
-        if (!autoSendVoiceRef.current) return;
+        // Never submit while interim partial words are still arriving!
+        if (!autoSendVoiceRef.current || hasInterim) return;
         const words = currentText.trim().split(/\s+/).filter(Boolean).length;
-        if (words < 2) return;
-        setAutoSendCountdown(1);
+        if (words < 3) return;
+        setAutoSendCountdown(3);
         autoSendIntervalRef.current = window.setInterval(() => {
-          setAutoSendCountdown((c) => (c != null && c > 0 ? c : 1));
-        }, 700);
+          setAutoSendCountdown((c) => (c != null && c > 1 ? c - 1 : 1));
+        }, 1000);
         silenceTimerRef.current = window.setTimeout(() => {
           clearAutoSendTimers();
           submitLatestRef.current();
-        }, 1000);
+        }, 3200);
       };
 
       rec.onstart = () => setIsListening(true);
@@ -804,7 +843,7 @@ export const MockInterviewPage: React.FC = () => {
         setAnswerDraft(updated);
         draftRef.current = updated;
         setNodTrigger((n) => n + 1);
-        scheduleAutoSend(updated);
+        scheduleAutoSend(updated, interimSeg.trim().length > 0);
       };
       rec.onerror = (ev: any) => {
         setIsListening(false);
@@ -2065,14 +2104,24 @@ JSON only: {"reaction":"max 14w direct reaction","score":75,"category":"HR & Com
 
             {/* Auto-Send Countdown Banner when candidate pauses */}
             {autoSendCountdown !== null && (
-              <div className="absolute top-14 left-1/2 -translate-x-1/2 z-20 px-4 py-1.5 rounded-full bg-emerald-600/95 text-white text-xs font-semibold shadow-xl flex items-center gap-2.5 animate-fade-up">
-                <span>Sending answer in {autoSendCountdown}s...</span>
+              <div className="absolute top-14 left-1/2 -translate-x-1/2 z-20 px-4 py-1.5 rounded-full bg-emerald-600/95 text-white text-xs font-semibold shadow-xl flex items-center gap-3 animate-fade-up">
+                <span>Pause detected · Sending in {autoSendCountdown}s</span>
                 <button
                   type="button"
                   onClick={clearAutoSendTimers}
+                  className="px-2 py-0.5 rounded bg-black/25 hover:bg-black/40 text-[11px] font-bold cursor-pointer"
+                >
+                  Wait (Still speaking)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    clearAutoSendTimers();
+                    handleSubmitAnswer();
+                  }}
                   className="underline text-[11px] font-bold cursor-pointer"
                 >
-                  Keep talking
+                  Send now
                 </button>
               </div>
             )}
@@ -2199,7 +2248,10 @@ JSON only: {"reaction":"max 14w direct reaction","score":75,"category":"HR & Com
                 rows={7}
                 spellCheck={false}
                 value={codeDraft}
-                onChange={(e) => setCodeDraft(e.target.value)}
+                onChange={(e) => {
+                  clearAutoSendTimers();
+                  setCodeDraft(e.target.value);
+                }}
                 placeholder={
                   codeLang === 'java'
                     ? '// Write your Java solution here (clean method + time/space complexity)...\npublic static int[] twoSum(int[] nums, int target) {\n    \n}'
@@ -2219,6 +2271,7 @@ JSON only: {"reaction":"max 14w direct reaction","score":75,"category":"HR & Com
                 value={answerDraft}
                 onChange={(e) => {
                   if (interviewerSpeaking) stopSpeaking();
+                  clearAutoSendTimers();
                   setAnswerDraft(e.target.value);
                 }}
                 onKeyDown={(e) => {
@@ -2229,9 +2282,9 @@ JSON only: {"reaction":"max 14w direct reaction","score":75,"category":"HR & Com
                 }}
                 placeholder={
                   interviewerSpeaking
-                    ? 'Interviewer speaking... start typing or click Answer Now to jump in'
+                    ? 'Interviewer speaking... start typing or click Interrupt & Answer Now'
                     : isListening
-                    ? 'Listening live (auto-sends 1.5s after you finish)... or press Enter'
+                    ? 'Listening to your full answer (waits 3s pause)... press Enter anytime to send immediately'
                     : 'Click Speak Answer or type your response here (Enter to send)...'
                 }
                 className="flex-1 p-3 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2a2a30] text-xs sm:text-sm text-zinc-900 dark:text-white outline-none focus:border-blue-500 resize-none"
