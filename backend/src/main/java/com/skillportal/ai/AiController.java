@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -44,7 +45,8 @@ public class AiController {
     public AiController(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
         this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(10))
+                .version(HttpClient.Version.HTTP_2)
+                .connectTimeout(Duration.ofSeconds(5))
                 .build();
     }
 
@@ -59,10 +61,11 @@ public class AiController {
 
     @PostMapping("/gemini")
     public ResponseEntity<ApiResponse<Map<String, String>>> generate(
-            @RequestBody Map<String, String> body
+            @RequestBody Map<String, Object> body
     ) {
-        String prompt = body != null ? body.getOrDefault("prompt", "").trim() : "";
-        String clientKey = body != null ? body.getOrDefault("apiKey", "").trim() : "";
+        String prompt = body != null && body.get("prompt") != null ? String.valueOf(body.get("prompt")).trim() : "";
+        String clientKey = body != null && body.get("apiKey") != null ? String.valueOf(body.get("apiKey")).trim() : "";
+        boolean jsonMode = body != null && Boolean.parseBoolean(String.valueOf(body.getOrDefault("jsonMode", "false")));
         String keyToUse = (serverGeminiKey != null && !serverGeminiKey.isBlank())
                 ? serverGeminiKey.trim()
                 : clientKey;
@@ -77,16 +80,28 @@ public class AiController {
         String lastError = "Unable to connect to Gemini.";
         for (String model : MODELS) {
             try {
-                String payload = objectMapper.writeValueAsString(Map.of(
-                        "contents", List.of(Map.of(
-                                "parts", List.of(Map.of("text", prompt))
-                        ))
-                ));
+                Map<String, Object> reqBody = new HashMap<>();
+                reqBody.put("contents", List.of(Map.of(
+                        "parts", List.of(Map.of("text", prompt))
+                )));
+
+                if (jsonMode) {
+                    Map<String, Object> genCfg = new HashMap<>();
+                    genCfg.put("responseMimeType", "application/json");
+                    genCfg.put("temperature", 0.55);
+                    genCfg.put("maxOutputTokens", 450);
+                    if (model.contains("2.5")) {
+                        genCfg.put("thinkingConfig", Map.of("thinkingBudget", 0));
+                    }
+                    reqBody.put("generationConfig", genCfg);
+                }
+
+                String payload = objectMapper.writeValueAsString(reqBody);
 
                 HttpRequest req = HttpRequest.newBuilder()
                         .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/"
                                 + model + ":generateContent?key=" + keyToUse))
-                        .timeout(Duration.ofSeconds(20))
+                        .timeout(Duration.ofSeconds(12))
                         .header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString(payload))
                         .build();
@@ -133,8 +148,9 @@ public class AiController {
         }
         String clippedText = text.length() > 800 ? text.substring(0, 800) : text;
 
-        // Primary: Gemini 2.5 Flash native neural TTS (returns high-definition PCM wrapped as WAV)
-        if (!keyToUse.isEmpty()) {
+        // Primary: Gemini 2.5 Flash native neural TTS (fast 5s budget so conversational call never stalls)
+        boolean fastMode = body != null && "fast".equalsIgnoreCase(body.getOrDefault("mode", ""));
+        if (!keyToUse.isEmpty() && !fastMode) {
             String voiceName = "aarav".equals(persona) ? "Charon" : "Kore";
             try {
                 String payload = objectMapper.writeValueAsString(Map.of(
@@ -155,7 +171,7 @@ public class AiController {
                 HttpRequest req = HttpRequest.newBuilder()
                         .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/"
                                 + "gemini-2.5-flash-preview-tts:generateContent?key=" + keyToUse))
-                        .timeout(Duration.ofSeconds(14))
+                        .timeout(Duration.ofSeconds(5))
                         .header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString(payload))
                         .build();

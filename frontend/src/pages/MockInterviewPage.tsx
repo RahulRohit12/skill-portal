@@ -243,6 +243,10 @@ export const MockInterviewPage: React.FC = () => {
   const [showCodePad, setShowCodePad] = useState(false);
   const [codeLang, setCodeLang] = useState<'java' | 'sql'>('java');
   const [codeDraft, setCodeDraft] = useState('');
+  const [voiceMode, setVoiceMode] = useState<'hd' | 'fast'>('hd');
+  const [showTranscript, setShowTranscript] = useState(true);
+  const [lastLatencyMs, setLastLatencyMs] = useState<number | null>(null);
+  const [liveFeed, setLiveFeed] = useState<Array<{ role: 'interviewer' | 'candidate' | 'note'; text: string; tag?: string }>>([]);
 
   const totalQuestions = durationMins <= 5 ? 5 : durationMins <= 10 ? 7 : 10;
   const persona = useMemo(
@@ -263,6 +267,13 @@ export const MockInterviewPage: React.FC = () => {
   const codeDraftRef = useRef<string>('');
   const avatarHandleRef = useRef<LiveInterviewerHandle>(null);
   const speechRunIdRef = useRef<number>(0);
+  const shouldListenRef = useRef<boolean>(false);
+  const stageRef = useRef<Stage>('upload');
+  const micMutedRef = useRef<boolean>(false);
+  const autoSendVoiceRef = useRef<boolean>(true);
+  const voiceModeRef = useRef<'hd' | 'fast'>('hd');
+  const preloadedGreetingRef = useRef<{ persona: string; mode: string; bytes: ArrayBuffer } | null>(null);
+  const answerInputRef = useRef<HTMLTextAreaElement>(null);
   const submitLatestRef = useRef<() => void>(() => {});
 
   useEffect(() => {
@@ -272,6 +283,55 @@ export const MockInterviewPage: React.FC = () => {
   useEffect(() => {
     codeDraftRef.current = codeDraft;
   }, [codeDraft]);
+
+  useEffect(() => {
+    stageRef.current = stage;
+    if (stage !== 'call') shouldListenRef.current = false;
+  }, [stage]);
+
+  useEffect(() => {
+    micMutedRef.current = micMuted;
+  }, [micMuted]);
+
+  useEffect(() => {
+    autoSendVoiceRef.current = autoSendVoice;
+  }, [autoSendVoice]);
+
+  useEffect(() => {
+    voiceModeRef.current = voiceMode;
+  }, [voiceMode]);
+
+  // Pre-warm Turn 1 greeting audio right in the lobby so joining starts talking in < 100ms
+  useEffect(() => {
+    if (stage !== 'lobby') return;
+    const greeting = 'Good morning! Welcome to the interview. How are you doing today?';
+    if (
+      preloadedGreetingRef.current?.persona === selectedPersonaId &&
+      preloadedGreetingRef.current?.mode === voiceMode
+    ) {
+      return;
+    }
+    let cancelled = false;
+    api
+      .post(
+        '/ai/tts',
+        { text: greeting, persona: selectedPersonaId, apiKey: apiKey.trim(), mode: voiceMode },
+        { responseType: 'arraybuffer', timeout: 10000 }
+      )
+      .then((resp) => {
+        if (!cancelled && resp.data && (resp.data as ArrayBuffer).byteLength > 256) {
+          preloadedGreetingRef.current = {
+            persona: selectedPersonaId,
+            mode: voiceMode,
+            bytes: resp.data as ArrayBuffer,
+          };
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [stage, selectedPersonaId, voiceMode, apiKey]);
 
   // Check if backend Render server has GEMINI_API_KEY configured
   useEffect(() => {
@@ -359,12 +419,13 @@ export const MockInterviewPage: React.FC = () => {
     setInterviewerSpeaking(false);
   };
 
-  const fetchTtsAudioBytes = async (spokenText: string): Promise<ArrayBuffer | null> => {
+  const fetchTtsAudioBytes = async (spokenText: string, modeOverride?: 'hd' | 'fast'): Promise<ArrayBuffer | null> => {
+    const chosenMode = modeOverride ?? voiceModeRef.current;
     try {
       const resp = await api.post(
         '/ai/tts',
-        { text: spokenText, persona: persona.id, apiKey: apiKey.trim() },
-        { responseType: 'arraybuffer', timeout: 15000 }
+        { text: spokenText, persona: persona.id, apiKey: apiKey.trim(), mode: chosenMode },
+        { responseType: 'arraybuffer', timeout: 10000 }
       );
       if (resp.data && (resp.data as ArrayBuffer).byteLength > 256) {
         return resp.data as ArrayBuffer;
@@ -414,9 +475,14 @@ export const MockInterviewPage: React.FC = () => {
     return null;
   };
 
-  const speakInterviewer = async (text: string, onEndCallback?: () => void) => {
-    const cleanText = text.trim();
-    if (!cleanText) {
+  /**
+   * Speaks one or more queued segments concurrently pre-fetched in parallel so
+   * short micro-reactions begin immediately while the main question streams behind it.
+   */
+  const speakInterviewer = async (textOrParts: string | string[], onEndCallback?: () => void) => {
+    const rawList = Array.isArray(textOrParts) ? textOrParts : [textOrParts];
+    const parts = rawList.map((s) => s.trim()).filter(Boolean);
+    if (parts.length === 0) {
       onEndCallback?.();
       return;
     }
@@ -426,38 +492,62 @@ export const MockInterviewPage: React.FC = () => {
 
     // Primary: Play neural studio voice directly through 3D WebGL CNN lip-sync avatar
     if (avatarHandleRef.current) {
-      const audioBytes = await fetchTtsAudioBytes(cleanText);
-      if (runId !== speechRunIdRef.current) return;
-      if (audioBytes) {
+      const greetingExact = 'Good morning! Welcome to the interview. How are you doing today?';
+      const audioPromises = parts.map((segment) => {
+        if (
+          segment === greetingExact &&
+          preloadedGreetingRef.current?.persona === persona.id &&
+          preloadedGreetingRef.current?.mode === voiceModeRef.current
+        ) {
+          return Promise.resolve(preloadedGreetingRef.current.bytes.slice(0));
+        }
+        return fetchTtsAudioBytes(segment);
+      });
+
+      let playedAnyAudio = false;
+      for (const promise of audioPromises) {
+        const audioBytes = await promise;
+        if (runId !== speechRunIdRef.current) return;
+        if (!audioBytes) {
+          playedAnyAudio = false;
+          break;
+        }
         try {
           setInterviewerSpeaking(true);
           await avatarHandleRef.current.speakAudio(audioBytes);
+          playedAnyAudio = true;
           if (runId !== speechRunIdRef.current) return;
-          setInterviewerSpeaking(false);
-          onEndCallback?.();
-          return;
         } catch {
-          if (runId !== speechRunIdRef.current) return;
-          setInterviewerSpeaking(false);
+          playedAnyAudio = false;
+          break;
         }
       }
+
+      if (playedAnyAudio) {
+        setInterviewerSpeaking(false);
+        onEndCallback?.();
+        return;
+      }
+      if (runId !== speechRunIdRef.current) return;
+      setInterviewerSpeaking(false);
     }
 
     // Secondary: Browser Web Speech API fallback (for offline / speaker test in lobby)
+    const combinedText = parts.join(' ');
     try {
       if (!('speechSynthesis' in window)) {
         onEndCallback?.();
         return;
       }
       window.speechSynthesis.cancel();
-      const utt = new SpeechSynthesisUtterance(cleanText);
+      const utt = new SpeechSynthesisUtterance(combinedText);
       const voices = window.speechSynthesis.getVoices();
       const picked =
         voices.find((v) => v.lang.startsWith('en-IN') && persona.voiceHint.test(v.name)) ||
         voices.find((v) => v.lang.startsWith('en') && persona.voiceHint.test(v.name)) ||
         voices.find((v) => v.lang.startsWith('en'));
       if (picked) utt.voice = picked;
-      utt.rate = 1.02;
+      utt.rate = 1.04;
       utt.pitch = persona.pitch;
       utt.onstart = () => {
         if (runId === speechRunIdRef.current) setInterviewerSpeaking(true);
@@ -497,6 +587,7 @@ export const MockInterviewPage: React.FC = () => {
   };
 
   const stopRecognition = () => {
+    shouldListenRef.current = false;
     clearAutoSendTimers();
     try {
       recognitionRef.current?.stop();
@@ -504,32 +595,37 @@ export const MockInterviewPage: React.FC = () => {
     setIsListening(false);
   };
 
-  const startRecognition = () => {
+  const startRecognition = (isAutoRestart = false) => {
     const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRec) return;
+    if (!SpeechRec || micMutedRef.current) return;
     try {
-      stopSpeaking();
+      if (!isAutoRestart) {
+        stopSpeaking();
+      }
+      shouldListenRef.current = true;
       clearAutoSendTimers();
-      recognitionRef.current?.stop();
+      try {
+        recognitionRef.current?.stop();
+      } catch {}
       const rec = new SpeechRec();
       rec.continuous = true;
       rec.interimResults = true;
-      rec.lang = 'en-US';
+      rec.lang = 'en-IN';
       let baseText = draftRef.current ? draftRef.current + ' ' : '';
 
       const scheduleAutoSend = (currentText: string) => {
         clearAutoSendTimers();
-        if (!autoSendVoice) return;
+        if (!autoSendVoiceRef.current) return;
         const words = currentText.trim().split(/\s+/).filter(Boolean).length;
-        if (words < 3) return;
-        setAutoSendCountdown(2);
+        if (words < 2) return;
+        setAutoSendCountdown(1);
         autoSendIntervalRef.current = window.setInterval(() => {
-          setAutoSendCountdown((c) => (c != null && c > 1 ? c - 1 : c));
-        }, 1000);
+          setAutoSendCountdown((c) => (c != null && c > 0 ? c : 1));
+        }, 700);
         silenceTimerRef.current = window.setTimeout(() => {
           clearAutoSendTimers();
           submitLatestRef.current();
-        }, 2200);
+        }, 1450);
       };
 
       rec.onstart = () => setIsListening(true);
@@ -548,13 +644,41 @@ export const MockInterviewPage: React.FC = () => {
         setNodTrigger((n) => n + 1);
         scheduleAutoSend(updated);
       };
-      rec.onerror = () => setIsListening(false);
-      rec.onend = () => setIsListening(false);
+      rec.onerror = (ev: any) => {
+        setIsListening(false);
+        if (ev?.error === 'not-allowed' || ev?.error === 'service-not-allowed') {
+          shouldListenRef.current = false;
+        }
+      };
+      rec.onend = () => {
+        setIsListening(false);
+        // Auto-recover Chrome/Edge SpeechRecognition idle stop seamlessly during live call
+        if (
+          shouldListenRef.current &&
+          stageRef.current === 'call' &&
+          !micMutedRef.current
+        ) {
+          window.setTimeout(() => {
+            if (shouldListenRef.current && stageRef.current === 'call' && !micMutedRef.current) {
+              startRecognition(true);
+            }
+          }, 250);
+        }
+      };
       recognitionRef.current = rec;
       rec.start();
     } catch {
       setIsListening(false);
     }
+  };
+
+  const interruptAndAnswerNow = () => {
+    stopSpeaking();
+    clearAutoSendTimers();
+    if (!micMutedRef.current) {
+      startRecognition(false);
+    }
+    answerInputRef.current?.focus();
   };
 
   const enableCameraAndMic = async () => {
@@ -711,7 +835,9 @@ Projects:
     fix: string;
     category: string;
     needsCodePad?: boolean;
+    advanceTurn?: boolean;
   }> => {
+    const t0 = performance.now();
     const primarySkill = skills[(nextIdx - 2) % Math.max(1, skills.length)] || 'Java';
     const primaryRole = roles[0] || 'Software Engineer';
     const projectRef = projectHighlights[0] || `your recent ${primarySkill} project`;
@@ -727,11 +853,31 @@ Projects:
           fix: '',
           category: 'HR & Communication',
           needsCodePad: false,
+          advanceTurn: true,
+        };
+      }
+
+      const lowerAns = (candidateAnswer || '').toLowerCase();
+      const isClarification =
+        /\b(repeat|say that again|didn'?t hear|didn'?t understand|clarify|explain the question|give.*hint|pardon|sorry\??)\b/.test(
+          lowerAns
+        ) && lowerAns.split(/\s+/).length < 18;
+
+      if (isClarification) {
+        return {
+          reaction: 'Sure, let me rephrase that clearly.',
+          question: prevQuestion,
+          score: 75,
+          strength: 'Asked for clarification instead of guessing blindly.',
+          fix: '',
+          category: 'HR & Communication',
+          needsCodePad: false,
+          advanceTurn: false,
         };
       }
 
       const wordCount = (candidateAnswer || '').trim().split(/\s+/).filter(Boolean).length;
-      const saidDontKnow = /don'?t know|not sure|no idea|skipped|pass/i.test(candidateAnswer || '');
+      const saidDontKnow = /don'?t know|not sure|no idea|skipped|pass/i.test(lowerAns);
       const sc = saidDontKnow
         ? 48
         : candidateAnswer
@@ -748,7 +894,7 @@ Projects:
           cat: 'Core Technical',
         },
         {
-          q: `Good. Now open the Code / SQL Pad and write a small snippet: reverse a string or find the second largest distinct element in an integer array without sorting. Walk me through your time and space complexity.`,
+          q: `Good. Open the Code / SQL Pad and write a small snippet: find the second largest distinct element in an integer array without sorting. Walk me through your time and space complexity.`,
           cat: 'Coding & DSA',
           code: true,
         },
@@ -800,11 +946,13 @@ Projects:
           : 'Expand beyond a 1-line summary using practical examples from your projects.',
         category: prevCat,
         needsCodePad: Boolean(picked.code),
+        advanceTurn: true,
       };
     };
 
     // Always open naturally with the authentic Indian IT panel greeting
     if (!prevQuestion) {
+      setLastLatencyMs(12);
       return {
         reaction: '',
         question: 'Good morning! Welcome to the interview. How are you doing today?',
@@ -813,21 +961,23 @@ Projects:
         fix: '',
         category: 'HR & Communication',
         needsCodePad: false,
+        advanceTurn: true,
       };
     }
 
     if (!apiKey.trim() && !serverKeyConfigured) {
+      setLastLatencyMs(Math.round(performance.now() - t0));
       return buildLocalFallback();
     }
 
     const transcriptText = historyTurns
-      .slice(-5)
+      .slice(-6)
       .map((t, i) => `Turn ${i + 1} [${t.category}]: Q="${t.question}" | A="${t.answer}" (Score ${t.score})`)
       .join('\n');
 
     const roundGuidance =
       nextIdx === 2
-        ? `Candidate just answered your greeting. Briefly respond warmly, introduce yourself as ${persona.name} (${persona.role}), state you will assess their ${skills.slice(0, 3).join(', ')} fundamentals and projects, and ask them to introduce themselves.`
+        ? `Candidate just answered your greeting. Briefly respond warmly, introduce yourself as ${persona.name} (${persona.role}), mention you will assess their ${skills.slice(0, 3).join(', ')} fundamentals and projects, and ask them to introduce themselves.`
         : isFinalQ
         ? `This is the FINAL question (turn ${nextIdx} of ${totalQuestions}). Ask a realistic Indian IT closing HR question (relocation/office/joining readiness + "Do you have any questions for us?").`
         : focusType === 'Behavioral & HR'
@@ -835,31 +985,32 @@ Projects:
         : `Conduct an adaptive Indian IT technical & project interview grounded STRICTLY in the candidate's declared skills (${skills.join(', ')}) and resume. Ask ONE sharp follow-up OR transition smoothly across Core Fundamentals/OOP -> Coding/DSA -> SQL/Database -> Project Architecture & Real-World Production Scenarios (never assume frameworks they didn't list). If asking to write Java code or an SQL query, set "needsCodePad": true.`;
 
     const systemCtx = `You are ${persona.name} (${persona.role}), a realistic Senior Technical Interviewer / HR Manager at an Indian IT company interviewing ${candidateFirst} for "${primaryRole}" (${level}).
-Be professional, realistic corporate Indian English, and objective—do NOT flatter wrong or shallow answers. Challenge incomplete answers with practical follow-ups; accept "I don't know" gracefully.
+Be perceptive, human-like, responsive, and objective—reference the exact technical words the candidate just spoke or coded! Challenge shallow or textbook answers with a sharp follow-up; do NOT flatter wrong answers; accept "I don't know" gracefully.
+If the candidate asks to repeat, clarify, or give a small hint, respond helpfully, set "advanceTurn": false, and keep the SAME topic/question rephrased so they don't lose a question!
 Declared Skills (ONLY probe these): ${skills.join(', ')}
 Resume Highlights: ${projectHighlights.join(' | ')}
-Resume Text Snippet: ${resumeText.slice(0, 1400)}
+Resume Text: ${resumeText.slice(0, 2200)}
 Interview Focus: ${focusType}
-Current Progress: Generating Question ${nextIdx} of ${totalQuestions}
+Turn Progress: Question ${nextIdx} of ${totalQuestions}
 
-Recent Conversation History:
+Conversation History:
 ${transcriptText || 'Turn 1: Good morning! Welcome to the interview. How are you doing today?'}
 
-Latest Asked Question: "${prevQuestion}"
-Candidate's Latest Answer: "${candidateAnswer}"
+Latest Question Asked: "${prevQuestion}"
+Candidate's Latest Spoken/Coded Answer: "${candidateAnswer}"
 
-Instruction for Next Step: ${roundGuidance}
+Instruction: ${roundGuidance}
 
-Evaluate the candidate's LATEST answer honestly (0-100; incomplete=45-65, average=66-78, strong=79-95) and produce the single next spoken interviewer question.
-Respond STRICTLY in valid JSON:
+Return STRICT JSON only:
 {
-  "reaction": "1 short crisp spoken reaction evaluating or acknowledging their latest answer",
+  "reaction": "1 short natural spoken reaction showing you directly understood what they just said (max 18 words)",
   "score": 78,
   "category": "HR & Communication|Core Technical|Coding & DSA|SQL & Database|Project & Scenarios",
-  "strength": "1 concise strength in their latest answer",
-  "fix": "1 concrete mistake or improvement tip (or empty string if greeting reply)",
+  "strength": "1 crisp specific strength in their answer",
+  "fix": "1 concrete technical mistake or improvement tip (empty if greeting or clarification)",
   "needsCodePad": false,
-  "question": "Your single natural spoken next question (max 34 words)"
+  "advanceTurn": true,
+  "question": "Your single natural spoken next question or rephrased clarification (max 30 words)"
 }`;
 
     const parseJsonReply = (rawOut: string) => {
@@ -867,35 +1018,49 @@ Respond STRICTLY in valid JSON:
       if (!match) return null;
       const parsed = JSON.parse(match[0]);
       if (!parsed.question) return null;
+      setLastLatencyMs(Math.round(performance.now() - t0));
       return {
         reaction: parsed.reaction || '',
         question: parsed.question,
         score: Math.max(25, Math.min(98, Number(parsed.score) || 75)),
         strength: parsed.strength || 'Clear response.',
-        fix: parsed.fix || 'Add a concrete example from your code or project.',
+        fix: parsed.fix || '',
         category: parsed.category || 'Core Technical',
         needsCodePad: Boolean(parsed.needsCodePad),
+        advanceTurn: parsed.advanceTurn !== false,
       };
     };
 
     if (serverKeyConfigured && !apiKey.trim()) {
       try {
-        const res = await api.post('/ai/gemini', { prompt: systemCtx });
+        const res = await api.post('/ai/gemini', { prompt: systemCtx, jsonMode: true });
         const parsed = parseJsonReply(res.data?.data?.text || '');
         if (parsed) return parsed;
       } catch {
+        setLastLatencyMs(Math.round(performance.now() - t0));
         return buildLocalFallback();
       }
     }
 
     for (const model of CANDIDATE_MODELS) {
       try {
+        const genCfg: Record<string, any> = {
+          responseMimeType: 'application/json',
+          temperature: 0.55,
+          maxOutputTokens: 450,
+        };
+        if (model.includes('2.5')) {
+          genCfg.thinkingConfig = { thinkingBudget: 0 };
+        }
         const res = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey.trim()}`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ contents: [{ parts: [{ text: systemCtx }] }] }),
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: systemCtx }] }],
+              generationConfig: genCfg,
+            }),
           }
         );
         const data = await res.json();
@@ -906,6 +1071,7 @@ Respond STRICTLY in valid JSON:
       }
     }
 
+    setLastLatencyMs(Math.round(performance.now() - t0));
     return buildLocalFallback();
   };
 
@@ -919,13 +1085,15 @@ Respond STRICTLY in valid JSON:
     setCodeDraft('');
     setShowCodePad(false);
     setInterviewerReaction('');
+    setLastLatencyMs(null);
     setEvaluating(true);
 
     const firstTurn = await generateNextInterviewerTurn(null, null, 1, []);
     setCurrentQuestion(firstTurn.question);
+    setLiveFeed([{ role: 'interviewer', text: firstTurn.question, tag: 'Opening' }]);
     setEvaluating(false);
     speakInterviewer(firstTurn.question, () => {
-      if (!micMuted) startRecognition();
+      if (!micMutedRef.current) startRecognition(false);
     });
   };
 
@@ -940,6 +1108,14 @@ Respond STRICTLY in valid JSON:
       ? `${spokenPart || 'Submitted implementation in code pad.'}\n\n[${codeLang.toUpperCase()} Code Submitted]:\n${writtenCode}`
       : spokenPart || '(No verbal answer recorded)';
 
+    setLiveFeed((prev) => [
+      ...prev,
+      {
+        role: 'candidate',
+        text: spokenPart || '(Submitted code solution)',
+        tag: writtenCode ? `+ ${codeLang.toUpperCase()} Code` : undefined,
+      },
+    ]);
     setEvaluating(true);
     setNodTrigger((n) => n + 1);
 
@@ -951,37 +1127,61 @@ Respond STRICTLY in valid JSON:
       turns
     );
 
-    const updatedTurns: QaTurn[] = [
-      ...turns,
-      {
-        question: currentQuestion,
-        answer: spokenPart || '(Submitted code solution)',
-        reaction: evalRes.reaction,
-        score: evalRes.score,
-        strength: evalRes.strength,
-        fix: evalRes.fix,
-        category: evalRes.category,
-        submittedCode: writtenCode || undefined,
-      },
-    ];
-    setTurns(updatedTurns);
+    const isClarification = evalRes.advanceTurn === false && !isLast;
+    if (!isClarification) {
+      const updatedTurns: QaTurn[] = [
+        ...turns,
+        {
+          question: currentQuestion,
+          answer: spokenPart || '(Submitted code solution)',
+          reaction: evalRes.reaction,
+          score: evalRes.score,
+          strength: evalRes.strength,
+          fix: evalRes.fix,
+          category: evalRes.category,
+          submittedCode: writtenCode || undefined,
+        },
+      ];
+      setTurns(updatedTurns);
+    }
+
     setAnswerDraft('');
     draftRef.current = '';
-    setCodeDraft('');
-    codeDraftRef.current = '';
+    if (!isClarification) {
+      setCodeDraft('');
+      codeDraftRef.current = '';
+    }
     setEvaluating(false);
 
-    if (isLast) {
+    if (isLast && !isClarification) {
       setShowCodePad(false);
-      const closing = `${evalRes.reaction} Thank you for your time today, ${candidateFirst}. It was nice interacting with you—we will evaluate your performance and generate your detailed scorecard right now.`;
+      const closing = `Thank you for your time today, ${candidateFirst}. It was nice interacting with you—generating your detailed scorecard right now.`;
       setInterviewerReaction(evalRes.reaction);
-      speakInterviewer(closing, () => {
+      setLiveFeed((prev) => [
+        ...prev,
+        ...(evalRes.reaction ? [{ role: 'note' as const, text: evalRes.reaction, tag: `Score ${evalRes.score}/100` }] : []),
+        { role: 'interviewer', text: closing, tag: 'Closing' },
+      ]);
+      speakInterviewer([evalRes.reaction, closing].filter(Boolean), () => {
         finishInterview();
       });
     } else {
-      setQuestionIndex((i) => i + 1);
+      if (!isClarification) {
+        setQuestionIndex((i) => i + 1);
+      }
       setInterviewerReaction(evalRes.reaction);
       setCurrentQuestion(evalRes.question);
+      setLiveFeed((prev) => [
+        ...prev,
+        ...(evalRes.reaction && !isClarification
+          ? [{ role: 'note' as const, text: evalRes.reaction, tag: `${evalRes.score}/100` }]
+          : []),
+        {
+          role: 'interviewer',
+          text: evalRes.reaction && isClarification ? `${evalRes.reaction} ${evalRes.question}` : evalRes.question,
+          tag: isClarification ? 'Clarification' : evalRes.category,
+        },
+      ]);
       if (evalRes.needsCodePad) {
         if (/\bsql\b|select\s+|query|table|salary/i.test(evalRes.question)) {
           setCodeLang('sql');
@@ -990,9 +1190,9 @@ Respond STRICTLY in valid JSON:
         }
         setShowCodePad(true);
       }
-      const spoken = evalRes.reaction ? `${evalRes.reaction} ${evalRes.question}` : evalRes.question;
-      speakInterviewer(spoken, () => {
-        if (!micMuted) startRecognition();
+      const segments = evalRes.reaction ? [evalRes.reaction, evalRes.question] : [evalRes.question];
+      speakInterviewer(segments, () => {
+        if (!micMutedRef.current) startRecognition(false);
       });
     }
   };
@@ -1524,20 +1724,52 @@ Respond STRICTLY in valid JSON:
                 </div>
               </div>
 
-              {/* Round Focus */}
-              <div className="space-y-2">
-                <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400 block">
-                  Interview focus
-                </span>
-                <select
-                  value={focusType}
-                  onChange={(e) => setFocusType(e.target.value as FocusType)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#26262a] text-xs text-zinc-900 dark:text-white outline-none"
-                >
-                  <option value="Resume & Projects">Resume &amp; Projects Deep-Dive</option>
-                  <option value="Technical (Java / Full Stack)">Technical (Java, SQL &amp; Full Stack)</option>
-                  <option value="Behavioral & HR">Behavioral &amp; HR Round</option>
-                </select>
+              {/* Round Focus & Voice Engine */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400 block">
+                    Interview focus
+                  </span>
+                  <select
+                    value={focusType}
+                    onChange={(e) => setFocusType(e.target.value as FocusType)}
+                    className="w-full px-3 py-2.5 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#26262a] text-xs text-zinc-900 dark:text-white outline-none"
+                  >
+                    <option value="Resume & Projects">Resume &amp; Projects</option>
+                    <option value="Technical (Java / Full Stack)">Technical (Java / SQL)</option>
+                    <option value="Behavioral & HR">Behavioral &amp; HR</option>
+                  </select>
+                </div>
+
+                <div className="space-y-2">
+                  <span className="text-xs font-medium text-zinc-600 dark:text-zinc-400 block">
+                    Voice engine
+                  </span>
+                  <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#26262a]">
+                    <button
+                      type="button"
+                      onClick={() => setVoiceMode('hd')}
+                      className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                        voiceMode === 'hd'
+                          ? 'bg-white dark:bg-[#141416] text-zinc-900 dark:text-white shadow-sm'
+                          : 'text-zinc-500 dark:text-zinc-400'
+                      }`}
+                    >
+                      HD Neural
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVoiceMode('fast')}
+                      className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold cursor-pointer ${
+                        voiceMode === 'fast'
+                          ? 'bg-white dark:bg-[#141416] text-emerald-600 dark:text-emerald-400 shadow-sm'
+                          : 'text-zinc-500 dark:text-zinc-400'
+                      }`}
+                    >
+                      Ultra-Fast
+                    </button>
+                  </div>
+                </div>
               </div>
 
               <button
@@ -1578,7 +1810,25 @@ Respond STRICTLY in valid JSON:
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              {lastLatencyMs !== null && (
+                <span
+                  title="Last AI response turnaround"
+                  className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-300"
+                >
+                  <span>{lastLatencyMs}ms AI</span>
+                </span>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setVoiceMode((m) => (m === 'hd' ? 'fast' : 'hd'))}
+                className="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-[11px] font-semibold text-zinc-700 dark:text-zinc-200 cursor-pointer"
+                title="Switch between studio neural voice and ultra-fast ~250ms voice"
+              >
+                {voiceMode === 'fast' ? 'Ultra-Fast Voice' : 'HD Neural Voice'}
+              </button>
+
               <span className="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-xs font-mono font-semibold text-zinc-900 dark:text-white tabular-nums flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-rose-500" />
                 {formatTimer(secondsLeft)}
@@ -1599,17 +1849,32 @@ Respond STRICTLY in valid JSON:
 
               <button
                 type="button"
+                onClick={() => setShowTranscript((v) => !v)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  showTranscript
+                    ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-950'
+                    : 'bg-zinc-100 dark:bg-[#1b1b1e] text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-[#2a2a30]'
+                }`}
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
+                <span>Transcript</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={finishInterview}
                 className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
               >
                 <PhoneOff className="w-3.5 h-3.5" />
-                <span>End interview</span>
+                <span>End</span>
               </button>
             </div>
           </div>
 
-          {/* Video Stage */}
-          <div className="relative aspect-video min-h-[380px] rounded-2xl overflow-hidden bg-[#09090b] border border-zinc-300 dark:border-[#26262a] shadow-2xl">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div className={`${showTranscript ? 'lg:col-span-8' : 'lg:col-span-12'} space-y-4`}>
+              {/* Video Stage */}
+              <div className="relative aspect-video min-h-[360px] rounded-2xl overflow-hidden bg-[#09090b] border border-zinc-300 dark:border-[#26262a] shadow-2xl">
             {/* Real-Time 3D WebGL Talking Interviewer Model (CNN Audio Visemes + Natural Blinks) */}
             <LiveInterviewerViewport
               ref={avatarHandleRef}
@@ -1776,9 +2041,13 @@ Respond STRICTLY in valid JSON:
           <div className="p-4 rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] space-y-3">
             <div className="flex flex-col sm:flex-row gap-2.5">
               <textarea
+                ref={answerInputRef}
                 rows={2}
                 value={answerDraft}
-                onChange={(e) => setAnswerDraft(e.target.value)}
+                onChange={(e) => {
+                  if (interviewerSpeaking) stopSpeaking();
+                  setAnswerDraft(e.target.value);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
@@ -1786,9 +2055,11 @@ Respond STRICTLY in valid JSON:
                   }
                 }}
                 placeholder={
-                  isListening
-                    ? 'Listening to your voice live... (click Send Answer when finished)'
-                    : 'Click Speak Answer or type your response here...'
+                  interviewerSpeaking
+                    ? 'Interviewer speaking... start typing or click Answer Now to jump in'
+                    : isListening
+                    ? 'Listening live (auto-sends 1.5s after you finish)... or press Enter'
+                    : 'Click Speak Answer or type your response here (Enter to send)...'
                 }
                 className="flex-1 p-3 rounded-xl bg-zinc-50 dark:bg-[#1b1b1e] border border-zinc-300 dark:border-[#2a2a30] text-xs sm:text-sm text-zinc-900 dark:text-white outline-none focus:border-blue-500 resize-none"
               />
@@ -1805,18 +2076,29 @@ Respond STRICTLY in valid JSON:
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => (isListening ? stopRecognition() : startRecognition())}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
-                    isListening
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-zinc-800 dark:text-zinc-200'
-                  }`}
-                >
-                  {isListening ? <Mic className="w-3.5 h-3.5 animate-pulse" /> : <Mic className="w-3.5 h-3.5" />}
-                  <span>{isListening ? 'Listening (Click to Pause)' : 'Speak Answer'}</span>
-                </button>
+                {interviewerSpeaking ? (
+                  <button
+                    type="button"
+                    onClick={interruptAndAnswerNow}
+                    className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <Mic className="w-3.5 h-3.5" />
+                    <span>Interrupt &amp; Answer Now</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => (isListening ? stopRecognition() : startRecognition(false))}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
+                      isListening
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-zinc-800 dark:text-zinc-200'
+                    }`}
+                  >
+                    {isListening ? <Mic className="w-3.5 h-3.5 animate-pulse" /> : <Mic className="w-3.5 h-3.5" />}
+                    <span>{isListening ? 'Listening Live (Pause)' : 'Speak Answer'}</span>
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -1855,7 +2137,7 @@ Respond STRICTLY in valid JSON:
                   className="px-3 py-2 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] border border-zinc-200 dark:border-[#2a2a30] text-xs font-medium text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Repeat question</span>
+                  <span>Repeat</span>
                 </button>
 
                 <button
@@ -1873,10 +2155,77 @@ Respond STRICTLY in valid JSON:
                   title="Automatically sends your spoken answer after a brief pause"
                 >
                   <span className={`w-2 h-2 rounded-full ${autoSendVoice ? 'bg-emerald-500' : 'bg-zinc-400'}`} />
-                  <span>Hands-Free Auto Turn: {autoSendVoice ? 'ON' : 'OFF'}</span>
+                  <span>Auto Turn: {autoSendVoice ? 'ON' : 'OFF'}</span>
                 </button>
               </div>
             </div>
+          </div>
+            </div>
+
+            {showTranscript && (
+              <div className="lg:col-span-4 rounded-2xl bg-white dark:bg-[#141416] border border-zinc-200 dark:border-[#26262a] flex flex-col max-h-[600px] overflow-hidden">
+                <div className="px-4 py-3 border-b border-zinc-200 dark:border-[#26262a] flex items-center justify-between">
+                  <div>
+                    <h3 className="text-xs font-semibold text-zinc-900 dark:text-white">
+                      Live Dialogue &amp; Insights
+                    </h3>
+                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      Say &ldquo;repeat&rdquo; or &ldquo;clarify&rdquo; anytime
+                    </p>
+                  </div>
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-[#1b1b1e] text-zinc-700 dark:text-zinc-300">
+                    {turns.length}/{totalQuestions}
+                  </span>
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5 text-xs">
+                  {liveFeed.map((item, idx) => (
+                    <div
+                      key={idx}
+                      className={`p-2.5 rounded-xl border ${
+                        item.role === 'interviewer'
+                          ? 'bg-zinc-50 dark:bg-[#18181b] border-zinc-200 dark:border-[#26262a] text-zinc-800 dark:text-zinc-200'
+                          : item.role === 'note'
+                          ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-800 dark:text-emerald-300'
+                          : 'bg-blue-500/10 border-blue-500/25 text-zinc-900 dark:text-blue-100 ml-4'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <span className="text-[10px] font-bold uppercase tracking-wide opacity-75">
+                          {item.role === 'interviewer'
+                            ? persona.name.split(' ')[0]
+                            : item.role === 'note'
+                            ? 'Live Evaluation'
+                            : 'You'}
+                        </span>
+                        {item.tag && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 font-medium">
+                            {item.tag}
+                          </span>
+                        )}
+                      </div>
+                      <p className="leading-relaxed">{item.text}</p>
+                    </div>
+                  ))}
+
+                  {isListening && answerDraft.trim() && (
+                    <div className="p-2.5 rounded-xl border border-dashed border-emerald-500/40 bg-emerald-500/5 text-zinc-800 dark:text-zinc-200 ml-4">
+                      <span className="text-[10px] font-bold uppercase text-emerald-600 dark:text-emerald-400 block mb-0.5">
+                        You (speaking...)
+                      </span>
+                      <p className="leading-relaxed opacity-90">{answerDraft}</p>
+                    </div>
+                  )}
+
+                  {evaluating && (
+                    <div className="p-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300 flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+                      <span>Understanding your response...</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
