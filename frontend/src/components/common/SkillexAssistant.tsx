@@ -620,8 +620,14 @@ Instructions:
     }
   };
 
+  const isCodingRoute = location.pathname.startsWith('/coding');
+
   return (
-    <div className="no-print fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40">
+    <div
+      className={`no-print fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 ${
+        isCodingRoute && !chatOpen ? 'hidden lg:block' : ''
+      }`}
+    >
       {!chatOpen ? (
         <div
           onPointerDown={handleRoboPointerDown}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import Editor from '@monaco-editor/react';
 import confetti from 'canvas-confetti';
@@ -60,6 +60,21 @@ export const CodingWorkspacePage: React.FC = () => {
   const [webFileTab, setWebFileTab] = useState<'html' | 'css'>('html');
   const [previewExpanded, setPreviewExpanded] = useState<boolean>(false);
   const [editorTheme, setEditorTheme] = useState<'vs-dark' | 'light'>('vs-dark');
+  const editorInstanceRef = useRef<any>(null);
+
+  useEffect(() => {
+    const relayout = () => {
+      try {
+        editorInstanceRef.current?.layout();
+      } catch {}
+    };
+    const t = window.setTimeout(relayout, 80);
+    window.addEventListener('resize', relayout);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener('resize', relayout);
+    };
+  }, [language, webFileTab]);
 
   // Execution State
   const [activeConsoleTab, setActiveConsoleTab] = useState<'sample' | 'cases' | 'custom' | 'result' | 'preview'>('sample');
@@ -1394,38 +1409,51 @@ class Solution {
             </div>
           </div>
 
-          {/* Monaco Editor Container */}
-          <div className="flex-1 relative min-h-[200px]">
-            <Editor
-              height="100%"
-              language={isWebLab ? (webFileTab === 'html' ? 'html' : 'css') : language === 'python' ? 'python' : 'java'}
-              theme={editorTheme}
-              value={isWebLab && webFileTab === 'css' ? cssCode : code}
-              onChange={(val) => {
-                if (isWebLab && webFileTab === 'css') {
-                  setCssCode(val || '');
-                } else {
-                  setCode(val || '');
-                }
-              }}
-              options={{
-                fontSize: 13,
-                fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
-                minimap: { enabled: false },
-                scrollBeyondLastLine: false,
-                lineNumbers: 'on',
-                renderLineHighlight: 'all',
-                automaticLayout: true,
-                tabSize: isWebLab ? 2 : 4,
-              }}
-            />
+          {/* Monaco Editor + Responsive Action Controls */}
+          <div className="relative flex flex-col lg:flex-1 lg:min-h-0">
+            <div
+              data-testid="mobile-editor-container"
+              className="relative w-full h-[45vh] min-h-[260px] max-h-[420px] lg:h-full lg:max-h-none lg:flex-1"
+            >
+              <Editor
+                height="100%"
+                language={isWebLab ? (webFileTab === 'html' ? 'html' : 'css') : language === 'python' ? 'python' : 'java'}
+                theme={editorTheme}
+                value={isWebLab && webFileTab === 'css' ? cssCode : code}
+                onMount={(editor) => {
+                  editorInstanceRef.current = editor;
+                  requestAnimationFrame(() => editor.layout());
+                  window.setTimeout(() => editor.layout(), 120);
+                }}
+                onChange={(val) => {
+                  if (isWebLab && webFileTab === 'css') {
+                    setCssCode(val || '');
+                  } else {
+                    setCode(val || '');
+                  }
+                }}
+                options={{
+                  fontSize: 13,
+                  fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
+                  minimap: { enabled: false },
+                  scrollBeyondLastLine: false,
+                  lineNumbers: 'on',
+                  renderLineHighlight: 'all',
+                  automaticLayout: true,
+                  tabSize: isWebLab ? 2 : 4,
+                }}
+              />
+            </div>
 
-            {/* Floating Action Buttons: Run & Submit */}
-            <div className="absolute bottom-3 right-4 z-10 flex items-center gap-2">
+            {/* Action Buttons: full-width 2-col grid on mobile, floating bottom-right on desktop */}
+            <div
+              data-testid="editor-action-bar"
+              className="grid grid-cols-2 gap-3 w-full px-3 py-2.5 bg-[#0a0c10] border-t border-[#1f2430] lg:p-0 lg:bg-transparent lg:border-0 lg:w-auto lg:flex lg:items-center lg:gap-2 lg:absolute lg:bottom-3 lg:right-4 lg:z-10"
+            >
               <button
                 disabled={running || submitting}
                 onClick={handleRunCode}
-                className="px-5 py-1.5 rounded-lg bg-[#00c853] hover:bg-[#00b248] text-white font-bold text-xs shadow-lg shadow-emerald-500/20 flex items-center gap-1.5 transition-all disabled:opacity-50"
+                className="w-full justify-center py-2.5 lg:py-1.5 lg:w-auto lg:px-5 rounded-lg bg-[#00c853] hover:bg-[#00b248] text-white font-bold text-xs shadow-lg shadow-emerald-500/20 flex items-center gap-1.5 transition-all disabled:opacity-50"
               >
                 <Play className="w-3 h-3 fill-current" />
                 <span>{isWebLab ? 'Run Preview' : running ? 'Compiling & Running...' : 'Run'}</span>
@@ -1434,7 +1462,7 @@ class Solution {
               <button
                 disabled={running || submitting}
                 onClick={handleSubmitCode}
-                className="px-5 py-1.5 rounded-lg bg-[#ff9100] hover:bg-[#f57c00] text-white font-bold text-xs shadow-lg shadow-amber-500/20 flex items-center gap-1.5 transition-all disabled:opacity-50"
+                className="w-full justify-center py-2.5 lg:py-1.5 lg:w-auto lg:px-5 rounded-lg bg-[#ff9100] hover:bg-[#f57c00] text-white font-bold text-xs shadow-lg shadow-amber-500/20 flex items-center gap-1.5 transition-all disabled:opacity-50"
               >
                 <Send className="w-3 h-3" />
                 <span>{isWebLab ? (submitting ? 'Checking DOM/CSS...' : 'Submit & Check') : submitting ? 'Evaluating Test Cases...' : 'Submit'}</span>
@@ -1443,14 +1471,17 @@ class Solution {
           </div>
 
           {/* Bottom Execution & Test Cases Drawer */}
-          <div className={`${isWebLab && previewExpanded ? 'h-[26rem]' : isWebLab ? 'h-72' : 'h-60'} border-t border-[#1f2430] bg-[#090b0e] flex flex-col shrink-0 transition-all`}>
+          <div className={`${isWebLab && previewExpanded ? 'h-[26rem]' : isWebLab ? 'h-72' : 'min-h-[260px] lg:min-h-0 lg:h-60'} border-t border-[#1f2430] bg-[#090b0e] flex flex-col shrink-0 transition-all`}>
             {/* Console Drawer Tabs */}
-            <div className="h-9 border-b border-[#1f2430] px-4 flex items-center justify-between bg-[#0a0c10] shrink-0 overflow-x-auto">
-              <div className="flex items-center gap-4 h-full">
+            <div
+              data-testid="console-tab-bar"
+              className="h-10 lg:h-9 border-b border-[#1f2430] px-3 sm:px-4 flex items-center justify-between gap-4 bg-[#0a0c10] shrink-0 overflow-x-auto whitespace-nowrap"
+            >
+              <div className="flex items-center gap-4 h-full shrink-0 whitespace-nowrap">
                 {isWebLab && (
                   <button
                     onClick={() => setActiveConsoleTab('preview')}
-                    className={`text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all whitespace-nowrap ${
+                    className={`shrink-0 text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all whitespace-nowrap ${
                       activeConsoleTab === 'preview'
                         ? 'border-blue-600 dark:border-sky-400 text-blue-600 dark:text-sky-400'
                         : 'border-transparent text-slate-400 hover:text-white'
@@ -1464,7 +1495,7 @@ class Solution {
                 {!isWebLab && (
                   <button
                     onClick={() => setActiveConsoleTab('sample')}
-                    className={`text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all whitespace-nowrap ${
+                    className={`shrink-0 text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all whitespace-nowrap ${
                       activeConsoleTab === 'sample'
                         ? 'border-blue-600 dark:border-sky-400 text-blue-600 dark:text-sky-400'
                         : 'border-transparent text-slate-400 hover:text-white'
@@ -1477,7 +1508,7 @@ class Solution {
 
                 <button
                   onClick={() => setActiveConsoleTab('cases')}
-                  className={`text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all whitespace-nowrap ${
+                  className={`shrink-0 text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all whitespace-nowrap ${
                     activeConsoleTab === 'cases'
                       ? 'border-blue-600 dark:border-sky-400 text-blue-600 dark:text-sky-400'
                       : 'border-transparent text-slate-400 hover:text-white'
@@ -1489,7 +1520,7 @@ class Solution {
                 {!isWebLab && (
                   <button
                     onClick={() => setActiveConsoleTab('custom')}
-                    className={`text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all whitespace-nowrap ${
+                    className={`shrink-0 text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all whitespace-nowrap ${
                       activeConsoleTab === 'custom'
                         ? 'border-blue-600 dark:border-sky-400 text-blue-600 dark:text-sky-400'
                         : 'border-transparent text-slate-400 hover:text-white'
@@ -1501,7 +1532,7 @@ class Solution {
 
                 <button
                   onClick={() => setActiveConsoleTab('result')}
-                  className={`text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all whitespace-nowrap ${
+                  className={`shrink-0 text-xs font-semibold h-full border-b-2 flex items-center gap-1.5 px-1 transition-all whitespace-nowrap ${
                     activeConsoleTab === 'result'
                       ? 'border-blue-600 dark:border-sky-400 text-blue-600 dark:text-sky-400'
                       : 'border-transparent text-slate-400 hover:text-white'
@@ -1511,7 +1542,7 @@ class Solution {
                 </button>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
                 {isWebLab && activeConsoleTab === 'preview' && (
                   <button
                     onClick={() => setPreviewExpanded((prev) => !prev)}
@@ -1529,7 +1560,10 @@ class Solution {
             </div>
 
             {/* Console Content */}
-            <div className={`flex-1 overflow-y-auto ${activeConsoleTab === 'preview' && isWebLab ? 'p-2 bg-[#0f131a]' : 'p-4'}`}>
+            <div
+              data-testid="console-content-container"
+              className={`flex-1 overflow-y-auto ${activeConsoleTab === 'preview' && isWebLab ? 'p-2 bg-[#0f131a]' : 'p-4 pb-24 lg:pb-4'}`}
+            >
               {activeConsoleTab === 'preview' && isWebLab && (
                 <div className="h-full w-full rounded-xl overflow-hidden border border-[#242c3c] bg-white shadow-inner">
                   <iframe
