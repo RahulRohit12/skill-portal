@@ -1,13 +1,13 @@
 import React from 'react';
-import { GraduationCap } from 'lucide-react';
+import { BrandMark } from './BrandLogo';
 
 export const SkillXCapLoader: React.FC<{ size?: 'sm' | 'md' | 'lg' }> = ({ size = 'lg' }) => {
   const dims =
     size === 'sm'
-      ? { box: 'w-8 h-8', icon: 'w-3.5 h-3.5', emblem: 'w-5 h-5' }
+      ? { box: 'w-8 h-8', mark: 'xs' as const }
       : size === 'md'
-      ? { box: 'w-12 h-12', icon: 'w-5 h-5', emblem: 'w-8 h-8' }
-      : { box: 'w-20 h-20', icon: 'w-7 h-7', emblem: 'w-12 h-12' };
+      ? { box: 'w-12 h-12', mark: 'sm' as const }
+      : { box: 'w-20 h-20', mark: 'lg' as const };
 
   return (
     <div className={`relative ${dims.box} flex items-center justify-center shrink-0`}>
@@ -30,18 +30,16 @@ export const SkillXCapLoader: React.FC<{ size?: 'sm' | 'md' | 'lg' }> = ({ size 
           cy="40"
           r="30"
           stroke="url(#skillx-orbit-grad)"
-          className="text-zinc-900 dark:text-white"
+          className="text-sky-500 dark:text-sky-400"
           strokeWidth="3"
           strokeDasharray="110 85"
           strokeLinecap="round"
         />
       </svg>
 
-      {/* Central SkillX Graduation Cap Emblem */}
-      <div
-        className={`${dims.emblem} rounded-2xl bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center shadow-lg border border-zinc-700/40 dark:border-zinc-200 animate-cap-float relative z-10`}
-      >
-        <GraduationCap className={dims.icon} />
+      {/* Central Skillex Learning Geometric Emblem */}
+      <div className="animate-cap-float relative z-10">
+        <BrandMark size={dims.mark} />
       </div>
     </div>
   );
@@ -57,15 +55,16 @@ export const LoadingSpinner: React.FC<{ message?: string; fullPage?: boolean }> 
         <SkillXCapLoader size="lg" />
 
         <div className="text-center space-y-1.5">
-          <div className="text-xs font-semibold tracking-[0.2em] uppercase text-zinc-900 dark:text-white">
-            SKILLEX LEARNING
+          <div className="text-xs font-bold tracking-[0.22em] uppercase inline-flex items-center gap-1.5">
+            <span className="text-zinc-900 dark:text-white">SKILLEX</span>
+            <span className="text-sky-600 dark:text-sky-400">LEARNING</span>
           </div>
           <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{message}</p>
         </div>
 
         {/* Sleek indeterminate progress bar */}
         <div className="w-40 h-1 rounded-full bg-zinc-300/70 dark:bg-zinc-800 overflow-hidden">
-          <div className="h-full w-1/3 rounded-full bg-zinc-900 dark:bg-white animate-progress-sweep" />
+          <div className="h-full w-1/3 rounded-full bg-sky-500 dark:bg-sky-400 animate-progress-sweep" />
         </div>
       </div>
     );

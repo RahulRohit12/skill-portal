@@ -20,6 +20,7 @@ import {
 import api from '../api/client';
 import { AdminOverview, BatchItem, CourseItem } from '../types';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { BrandMark } from '../components/common/BrandLogo';
 
 // Tab Components
 import { AdminOverviewTab } from '../components/admin/AdminOverviewTab';
@@ -148,10 +149,15 @@ export const AdminDashboardPage: React.FC = () => {
             <ShieldCheck className="w-3.5 h-3.5 text-zinc-700 dark:text-zinc-300" />
             <span>Admin Console</span>
           </div>
-          <h1 className="text-lg sm:text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white flex flex-wrap items-center gap-1.5">
-            <span>Skillex Learning</span>
-            <span className="text-zinc-500 dark:text-zinc-400 font-normal text-sm sm:text-lg">Administration</span>
-          </h1>
+          <div className="flex items-center gap-2.5 mt-0.5">
+            <BrandMark size="sm" />
+            <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white flex flex-wrap items-center gap-1.5">
+              <span>Skillex</span>
+              <span className="text-sky-600 dark:text-sky-400 font-semibold">Learning</span>
+              <span className="text-zinc-300 dark:text-zinc-700 font-light">/</span>
+              <span className="text-zinc-500 dark:text-zinc-400 font-medium text-sm sm:text-lg">Administration</span>
+            </h1>
+          </div>
           <p className="text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
             Manage courses, students, domains, assessments, attendance, and analytics from one workspace.
           </p>

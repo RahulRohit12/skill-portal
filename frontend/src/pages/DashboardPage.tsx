@@ -21,6 +21,7 @@ import {
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { BrandMark } from '../components/common/BrandLogo';
 import { StudentQrModal } from '../components/attendance/StudentQrModal';
 import { DashboardAttendanceMatrix } from '../components/attendance/DashboardAttendanceMatrix';
 import { PracticeStreak } from '../components/dashboard/PracticeStreak';
@@ -366,12 +367,11 @@ export const DashboardPage: React.FC = () => {
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="space-y-3 min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#18181c] border border-[#27272e]">
-                <div className="w-5 h-5 rounded-md bg-blue-600 flex items-center justify-center text-white">
-                  <GraduationCap className="w-3.5 h-3.5" />
-                </div>
-                <span className="text-xs font-bold tracking-tight text-white">
-                  SKILL<span className="text-sky-400">EX</span> LEARNING
+              <div className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-lg bg-[#18181c] border border-[#27272e]">
+                <BrandMark size="xs" />
+                <span className="text-xs font-bold tracking-tight inline-flex items-baseline gap-1">
+                  <span className="text-white">Skillex</span>
+                  <span className="text-sky-400 font-semibold">Learning</span>
                 </span>
               </div>
               <span className="px-2.5 py-1 rounded-lg bg-[#16161a] border border-[#24242b] text-[11px] font-medium text-slate-300">

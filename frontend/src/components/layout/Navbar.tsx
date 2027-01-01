@@ -19,6 +19,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import api from '../../api/client';
 import { NotificationItem } from '../../types';
+import { BrandMark, BrandWordmark } from '../common/BrandLogo';
 
 interface NavbarProps {
   onToggleSidebar: () => void;
@@ -90,17 +91,8 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
           </button>
 
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-blue-600 border border-blue-400/30 flex items-center justify-center text-white">
-              <GraduationCap className="w-5 h-5 text-white" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-semibold text-base tracking-tight text-slate-900 dark:text-slate-100 flex items-center">
-                Skill<span className="text-blue-600 dark:text-blue-400 font-bold">ex</span><span className="ml-1.5 text-slate-600 dark:text-slate-300 font-medium">Learning</span>
-              </span>
-              <span className="text-[10px] text-slate-400 -mt-0.5 tracking-wider uppercase font-semibold">
-                Learning Today, Leading Tomorrow
-              </span>
-            </div>
+            <BrandMark size="md" />
+            <BrandWordmark size="md" subtitle="Learning Today, Leading Tomorrow" />
           </Link>
         </div>
 

@@ -33,6 +33,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { StudentQrModal } from '../attendance/StudentQrModal';
 import { StudentNotificationCenter } from '../notification/StudentNotificationCenter';
+import { BrandMark, BrandWordmark } from '../common/BrandLogo';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -174,29 +175,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
               className="flex items-center gap-3 group overflow-hidden"
             >
               <div className="relative shrink-0">
-                <div className="w-9 h-9 rounded-xl bg-blue-600 border border-blue-400/30 flex items-center justify-center text-white shrink-0">
-                  <GraduationCap className="w-5 h-5 text-white" />
-                </div>
+                <BrandMark size="md" />
                 {/* Dynamic Notification Badge on Logo (only when collapsed icon-only) */}
                 {unreadCount > 0 && !isExpanded && (
-                  <span className="absolute -top-1 -right-1.5 px-1.5 py-0.2 min-w-[18px] h-4.5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center border-2 border-white dark:border-[#0c0e12] animate-pulse shadow-md">
+                  <span className="absolute -top-1 -right-1.5 px-1.5 py-0.2 min-w-[18px] h-4.5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center border-2 border-white dark:border-[#0c0e12] animate-pulse shadow-md z-20">
                     {unreadCount > 99 ? '99+' : unreadCount}
                   </span>
                 )}
               </div>
 
               {isExpanded && (
-                <div className="flex flex-col overflow-hidden animate-in fade-in duration-200">
-                  <span className="font-semibold text-base tracking-tight text-slate-900 dark:text-slate-100 leading-none whitespace-nowrap flex items-center">
-                    <span>Skill</span>
-                    <span className="text-blue-600 dark:text-blue-400 font-bold">ex</span>
-                    <span className="ml-1.5 text-slate-600 dark:text-slate-300 font-medium">
-                      Learning
-                    </span>
-                  </span>
-                  <span className="text-[10px] text-slate-500 tracking-wider font-medium uppercase mt-1 whitespace-nowrap">
-                    Engineering Portal
-                  </span>
+                <div className="animate-in fade-in duration-200 overflow-hidden">
+                  <BrandWordmark size="md" subtitle="Engineering Portal" />
                 </div>
               )}
             </NavLink>

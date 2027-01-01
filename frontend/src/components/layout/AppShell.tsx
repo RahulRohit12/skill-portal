@@ -4,7 +4,8 @@ import { Sidebar } from './Sidebar';
 import { ErrorBoundary } from '../common/ErrorBoundary';
 import { SkillXCapLoader } from '../common/LoadingSpinner';
 import { SkillexAssistant } from '../common/SkillexAssistant';
-import { Menu, GraduationCap } from 'lucide-react';
+import { BrandMark, BrandWordmark } from '../common/BrandLogo';
+import { Menu } from 'lucide-react';
 
 export const AppShell: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -46,12 +47,8 @@ export const AppShell: React.FC = () => {
           <Menu className="w-5 h-5" />
         </button>
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-zinc-900 dark:bg-white border border-zinc-700/30 flex items-center justify-center text-white dark:text-zinc-950">
-            <GraduationCap className="w-4 h-4" />
-          </div>
-          <span className="font-semibold text-sm tracking-tight text-zinc-900 dark:text-zinc-100 flex items-center">
-            Skill<span className="font-bold">ex</span><span className="ml-1.5 text-zinc-500 dark:text-zinc-400 font-medium">Learning</span>
-          </span>
+          <BrandMark size="sm" />
+          <BrandWordmark size="sm" />
         </div>
         <div className="w-6" />
       </div>
