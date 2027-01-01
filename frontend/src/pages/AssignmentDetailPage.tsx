@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import confetti from 'canvas-confetti';
 import {
@@ -83,6 +83,13 @@ export const AssignmentDetailPage: React.FC = () => {
 
   // Banner message for successful import
   const [importNotification, setImportNotification] = useState<string | null>(null);
+  const questionsScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (questionsScrollRef.current) {
+      questionsScrollRef.current.scrollTop = 0;
+    }
+  }, [selectedSectionId]);
 
   const refreshHierarchy = () => {
     const freshTopics = assignmentStore.getTopics(assignmentIdNum);
@@ -761,8 +768,12 @@ export const AssignmentDetailPage: React.FC = () => {
               </div>
             </div>
           ) : (
-            /* Questions List */
-            <div className="space-y-2.5">
+            /* Questions List (Independently scrollable inside right frame just like left Topics panel) */
+            <div
+              ref={questionsScrollRef}
+              data-testid="questions-scroll-pane"
+              className="space-y-2.5 max-h-[680px] overflow-y-auto pr-1.5"
+            >
               {currentQuestions.map((q) => {
                 const isSolved = q.solved;
                 const isMcqQuestion =
