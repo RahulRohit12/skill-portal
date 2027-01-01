@@ -37,6 +37,7 @@ import { useAuth } from '../context/AuthContext';
 import { assignmentStore, AssignmentQuestion } from '../services/assignmentStore';
 import { executeCode, evaluateAllTestCases, TestCaseItem } from '../services/compilerService';
 import { AiCodeMentor } from '../components/coding/AiCodeMentor';
+import { parseVisualSequence } from '../utils/problemVisualParser';
 
 export const CodingWorkspacePage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -1045,66 +1046,119 @@ class Solution {
               />
             </div>
           ) : (
-            <div className="flex-1 overflow-y-auto p-5 space-y-6 text-xs text-slate-300">
+            <div className="flex-1 overflow-y-auto p-6 space-y-6 text-slate-300">
               {activeLeftTab === 'description' ? (
-                <>
-                  <p className="text-sm leading-relaxed text-slate-200">
-                    {activeProblem.description}
-                  </p>
+                <div className="space-y-6">
+                  {/* Question Title & Statement */}
+                  <section className="space-y-3" data-testid="problem-question-section">
+                    <h2 className="text-[20px] font-semibold text-white leading-[1.4]">
+                      {activeProblem.title}
+                    </h2>
+                    <p className="text-[16px] leading-[1.6] text-slate-200 whitespace-pre-line">
+                      {activeProblem.description}
+                    </p>
+                  </section>
 
-                {/* Input Format */}
-                {activeProblem.inputFormat && (
-                  <div className="space-y-1.5">
-                    <h4 className="font-bold text-xs text-white">Input Format</h4>
-                    <p className="text-slate-400 leading-relaxed">{activeProblem.inputFormat}</p>
-                  </div>
-                )}
+                  {/* Input Format */}
+                  {activeProblem.inputFormat && (
+                    <section className="space-y-2" data-testid="problem-input-format">
+                      <h3 className="text-[16px] font-bold text-white">Input Format</h3>
+                      <p className="text-[16px] leading-[1.6] text-slate-300 whitespace-pre-line">
+                        {activeProblem.inputFormat}
+                      </p>
+                    </section>
+                  )}
 
-                {/* Output Format */}
-                {activeProblem.outputFormat && (
-                  <div className="space-y-1.5">
-                    <h4 className="font-bold text-xs text-white">Output Format</h4>
-                    <p className="text-slate-400 leading-relaxed">{activeProblem.outputFormat}</p>
-                  </div>
-                )}
+                  {/* Output Format */}
+                  {activeProblem.outputFormat && (
+                    <section className="space-y-2" data-testid="problem-output-format">
+                      <h3 className="text-[16px] font-bold text-white">Output Format</h3>
+                      <p className="text-[16px] leading-[1.6] text-slate-300 whitespace-pre-line">
+                        {activeProblem.outputFormat}
+                      </p>
+                    </section>
+                  )}
 
-                {/* Constraints */}
-                {activeProblem.constraints && (
-                  <div className="space-y-1.5">
-                    <h4 className="font-bold text-xs text-white">{isMcqQuiz ? 'Topics / Tags' : 'Constraints'}</h4>
-                    <pre className="bg-[#090b0e] border border-[#1f2430] rounded-xl p-2.5 font-mono text-[11px] text-amber-300">
-                      {activeProblem.constraints}
-                    </pre>
-                  </div>
-                )}
-
-                {isMcqQuiz && mcqResult && mcqExplanation && (
-                  <div className="p-4 rounded-2xl bg-cyan-950/30 border border-cyan-800/40 space-y-1.5">
-                    <h4 className="font-bold text-xs text-[#00c2ff]">Detailed Explanation</h4>
-                    <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-line">{mcqExplanation}</p>
-                  </div>
-                )}
-
-                {/* Sample Cases */}
-                {!isMcqQuiz && sampleCases.map((sc, idx) => (
-                  <div key={idx} className="space-y-2">
-                    <h4 className="font-bold text-xs text-white">Sample Case {idx + 1}</h4>
-                    <div>
-                      <span className="text-slate-400 block mb-1">Input:</span>
-                      <pre className="bg-[#090b0e] border border-[#1f2430] rounded-xl p-3 font-mono text-xs text-slate-200">
-                        {sc.inputData}
+                  {/* Constraints */}
+                  {activeProblem.constraints && (
+                    <section className="space-y-2" data-testid="problem-constraints">
+                      <h3 className="text-[16px] font-bold text-white">
+                        {isMcqQuiz ? 'Topics / Tags' : 'Constraints'}
+                      </h3>
+                      <pre className="bg-[#090b0e] border border-[#1f2430] rounded-lg px-3.5 py-2.5 font-mono text-[15px] leading-[1.5] text-slate-200 whitespace-pre-wrap">
+                        {activeProblem.constraints}
                       </pre>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 block mb-1">Expected Output:</span>
-                      <pre className="bg-[#090b0e] border border-[#1f2430] rounded-xl p-3 font-mono text-xs text-emerald-400">
-                        {sc.expectedOutput}
-                      </pre>
-                    </div>
-                  </div>
-                ))}
-              </>
-            ) : (
+                    </section>
+                  )}
+
+                  {isMcqQuiz && mcqResult && mcqExplanation && (
+                    <section className="space-y-2 border border-[#1f2430] bg-[#090b0e] rounded-lg p-4">
+                      <h3 className="text-[16px] font-bold text-white">Explanation</h3>
+                      <p className="text-[16px] leading-[1.6] text-slate-200 whitespace-pre-line">
+                        {mcqExplanation}
+                      </p>
+                    </section>
+                  )}
+
+                  {/* Sample Cases */}
+                  {!isMcqQuiz && sampleCases.length > 0 && (
+                    <section className="space-y-5" data-testid="problem-sample-cases">
+                      {sampleCases.map((sc, idx) => {
+                        const parseMeta = {
+                          title: activeProblem.title,
+                          description: activeProblem.description,
+                          inputFormat: activeProblem.inputFormat,
+                          outputFormat: activeProblem.outputFormat,
+                          constraints: activeProblem.constraints,
+                          isWebLab,
+                          isMcqQuiz,
+                        };
+                        const inputSeq = parseVisualSequence(sc.inputData, 'input', parseMeta);
+                        const outputSeq = parseVisualSequence(sc.expectedOutput, 'output', parseMeta);
+
+                        return (
+                          <div
+                            key={idx}
+                            className="space-y-3.5 border border-[#1f2430] bg-[#0c0e12] rounded-lg p-4"
+                          >
+                            <h3 className="text-[16px] font-bold text-white">
+                              Sample Case {idx + 1}
+                            </h3>
+
+                            {([
+                              { label: 'Input', raw: sc.inputData, seq: inputSeq, testId: `sample-${idx}-input-boxes` },
+                              { label: 'Output', raw: sc.expectedOutput, seq: outputSeq, testId: `sample-${idx}-output-boxes` },
+                            ] as const).map((io) => (
+                              <div key={io.label} className="space-y-2">
+                                <span className="text-[15px] font-semibold text-slate-300 block">
+                                  {io.label}
+                                </span>
+                                <pre className="bg-[#090b0e] border border-[#1f2430] rounded-lg px-3.5 py-2.5 font-mono text-[15px] leading-[1.5] text-slate-100 whitespace-pre-wrap overflow-x-auto">
+                                  {io.raw}
+                                </pre>
+                                {io.seq && (
+                                  <div className="flex flex-wrap gap-1.5 pt-1" data-testid={io.testId}>
+                                    {io.seq.items.map((item, boxIdx) => (
+                                      <div key={boxIdx} className="flex flex-col items-center">
+                                        <div className="min-w-[40px] h-[40px] px-2 border border-[#2a3140] bg-[#090b0e] rounded flex items-center justify-center font-mono text-[15px] text-slate-100 whitespace-pre">
+                                          {item}
+                                        </div>
+                                        <span className="text-[11px] font-mono text-slate-400 mt-1">
+                                          {boxIdx}
+                                        </span>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      })}
+                    </section>
+                  )}
+                </div>
+              ) : (
               /* Submissions History */
               <div className="space-y-3">
                 {history.length === 0 ? (
