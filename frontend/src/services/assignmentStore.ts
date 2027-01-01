@@ -70,40 +70,26 @@ export interface SubTopic {
   status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
 }
 
-const STORAGE_KEY = 'sp_assignment_hierarchy_v11';
+const STORAGE_KEY = 'sp_assignment_hierarchy_v13';
 const SOLVED_KEY = 'sp_solved_questions_v3';
 
 // Default Topics for "Programming" (Assignment 3) and Assignment 1
 export const DEFAULT_TOPICS: Topic[] = [
-  // For Assignment 3 ("Programming")
-  {
-    id: 1,
-    assignmentId: 3,
-    title: 'Data Types',
-    description: 'Primitive types, Scanner input, type casting, arithmetic operators',
-    orderIndex: 1,
-  },
-  {
-    id: 2,
-    assignmentId: 3,
-    title: 'If Else & Conditionals',
-    description: 'Branching decisions, logical conditions, comparison operators',
-    orderIndex: 2,
-  },
-  {
-    id: 3,
-    assignmentId: 3,
-    title: 'Loops & Iterations',
-    description: 'For loops, while loops, accumulator logic, nested iteration patterns',
-    orderIndex: 3,
-  },
-  {
-    id: 4,
-    assignmentId: 3,
-    title: 'Array',
-    description: 'Linear arrays, subarrays, multidimensional arrays, two pointers',
-    orderIndex: 4,
-  },
+  // For Assignment 3 ("Programming" — Clean 14-Section Java Practice Track, IDs 301..314)
+  { id: 301, assignmentId: 3, title: 'Data Types', description: 'Primitive types, Scanner input, arithmetic expressions & perimeter calculations', orderIndex: 1 },
+  { id: 302, assignmentId: 3, title: 'If Else', description: 'Branching decisions, divisibility, ASCII checks, and comparisons', orderIndex: 2 },
+  { id: 303, assignmentId: 3, title: 'Loops', description: 'Number sequences, multiples, digit logic, primes, factors, HCF and LCF', orderIndex: 3 },
+  { id: 304, assignmentId: 3, title: 'Array Traversal', description: '1D array traversal, sums, averages, extrema, missing element & frequencies', orderIndex: 4 },
+  { id: 305, assignmentId: 3, title: 'Array Pairs', description: 'Index-ordered pairs (i < j), target sums, products, differences & prime pairs', orderIndex: 5 },
+  { id: 306, assignmentId: 3, title: 'Sorted Arrays', description: 'Sorted ascending/descending traversal, two-pointer intersections & frequencies', orderIndex: 6 },
+  { id: 307, assignmentId: 3, title: 'Multiple Arrays', description: 'Merging arrays, common elements across sorted/unsorted arrays & set difference', orderIndex: 7 },
+  { id: 308, assignmentId: 3, title: 'Subarrays', description: 'Contiguous subarrays by sum, parity, prime sum, fixed size K & longest/shortest', orderIndex: 8 },
+  { id: 309, assignmentId: 3, title: 'Rearrange Arrays', description: 'In-order grouping: -1s, 0s, positives and negatives', orderIndex: 9 },
+  { id: 310, assignmentId: 3, title: 'String Traversal', description: 'Character traversal, vowels, consonants, digits, special chars & palindrome check', orderIndex: 10 },
+  { id: 311, assignmentId: 3, title: 'String Manipulation', description: 'Case conversion, filtering, asterisks, sorting, deduplication & trimming', orderIndex: 11 },
+  { id: 312, assignmentId: 3, title: 'Substrings', description: 'Overlapping search, palindromic substrings, frequencies & subsequence matching', orderIndex: 12 },
+  { id: 313, assignmentId: 3, title: 'Word Manipulation', description: 'Shortest/longest words, odd/even index words, word lengths & word reversal', orderIndex: 13 },
+  { id: 314, assignmentId: 3, title: 'Additional Questions', description: 'Sorted unique characters, deduplicating integers & deduplicating names', orderIndex: 14 },
 
   // For Assignment 5 ("HTML")
   {
@@ -156,91 +142,21 @@ export const DEFAULT_TOPICS: Topic[] = [
 
 // Default Sub-topics grouped under Topics
 export const DEFAULT_SUBTOPICS: SubTopic[] = [
-  // Under Assignment 3 ("Programming")
-  {
-    id: 1,
-    topicId: 1,
-    assignmentId: 3,
-    sectionNumber: 1,
-    title: 'Primitive Types & Scanner',
-    description: 'Variables, inputs, scanner reading, arithmetic expressions',
-    questionCount: 6,
-    solvedCount: 6,
-    totalMarks: 60,
-    marksObtained: 60,
-    locked: false,
-    status: 'COMPLETED',
-  },
-  {
-    id: 2,
-    topicId: 2,
-    assignmentId: 3,
-    sectionNumber: 2,
-    title: 'Conditionals & Branching',
-    description: 'If-else statements, relational operators, ternary logic',
-    questionCount: 3,
-    solvedCount: 1,
-    totalMarks: 30,
-    marksObtained: 10,
-    locked: false,
-    status: 'IN_PROGRESS',
-  },
-  {
-    id: 3,
-    topicId: 3,
-    assignmentId: 3,
-    sectionNumber: 3,
-    title: 'Loops & Iterations',
-    description: 'For loops, while loops, accumulator patterns',
-    questionCount: 3,
-    solvedCount: 0,
-    totalMarks: 30,
-    marksObtained: 0,
-    locked: false,
-    status: 'NOT_STARTED',
-  },
-  {
-    id: 4,
-    topicId: 4,
-    assignmentId: 3,
-    sectionNumber: 4,
-    title: 'Array Traversal',
-    description: '1D array manipulation, element searching, extrema finding',
-    questionCount: 3,
-    solvedCount: 0,
-    totalMarks: 30,
-    marksObtained: 0,
-    locked: false,
-    status: 'NOT_STARTED',
-  },
-  {
-    id: 5,
-    topicId: 4,
-    assignmentId: 3,
-    sectionNumber: 5,
-    title: 'Sub-array',
-    description: 'Sub-array slices, sliding windows, subarray sums',
-    questionCount: 1,
-    solvedCount: 0,
-    totalMarks: 10,
-    marksObtained: 0,
-    locked: false,
-    status: 'NOT_STARTED',
-  },
-  {
-    id: 6,
-    topicId: 4,
-    assignmentId: 3,
-    sectionNumber: 6,
-    title: 'Multiple Array (2D Matrix)',
-    description: 'Multi-dimensional arrays, rows, columns, and matrix traversal',
-    questionCount: 1,
-    solvedCount: 0,
-    totalMarks: 10,
-    marksObtained: 0,
-    locked: false,
-    status: 'NOT_STARTED',
-  },
+  // Under Assignment 3 ("Programming" — 14 Clean Curriculum Sections, IDs 301..314)
+  { id: 301, topicId: 301, assignmentId: 3, sectionNumber: 1, title: 'Data Types', description: 'Variables, scanner reading, arithmetic expressions & perimeter calculations', questionCount: 7, solvedCount: 6, totalMarks: 70, marksObtained: 60, locked: false, status: 'IN_PROGRESS' },
+  { id: 302, topicId: 302, assignmentId: 3, sectionNumber: 2, title: 'If Else', description: 'If-else branching, divisibility, ASCII checks & comparisons', questionCount: 18, solvedCount: 1, totalMarks: 180, marksObtained: 10, locked: false, status: 'IN_PROGRESS' },
+  { id: 303, topicId: 303, assignmentId: 3, sectionNumber: 3, title: 'Loops', description: 'Number sequences, multiples, digit logic, primes, factors, HCF & LCF', questionCount: 19, solvedCount: 0, totalMarks: 190, marksObtained: 0, locked: false, status: 'NOT_STARTED' },
+  { id: 304, topicId: 304, assignmentId: 3, sectionNumber: 4, title: 'Array Traversal', description: '1D array traversal, sums, averages, extrema, missing element & frequencies', questionCount: 25, solvedCount: 0, totalMarks: 250, marksObtained: 0, locked: false, status: 'NOT_STARTED' },
+  { id: 305, topicId: 305, assignmentId: 3, sectionNumber: 5, title: 'Array Pairs', description: 'Index-ordered pairs (i < j), target sums, products, differences & prime pairs', questionCount: 12, solvedCount: 0, totalMarks: 120, marksObtained: 0, locked: false, status: 'NOT_STARTED' },
+  { id: 306, topicId: 306, assignmentId: 3, sectionNumber: 6, title: 'Sorted Arrays', description: 'Sorted ascending/descending traversal, two-pointer intersections & frequencies', questionCount: 10, solvedCount: 0, totalMarks: 100, marksObtained: 0, locked: false, status: 'NOT_STARTED' },
+  { id: 307, topicId: 307, assignmentId: 3, sectionNumber: 7, title: 'Multiple Arrays', description: 'Merging arrays, common elements across sorted/unsorted arrays & set difference', questionCount: 8, solvedCount: 0, totalMarks: 80, marksObtained: 0, locked: false, status: 'NOT_STARTED' },
+  { id: 308, topicId: 308, assignmentId: 3, sectionNumber: 8, title: 'Subarrays', description: 'Contiguous subarrays by sum, parity, prime sum, fixed size K & longest/shortest', questionCount: 10, solvedCount: 0, totalMarks: 100, marksObtained: 0, locked: false, status: 'NOT_STARTED' },
+  { id: 309, topicId: 309, assignmentId: 3, sectionNumber: 9, title: 'Rearrange Arrays', description: 'In-order grouping: -1s, 0s, positives and negatives', questionCount: 6, solvedCount: 0, totalMarks: 60, marksObtained: 0, locked: false, status: 'NOT_STARTED' },
+  { id: 310, topicId: 310, assignmentId: 3, sectionNumber: 10, title: 'String Traversal', description: 'Character traversal, vowels, consonants, digits, special chars & palindrome check', questionCount: 15, solvedCount: 0, totalMarks: 150, marksObtained: 0, locked: false, status: 'NOT_STARTED' },
+  { id: 311, topicId: 311, assignmentId: 3, sectionNumber: 11, title: 'String Manipulation', description: 'Case conversion, filtering, asterisks, sorting, deduplication & trimming', questionCount: 21, solvedCount: 0, totalMarks: 210, marksObtained: 0, locked: false, status: 'NOT_STARTED' },
+  { id: 312, topicId: 312, assignmentId: 3, sectionNumber: 12, title: 'Substrings', description: 'Overlapping search, palindromic substrings, frequencies & subsequence matching', questionCount: 7, solvedCount: 0, totalMarks: 70, marksObtained: 0, locked: false, status: 'NOT_STARTED' },
+  { id: 313, topicId: 313, assignmentId: 3, sectionNumber: 13, title: 'Word Manipulation', description: 'Shortest/longest words, odd/even index words, word lengths & word reversal', questionCount: 5, solvedCount: 0, totalMarks: 50, marksObtained: 0, locked: false, status: 'NOT_STARTED' },
+  { id: 314, topicId: 314, assignmentId: 3, sectionNumber: 14, title: 'Additional Questions', description: 'Sorted unique characters, deduplicating integers & deduplicating names', questionCount: 3, solvedCount: 0, totalMarks: 30, marksObtained: 0, locked: false, status: 'NOT_STARTED' },
 
   // Under Assignment 5 ("HTML")
   {
@@ -887,6 +803,8 @@ class AssignmentStore {
         this.questions = parsed.questions || DEFAULT_QUESTIONS;
       } else {
         const oldStored =
+          localStorage.getItem('sp_assignment_hierarchy_v12') ||
+          localStorage.getItem('sp_assignment_hierarchy_v11') ||
           localStorage.getItem('sp_assignment_hierarchy_v10') ||
           localStorage.getItem('sp_assignment_hierarchy_v8') ||
           localStorage.getItem('sp_assignment_hierarchy_v7') ||
@@ -897,13 +815,19 @@ class AssignmentStore {
           try {
             const oldParsed = JSON.parse(oldStored);
             const customSubTopics = (oldParsed.subTopics || []).filter(
-              (st: any) => !DEFAULT_SUBTOPICS.some((dst) => dst.id === st.id || dst.title.toLowerCase().trim() === st.title.toLowerCase().trim())
+              (st: any) =>
+                st.assignmentId !== 3 &&
+                !DEFAULT_SUBTOPICS.some((dst) => dst.id === st.id || dst.title.toLowerCase().trim() === st.title.toLowerCase().trim())
             );
             const customQuestions = (oldParsed.questions || []).filter(
-              (q: any) => !DEFAULT_QUESTIONS.some((dq) => dq.id === q.id || dq.title.toLowerCase().trim() === q.title.toLowerCase().trim())
+              (q: any) =>
+                q.subTopicId > 20 &&
+                !DEFAULT_QUESTIONS.some((dq) => dq.id === q.id || dq.title.toLowerCase().trim() === q.title.toLowerCase().trim())
             );
             const customTopics = (oldParsed.topics || []).filter(
-              (t: any) => !DEFAULT_TOPICS.some((dt) => dt.id === t.id || dt.title.toLowerCase().trim() === t.title.toLowerCase().trim())
+              (t: any) =>
+                t.assignmentId !== 3 &&
+                !DEFAULT_TOPICS.some((dt) => dt.id === t.id || dt.title.toLowerCase().trim() === t.title.toLowerCase().trim())
             );
 
             this.topics = [...DEFAULT_TOPICS, ...customTopics];
@@ -1157,6 +1081,17 @@ class Solution {
 
     const sections = backendData.sections;
     if (sections.length === 0) return;
+
+    // For Assignment 3 (Programming), replace local topics/subTopics structure cleanly to match canonical backend sections (no leftover old tree items)
+    if (assignmentId === 3) {
+      const incomingTitles = new Set(sections.map((s: any) => (s.title || '').trim().toLowerCase()));
+      this.subTopics = this.subTopics.filter(
+        (st) => st.assignmentId !== 3 || incomingTitles.has(st.title.trim().toLowerCase())
+      );
+      this.topics = this.topics.filter(
+        (t) => t.assignmentId !== 3 || incomingTitles.has(t.title.trim().toLowerCase())
+      );
+    }
 
     const existingTopicsByTitle = new Map<string, Topic>();
     this.topics

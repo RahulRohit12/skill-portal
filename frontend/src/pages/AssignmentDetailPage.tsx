@@ -256,8 +256,8 @@ export const AssignmentDetailPage: React.FC = () => {
     3: {
       title: 'Programming',
       description: isPythonTrack
-        ? 'Hierarchical coding module: Data Types, Conditionals, Loops, Arrays, Matrices & Top 50 String Interview Questions with Python 3 / OpenJDK 21 execution.'
-        : 'Hierarchical coding module: Data Types, Conditionals, Loops, Arrays, Matrices & Top 50 String Interview Questions with automated OpenJDK 21 & Python 3 execution.',
+        ? 'Structured coding curriculum: 14 sections covering Data Types, If Else, Loops, Arrays, Strings, Substrings & Word Manipulation with Python 3 / OpenJDK 21 execution.'
+        : 'Structured Java Practice curriculum: 14 progressive sections covering Data Types, If Else, Loops, Arrays, Strings, Substrings & Word Manipulation (166 problems with OpenJDK 21 execution).',
       difficulty: 'Intermediate',
     },
     4: { title: 'SQL', description: 'Relational database queries, joins, aggregations, and normalization.', difficulty: 'Intermediate' },
@@ -493,9 +493,61 @@ export const AssignmentDetailPage: React.FC = () => {
             </button>
           </div>
 
-          {/* Grouped Tree List */}
-          <div className="space-y-3 max-h-[640px] overflow-y-auto pr-1">
-            {topics.map((topic) => {
+          {/* Flat Numbered Curriculum List (when each section maps 1-to-1 like Java 1..14) OR Grouped Tree List */}
+          <div className="space-y-2 max-h-[680px] overflow-y-auto pr-1">
+            {topics.length > 0 && topics.every((t) => subTopics.filter((st) => st.topicId === t.id).length === 1) ? (
+              subTopics.map((st, idx) => {
+                const isSelected = st.id === currentSection.id;
+                const isCompleted = st.status === 'COMPLETED';
+                const num = st.sectionNumber || idx + 1;
+                return (
+                  <button
+                    key={st.id}
+                    onClick={() => setSelectedSectionId(st.id)}
+                    className={`w-full text-left px-3 py-2.5 rounded-xl transition-all flex items-center justify-between border ${
+                      isSelected
+                        ? 'bg-[#151d2c] border-blue-500/40 shadow-sm text-white'
+                        : 'bg-[#090b0e] hover:bg-[#121620] border-[#181f2c] text-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="relative shrink-0">
+                        <div
+                          className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border ${
+                            isSelected
+                              ? 'bg-blue-500/20 text-sky-300 border-sky-400/50'
+                              : isCompleted
+                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
+                              : 'bg-[#151a24] text-slate-300 border-[#252d3d]'
+                          }`}
+                        >
+                          {num}
+                        </div>
+                        {isCompleted && (
+                          <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 text-slate-950 text-[9px] font-black flex items-center justify-center">
+                            ✓
+                          </span>
+                        )}
+                      </div>
+                      <span className={`text-xs truncate ${isSelected ? 'font-bold text-white' : 'font-semibold'}`}>
+                        {st.title}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                      <span className="text-[11px] font-mono text-slate-400">
+                        <strong className={isCompleted ? 'text-emerald-400' : 'text-slate-200'}>
+                          {st.solvedCount}
+                        </strong>
+                        /{st.questionCount}
+                      </span>
+                      {isSelected && <ChevronRight className="w-3.5 h-3.5 text-sky-400" />}
+                    </div>
+                  </button>
+                );
+              })
+            ) : (
+            topics.map((topic) => {
               const topicSubTopics = subTopics.filter((st) => st.topicId === topic.id);
               const isExpanded = expandedTopicIds.has(topic.id);
               const topicTotalQ = topicSubTopics.reduce((acc, st) => acc + st.questionCount, 0);
@@ -601,7 +653,8 @@ export const AssignmentDetailPage: React.FC = () => {
                   )}
                 </div>
               );
-            })}
+            })
+            )}
           </div>
 
           {/* Quick Bottom Actions (Admin Only) */}

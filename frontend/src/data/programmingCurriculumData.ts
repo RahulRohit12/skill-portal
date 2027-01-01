@@ -1,14 +1,7 @@
-// Auto-generated complete Programming & Python curriculum catalog (Java 21 + Python 3 starters & test cases)
+// Complete Programming & Python curriculum catalog (Java 21 + Python 3 starters & test cases)
 import type { AssignmentQuestion, Topic, SubTopic } from '../services/assignmentStore';
 
 export const EXTRA_TOPICS: Topic[] = [
-  {
-    id: 5,
-    assignmentId: 3,
-    title: 'Strings',
-    description: 'Top 50 Most Asked String Coding Interview Questions (Levels 1-5)',
-    orderIndex: 5,
-  },
   {
     id: 15,
     assignmentId: 1,
@@ -40,34 +33,6 @@ export const EXTRA_TOPICS: Topic[] = [
 ];
 
 export const EXTRA_SUBTOPICS: SubTopic[] = [
-  {
-    id: 8,
-    topicId: 1,
-    assignmentId: 3,
-    sectionNumber: 8,
-    title: 'Type Casting, Precision & Operators',
-    description: 'ASCII codes, type casting, floating precision, time conversions & bitwise operators',
-    questionCount: 10,
-    solvedCount: 0,
-    totalMarks: 100,
-    marksObtained: 0,
-    locked: false,
-    status: 'NOT_STARTED',
-  },
-  {
-    id: 7,
-    topicId: 5,
-    assignmentId: 3,
-    sectionNumber: 7,
-    title: 'Most Asked String Questions',
-    description: 'Top 50 Most Asked Java & Python String Interview Questions (Levels 1-5)',
-    questionCount: 50,
-    solvedCount: 0,
-    totalMarks: 715,
-    marksObtained: 0,
-    locked: false,
-    status: 'NOT_STARTED',
-  },
   {
     id: 101,
     topicId: 1001,
@@ -115,7 +80,7 @@ export const EXTRA_SUBTOPICS: SubTopic[] = [
 export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   {
     "id": 101,
-    "subTopicId": 1,
+    "subTopicId": 301,
     "title": "Add 2 Integers",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -156,7 +121,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 102,
-    "subTopicId": 1,
+    "subTopicId": 301,
     "title": "Adding Three Integers",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -191,7 +156,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 103,
-    "subTopicId": 1,
+    "subTopicId": 301,
     "title": "Product of Three",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -226,7 +191,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 104,
-    "subTopicId": 1,
+    "subTopicId": 301,
     "title": "Sum Combinations",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -261,7 +226,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 105,
-    "subTopicId": 1,
+    "subTopicId": 301,
     "title": "Dollar to Rupee",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -296,7 +261,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 106,
-    "subTopicId": 1,
+    "subTopicId": 301,
     "title": "Rectangle Perimeter",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -330,171 +295,8 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "bookmarked": false
   },
   {
-    "id": 107,
-    "subTopicId": 1,
-    "title": "Celsius to Fahrenheit",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given temperature C in Celsius (integer), convert it to Fahrenheit rounded to 2 decimal places using formula F = (C * 9 / 5) + 32.",
-    "inputFormat": "Single integer C.",
-    "outputFormat": "Print Fahrenheit formatted to 2 decimal places (e.g. 98.60).",
-    "constraints": "-100 <= C <= 1000",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "c = float(input().strip())\nf = (c * 9.0 / 5.0) + 32.0\nprint(f\"{f:.2f}\")",
-    "tags": "Programming,Java,Python,Data Types",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "0",
-        "expectedOutput": "32.00"
-      },
-      {
-        "id": 2,
-        "inputData": "37",
-        "expectedOutput": "98.60"
-      },
-      {
-        "id": 3,
-        "inputData": "100",
-        "expectedOutput": "212.00"
-      },
-      {
-        "id": 4,
-        "inputData": "-40",
-        "expectedOutput": "-40.00",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 108,
-    "subTopicId": 1,
-    "title": "Simple Interest Calculator",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given principal P, rate of interest R, and time T in years, calculate Simple Interest = (P * R * T) / 100 and print the integer result.",
-    "inputFormat": "Three space-separated integers P, R, T.",
-    "outputFormat": "Print (P * R * T) / 100 as an integer.",
-    "constraints": "1 <= P <= 10^7, 1 <= R <= 100, 1 <= T <= 50",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Data Types",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "1000 5 2",
-        "expectedOutput": "100"
-      },
-      {
-        "id": 2,
-        "inputData": "5000 8 3",
-        "expectedOutput": "1200"
-      },
-      {
-        "id": 3,
-        "inputData": "2500 4 4",
-        "expectedOutput": "400",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "10000 10 1",
-        "expectedOutput": "1000",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 109,
-    "subTopicId": 1,
-    "title": "Swap Two Numbers",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Read two space-separated integers a and b, swap them without using extra libraries, and print the swapped values separated by a space.",
-    "inputFormat": "Two space-separated integers a and b.",
-    "outputFormat": "Print swapped integers b and a separated by a space.",
-    "constraints": "-10^9 <= a, b <= 10^9",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Data Types",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "5 10",
-        "expectedOutput": "10 5"
-      },
-      {
-        "id": 2,
-        "inputData": "-3 8",
-        "expectedOutput": "8 -3"
-      },
-      {
-        "id": 3,
-        "inputData": "0 99",
-        "expectedOutput": "99 0",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "7 7",
-        "expectedOutput": "7 7",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 110,
-    "subTopicId": 1,
-    "title": "Quotient and Remainder",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given two positive integers dividend and divisor, compute and print the integer quotient and remainder separated by a space.",
-    "inputFormat": "Two space-separated integers dividend and divisor.",
-    "outputFormat": "Print quotient and remainder separated by a space.",
-    "constraints": "1 <= divisor <= 10^6, 0 <= dividend <= 10^9",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Data Types",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "17 5",
-        "expectedOutput": "3 2"
-      },
-      {
-        "id": 2,
-        "inputData": "20 4",
-        "expectedOutput": "5 0"
-      },
-      {
-        "id": 3,
-        "inputData": "7 10",
-        "expectedOutput": "0 7",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "100 9",
-        "expectedOutput": "11 1",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
     "id": 2101,
-    "subTopicId": 1,
+    "subTopicId": 301,
     "title": "Square Perimeter",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -535,7 +337,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 201,
-    "subTopicId": 2,
+    "subTopicId": 302,
     "title": "Check Even or Odd",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -569,347 +371,8 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "bookmarked": false
   },
   {
-    "id": 202,
-    "subTopicId": 2,
-    "title": "Max of Two Numbers",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given two integers a and b, print the maximum of the two.",
-    "inputFormat": "Two integers a and b.",
-    "outputFormat": "Print the larger number.",
-    "constraints": "-10^6 <= a, b <= 10^6",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\na, b = map(int, sys.stdin.read().split()[:2])\nprint(max(a, b))",
-    "tags": "Programming,Java,Python,Conditionals",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "10\n20\n",
-        "expectedOutput": "20"
-      },
-      {
-        "id": 2,
-        "inputData": "-3\n-8\n",
-        "expectedOutput": "-3"
-      },
-      {
-        "id": 3,
-        "inputData": "15\n42\n",
-        "expectedOutput": "42",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 203,
-    "subTopicId": 2,
-    "title": "Voting Eligibility",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given a person's age, print \"Eligible\" if age >= 18, otherwise print \"Not Eligible\".",
-    "inputFormat": "An integer age.",
-    "outputFormat": "\"Eligible\" or \"Not Eligible\".",
-    "constraints": "1 <= age <= 120",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "age = int(input().strip())\nprint(\"Eligible\" if age >= 18 else \"Not Eligible\")",
-    "tags": "Programming,Java,Python,Conditionals",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "18\n",
-        "expectedOutput": "Eligible"
-      },
-      {
-        "id": 2,
-        "inputData": "16\n",
-        "expectedOutput": "Not Eligible"
-      },
-      {
-        "id": 3,
-        "inputData": "65\n",
-        "expectedOutput": "Eligible",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 204,
-    "subTopicId": 2,
-    "title": "Largest of Three Numbers",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given three integers a, b, and c, find and print the largest using conditional statements.",
-    "inputFormat": "Three space-separated integers a, b, c.",
-    "outputFormat": "Print the maximum integer.",
-    "constraints": "-10^6 <= a, b, c <= 10^6",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Conditionals",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "5\n9\n2\n",
-        "expectedOutput": "9"
-      },
-      {
-        "id": 2,
-        "inputData": "7\n7\n3\n",
-        "expectedOutput": "7"
-      },
-      {
-        "id": 3,
-        "inputData": "-5\n-2\n-9\n",
-        "expectedOutput": "-2",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 205,
-    "subTopicId": 2,
-    "title": "Leap Year Checker",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given a year Y, check if it is a leap year. Print \"Leap Year\" or \"Not Leap Year\".",
-    "inputFormat": "Single integer year Y.",
-    "outputFormat": "\"Leap Year\" or \"Not Leap Year\".",
-    "constraints": "1 <= Y <= 9999",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Conditionals",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "2024",
-        "expectedOutput": "Leap Year"
-      },
-      {
-        "id": 2,
-        "inputData": "1900",
-        "expectedOutput": "Not Leap Year"
-      },
-      {
-        "id": 3,
-        "inputData": "2000",
-        "expectedOutput": "Leap Year",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "2023",
-        "expectedOutput": "Not Leap Year",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 206,
-    "subTopicId": 2,
-    "title": "Positive Negative or Zero",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given an integer N, print \"Positive\" if N > 0, \"Negative\" if N < 0, or \"Zero\" if N == 0.",
-    "inputFormat": "Single integer N.",
-    "outputFormat": "\"Positive\", \"Negative\", or \"Zero\".",
-    "constraints": "-10^9 <= N <= 10^9",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Conditionals",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "10\n",
-        "expectedOutput": "Positive"
-      },
-      {
-        "id": 2,
-        "inputData": "-5\n",
-        "expectedOutput": "Negative"
-      },
-      {
-        "id": 3,
-        "inputData": "0\n",
-        "expectedOutput": "Zero",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 207,
-    "subTopicId": 2,
-    "title": "Grade Calculator",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given percentage marks (0-100), print grade: >=90 \"A\", >=75 \"B\", >=60 \"C\", >=40 \"D\", else \"F\".",
-    "inputFormat": "Single integer score.",
-    "outputFormat": "Single grade letter.",
-    "constraints": "0 <= score <= 100",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Conditionals",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "92",
-        "expectedOutput": "A"
-      },
-      {
-        "id": 2,
-        "inputData": "75",
-        "expectedOutput": "B"
-      },
-      {
-        "id": 3,
-        "inputData": "64",
-        "expectedOutput": "C",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "35",
-        "expectedOutput": "F",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 208,
-    "subTopicId": 2,
-    "title": "Divisible by 5 and 11",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given an integer N, print \"Yes\" if N is divisible by both 5 and 11, otherwise print \"No\".",
-    "inputFormat": "Single integer N.",
-    "outputFormat": "\"Yes\" or \"No\".",
-    "constraints": "-10^9 <= N <= 10^9",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Conditionals",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "55",
-        "expectedOutput": "Yes"
-      },
-      {
-        "id": 2,
-        "inputData": "25",
-        "expectedOutput": "No"
-      },
-      {
-        "id": 3,
-        "inputData": "110",
-        "expectedOutput": "Yes",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "0",
-        "expectedOutput": "Yes",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 209,
-    "subTopicId": 2,
-    "title": "Valid Triangle by Angles",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 10,
-    "description": "Given three angles A, B, C, print \"Valid\" if all angles > 0 and A + B + C == 180, else print \"Invalid\".",
-    "inputFormat": "Three space-separated integers A, B, C.",
-    "outputFormat": "\"Valid\" or \"Invalid\".",
-    "constraints": "-180 <= A, B, C <= 360",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Conditionals",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "60 60 60",
-        "expectedOutput": "Valid"
-      },
-      {
-        "id": 2,
-        "inputData": "90 45 45",
-        "expectedOutput": "Valid"
-      },
-      {
-        "id": 3,
-        "inputData": "100 50 50",
-        "expectedOutput": "Invalid",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "0 90 90",
-        "expectedOutput": "Invalid",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 210,
-    "subTopicId": 2,
-    "title": "Profit or Loss Calculator",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 10,
-    "description": "Given Cost Price (CP) and Selling Price (SP), print \"Profit <amount>\", \"Loss <amount>\", or \"No Profit No Loss\".",
-    "inputFormat": "Two space-separated integers CP and SP.",
-    "outputFormat": "Outcome string.",
-    "constraints": "1 <= CP, SP <= 10^6",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Conditionals",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "100 150",
-        "expectedOutput": "Profit 50"
-      },
-      {
-        "id": 2,
-        "inputData": "200 120",
-        "expectedOutput": "Loss 80"
-      },
-      {
-        "id": 3,
-        "inputData": "500 500",
-        "expectedOutput": "No Profit No Loss",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
     "id": 2102,
-    "subTopicId": 2,
+    "subTopicId": 302,
     "title": "Multiple of 5, 3, and 7",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -950,7 +413,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2103,
-    "subTopicId": 2,
+    "subTopicId": 302,
     "title": "Two Digit Number",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -991,7 +454,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2104,
-    "subTopicId": 2,
+    "subTopicId": 302,
     "title": "Three Digit Number",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -1032,7 +495,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2105,
-    "subTopicId": 2,
+    "subTopicId": 302,
     "title": "Three Digit Number and a Multiple of 10",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -1073,7 +536,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2106,
-    "subTopicId": 2,
+    "subTopicId": 302,
     "title": "Number Ends with Zero",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -1114,7 +577,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2107,
-    "subTopicId": 2,
+    "subTopicId": 302,
     "title": "Uppercase ASCII Check",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -1155,7 +618,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2108,
-    "subTopicId": 2,
+    "subTopicId": 302,
     "title": "Lowercase ASCII Value",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -1196,7 +659,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2109,
-    "subTopicId": 2,
+    "subTopicId": 302,
     "title": "Equivalent ASCII Character",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -1237,7 +700,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2110,
-    "subTopicId": 2,
+    "subTopicId": 302,
     "title": "ASCII Value of Character",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -1278,7 +741,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2111,
-    "subTopicId": 2,
+    "subTopicId": 302,
     "title": "Number ASCII Check",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -1319,7 +782,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2112,
-    "subTopicId": 2,
+    "subTopicId": 302,
     "title": "Multiplication or Addition",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -1359,8 +822,43 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "bookmarked": false
   },
   {
+    "id": 206,
+    "subTopicId": 302,
+    "title": "Positive Negative or Zero",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Given an integer N, print \"Positive\" if N > 0, \"Negative\" if N < 0, or \"Zero\" if N == 0.",
+    "inputFormat": "Single integer N.",
+    "outputFormat": "\"Positive\", \"Negative\", or \"Zero\".",
+    "constraints": "-10^9 <= N <= 10^9",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Conditionals",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "10\n",
+        "expectedOutput": "Positive"
+      },
+      {
+        "id": 2,
+        "inputData": "-5\n",
+        "expectedOutput": "Negative"
+      },
+      {
+        "id": 3,
+        "inputData": "0\n",
+        "expectedOutput": "Zero",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
     "id": 2113,
-    "subTopicId": 2,
+    "subTopicId": 302,
     "title": "Absolute Value",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -1400,8 +898,78 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "bookmarked": false
   },
   {
+    "id": 202,
+    "subTopicId": 302,
+    "title": "Max of Two Numbers",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Given two integers a and b, print the maximum of the two.",
+    "inputFormat": "Two integers a and b.",
+    "outputFormat": "Print the larger number.",
+    "constraints": "-10^6 <= a, b <= 10^6",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\na, b = map(int, sys.stdin.read().split()[:2])\nprint(max(a, b))",
+    "tags": "Programming,Java,Python,Conditionals",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "10\n20\n",
+        "expectedOutput": "20"
+      },
+      {
+        "id": 2,
+        "inputData": "-3\n-8\n",
+        "expectedOutput": "-3"
+      },
+      {
+        "id": 3,
+        "inputData": "15\n42\n",
+        "expectedOutput": "42",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 204,
+    "subTopicId": 302,
+    "title": "Largest of Three Numbers",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Given three integers a, b, and c, find and print the largest using conditional statements.",
+    "inputFormat": "Three space-separated integers a, b, c.",
+    "outputFormat": "Print the maximum integer.",
+    "constraints": "-10^6 <= a, b, c <= 10^6",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Conditionals",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n9\n2\n",
+        "expectedOutput": "9"
+      },
+      {
+        "id": 2,
+        "inputData": "7\n7\n3\n",
+        "expectedOutput": "7"
+      },
+      {
+        "id": 3,
+        "inputData": "-5\n-2\n-9\n",
+        "expectedOutput": "-2",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
     "id": 2114,
-    "subTopicId": 2,
+    "subTopicId": 302,
     "title": "Smallest Number of Three",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -1442,7 +1010,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2115,
-    "subTopicId": 2,
+    "subTopicId": 302,
     "title": "Smallest Number of Two",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -1482,370 +1050,8 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "bookmarked": false
   },
   {
-    "id": 301,
-    "subTopicId": 3,
-    "title": "Print 1 to N",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given a positive integer N, print all numbers from 1 to N on separate lines.",
-    "inputFormat": "Single integer N.",
-    "outputFormat": "Print 1 to N, each on a new line.",
-    "constraints": "1 <= N <= 100",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "n = int(input().strip())\nfor i in range(1, n + 1):\n    print(i)",
-    "tags": "Programming,Java,Python,Loops",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "3\n",
-        "expectedOutput": "1\n2\n3"
-      },
-      {
-        "id": 2,
-        "inputData": "5\n",
-        "expectedOutput": "1\n2\n3\n4\n5"
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 302,
-    "subTopicId": 3,
-    "title": "Factorial of a Number",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 10,
-    "description": "Given an integer n (0 <= n <= 12), calculate and print n! (factorial of n).",
-    "inputFormat": "Integer n.",
-    "outputFormat": "Factorial value.",
-    "constraints": "0 <= n <= 12",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "n = int(input().strip())\nf = 1\nfor i in range(2, n + 1):\n    f *= i\nprint(f)",
-    "tags": "Programming,Java,Python,Loops",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "5\n",
-        "expectedOutput": "120"
-      },
-      {
-        "id": 2,
-        "inputData": "0\n",
-        "expectedOutput": "1"
-      },
-      {
-        "id": 3,
-        "inputData": "4\n",
-        "expectedOutput": "24",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 303,
-    "subTopicId": 3,
-    "title": "Sum of First N Natural Numbers",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Calculate the sum of first N natural numbers (1 + 2 + ... + N).",
-    "inputFormat": "Single integer N.",
-    "outputFormat": "Sum of numbers.",
-    "constraints": "1 <= N <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "n = int(input().strip())\nprint(n * (n + 1) // 2)",
-    "tags": "Programming,Java,Python,Loops",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "10\n",
-        "expectedOutput": "55"
-      },
-      {
-        "id": 2,
-        "inputData": "100\n",
-        "expectedOutput": "5050"
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 304,
-    "subTopicId": 3,
-    "title": "Reverse a Number",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given an integer N >= 0, reverse its digits and print the resulting integer.",
-    "inputFormat": "Single non-negative integer N.",
-    "outputFormat": "Reversed integer (no leading zeros).",
-    "constraints": "0 <= N <= 10^9",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Loops",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "1234",
-        "expectedOutput": "4321"
-      },
-      {
-        "id": 2,
-        "inputData": "1200",
-        "expectedOutput": "21"
-      },
-      {
-        "id": 3,
-        "inputData": "5",
-        "expectedOutput": "5",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "0",
-        "expectedOutput": "0",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 305,
-    "subTopicId": 3,
-    "title": "Count Digits in an Integer",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given an integer N, count and print the total number of digits in N.",
-    "inputFormat": "Single integer N.",
-    "outputFormat": "Digit count.",
-    "constraints": "-10^9 <= N <= 10^9",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Loops",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "12345\n",
-        "expectedOutput": "5"
-      },
-      {
-        "id": 2,
-        "inputData": "7\n",
-        "expectedOutput": "1"
-      },
-      {
-        "id": 3,
-        "inputData": "0\n",
-        "expectedOutput": "1",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 306,
-    "subTopicId": 3,
-    "title": "Check Prime Number",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 10,
-    "description": "Given an integer N, print \"Prime\" if it is prime, otherwise print \"Not Prime\".",
-    "inputFormat": "Single integer N.",
-    "outputFormat": "\"Prime\" or \"Not Prime\".",
-    "constraints": "1 <= N <= 10^6",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Loops",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "7",
-        "expectedOutput": "Prime"
-      },
-      {
-        "id": 2,
-        "inputData": "12",
-        "expectedOutput": "Not Prime"
-      },
-      {
-        "id": 3,
-        "inputData": "1",
-        "expectedOutput": "Not Prime",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "2",
-        "expectedOutput": "Prime",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 307,
-    "subTopicId": 3,
-    "title": "Fibonacci Series First N Terms",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 10,
-    "description": "Given integer N >= 1, print the first N Fibonacci numbers starting from 0 1 separated by spaces.",
-    "inputFormat": "Single integer N.",
-    "outputFormat": "Space-separated Fibonacci sequence.",
-    "constraints": "1 <= N <= 30",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Loops",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "5",
-        "expectedOutput": "0 1 1 2 3"
-      },
-      {
-        "id": 2,
-        "inputData": "1",
-        "expectedOutput": "0"
-      },
-      {
-        "id": 3,
-        "inputData": "7",
-        "expectedOutput": "0 1 1 2 3 5 8",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 308,
-    "subTopicId": 3,
-    "title": "Armstrong Number Checker",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 10,
-    "description": "Given a non-negative integer N, check whether it is an Armstrong number (sum of each digit raised to total digits equals N). Print \"Armstrong\" or \"Not Armstrong\".",
-    "inputFormat": "Single integer N.",
-    "outputFormat": "\"Armstrong\" or \"Not Armstrong\".",
-    "constraints": "0 <= N <= 10^6",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Loops",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "153",
-        "expectedOutput": "Armstrong"
-      },
-      {
-        "id": 2,
-        "inputData": "123",
-        "expectedOutput": "Not Armstrong"
-      },
-      {
-        "id": 3,
-        "inputData": "9474",
-        "expectedOutput": "Armstrong",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "0",
-        "expectedOutput": "Armstrong",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 309,
-    "subTopicId": 3,
-    "title": "GCD of Two Numbers",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 10,
-    "description": "Given two positive integers a and b, find and print their Greatest Common Divisor (GCD).",
-    "inputFormat": "Two space-separated integers a and b.",
-    "outputFormat": "Single integer GCD.",
-    "constraints": "1 <= a, b <= 10^6",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Loops",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "12 18",
-        "expectedOutput": "6"
-      },
-      {
-        "id": 2,
-        "inputData": "17 13",
-        "expectedOutput": "1"
-      },
-      {
-        "id": 3,
-        "inputData": "100 25",
-        "expectedOutput": "25",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 310,
-    "subTopicId": 3,
-    "title": "Digital Root (Sum Digits Until Single Digit)",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 10,
-    "description": "Repeatedly sum all digits of non-negative integer N until a single-digit number remains, then print it.",
-    "inputFormat": "Single integer N.",
-    "outputFormat": "Single-digit integer.",
-    "constraints": "0 <= N <= 10^9",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Loops",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "9875",
-        "expectedOutput": "2"
-      },
-      {
-        "id": 2,
-        "inputData": "38",
-        "expectedOutput": "2"
-      },
-      {
-        "id": 3,
-        "inputData": "0",
-        "expectedOutput": "0",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "99",
-        "expectedOutput": "9",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
     "id": 2116,
-    "subTopicId": 3,
+    "subTopicId": 303,
     "title": "First N Numbers",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -1886,7 +1092,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2117,
-    "subTopicId": 3,
+    "subTopicId": 303,
     "title": "First N Evens",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -1927,7 +1133,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2118,
-    "subTopicId": 3,
+    "subTopicId": 303,
     "title": "First N Odds",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -1968,7 +1174,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2119,
-    "subTopicId": 3,
+    "subTopicId": 303,
     "title": "Multiples of Two & Three",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -2009,7 +1215,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2120,
-    "subTopicId": 3,
+    "subTopicId": 303,
     "title": "Multiples of Two, Five, Seven",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -2050,7 +1256,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2121,
-    "subTopicId": 3,
+    "subTopicId": 303,
     "title": "Multiples of Three, Five, Seven",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -2091,7 +1297,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2122,
-    "subTopicId": 3,
+    "subTopicId": 303,
     "title": "Sum of Digits",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -2131,8 +1337,43 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "bookmarked": false
   },
   {
+    "id": 305,
+    "subTopicId": 303,
+    "title": "Count Digits in an Integer",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Given an integer N, count and print the total number of digits in N.",
+    "inputFormat": "Single integer N.",
+    "outputFormat": "Digit count.",
+    "constraints": "-10^9 <= N <= 10^9",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Loops",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "12345\n",
+        "expectedOutput": "5"
+      },
+      {
+        "id": 2,
+        "inputData": "7\n",
+        "expectedOutput": "1"
+      },
+      {
+        "id": 3,
+        "inputData": "0\n",
+        "expectedOutput": "1",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
     "id": 2123,
-    "subTopicId": 3,
+    "subTopicId": 303,
     "title": "Factors",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -2173,7 +1414,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2124,
-    "subTopicId": 3,
+    "subTopicId": 303,
     "title": "Count Factors",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -2214,7 +1455,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2125,
-    "subTopicId": 3,
+    "subTopicId": 303,
     "title": "Prime Check",
     "questionType": "CODING",
     "difficulty": "EASY",
@@ -2255,7 +1496,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2126,
-    "subTopicId": 3,
+    "subTopicId": 303,
     "title": "Prime Numbers Up to N",
     "questionType": "CODING",
     "difficulty": "MEDIUM",
@@ -2296,7 +1537,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2127,
-    "subTopicId": 3,
+    "subTopicId": 303,
     "title": "Prime Numbers Between N1 and N2",
     "questionType": "CODING",
     "difficulty": "MEDIUM",
@@ -2337,7 +1578,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2128,
-    "subTopicId": 3,
+    "subTopicId": 303,
     "title": "First N Prime Numbers",
     "questionType": "CODING",
     "difficulty": "MEDIUM",
@@ -2378,7 +1619,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2129,
-    "subTopicId": 3,
+    "subTopicId": 303,
     "title": "Highest Common Factor (HCF)",
     "questionType": "CODING",
     "difficulty": "MEDIUM",
@@ -2419,7 +1660,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2130,
-    "subTopicId": 3,
+    "subTopicId": 303,
     "title": "Common Factors of N and M",
     "questionType": "CODING",
     "difficulty": "MEDIUM",
@@ -2460,7 +1701,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2131,
-    "subTopicId": 3,
+    "subTopicId": 303,
     "title": "Common Multiples",
     "questionType": "CODING",
     "difficulty": "MEDIUM",
@@ -2501,7 +1742,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2132,
-    "subTopicId": 3,
+    "subTopicId": 303,
     "title": "Lowest Common Factor (LCF)",
     "questionType": "CODING",
     "difficulty": "MEDIUM",
@@ -2542,7 +1783,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
   },
   {
     "id": 2133,
-    "subTopicId": 3,
+    "subTopicId": 303,
     "title": "LCF Excluding 1, 2",
     "questionType": "CODING",
     "difficulty": "MEDIUM",
@@ -2582,33 +1823,138 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "bookmarked": false
   },
   {
-    "id": 401,
-    "subTopicId": 4,
-    "title": "Array Sum",
+    "id": 2201,
+    "subTopicId": 304,
+    "title": "Print Array Elements",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Given an array of size n, compute the sum of all elements in the array.",
-    "inputFormat": "Line 1: n. Line 2: n space-separated integers.",
-    "outputFormat": "Print total sum.",
-    "constraints": "1 <= n <= 1000",
+    "description": "Print all elements of an array.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Elements separated by spaces.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "n = int(input().strip())\narr = list(map(int, input().split()))\nprint(sum(arr[:n]))",
-    "tags": "Programming,Java,Python,Arrays",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
     "testCases": [
       {
         "id": 1,
-        "inputData": "4\n1 2 3 4\n",
-        "expectedOutput": "10"
+        "inputData": "5\n1 2 3 4 5\n",
+        "expectedOutput": "1 2 3 4 5"
       },
       {
         "id": 2,
-        "inputData": "3\n10 20 30\n",
-        "expectedOutput": "60"
+        "inputData": "4\n-1 0 7 3\n",
+        "expectedOutput": "-1 0 7 3"
       },
       {
         "id": 3,
-        "inputData": "5\n-5 5 -10 10 0\n",
+        "inputData": "1\n42\n",
+        "expectedOutput": "42",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2202,
+    "subTopicId": 304,
+    "title": "Array Elements Sum",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Find the sum of all elements.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Print the sum.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 2 3 4 5\n",
+        "expectedOutput": "15"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n10 -2 3\n",
+        "expectedOutput": "11"
+      },
+      {
+        "id": 3,
+        "inputData": "1\n-9\n",
+        "expectedOutput": "-9",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2203,
+    "subTopicId": 304,
+    "title": "Average of Array",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Find the average of the array elements.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Average formatted to 2 decimal places.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 2 3 4 5\n",
+        "expectedOutput": "3.00"
+      },
+      {
+        "id": 2,
+        "inputData": "2\n1 2\n",
+        "expectedOutput": "1.50"
+      },
+      {
+        "id": 3,
+        "inputData": "3\n-1 0 2\n",
+        "expectedOutput": "0.33",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2204,
+    "subTopicId": 304,
+    "title": "Largest Element in an Array",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Find the largest element in the array.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Largest value.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n3 9 1 7 5\n",
+        "expectedOutput": "9"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n-8 -3 -5\n",
+        "expectedOutput": "-3"
+      },
+      {
+        "id": 3,
+        "inputData": "1\n0\n",
         "expectedOutput": "0",
         "isHidden": true
       }
@@ -2617,301 +1963,243 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "bookmarked": false
   },
   {
-    "id": 402,
-    "subTopicId": 4,
-    "title": "Find Maximum in Array",
+    "id": 2205,
+    "subTopicId": 304,
+    "title": "Smallest Element in an Array",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Find and print the maximum integer in an array of size n.",
-    "inputFormat": "Line 1: n. Line 2: n integers.",
-    "outputFormat": "Max integer.",
-    "constraints": "1 <= n <= 10^5",
+    "description": "Find the smallest element in the array.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Smallest value.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "n = int(input().strip())\narr = list(map(int, input().split()))\nprint(max(arr[:n]))",
-    "tags": "Programming,Java,Python,Arrays",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
     "testCases": [
       {
         "id": 1,
-        "inputData": "5\n3 1 9 4 7\n",
-        "expectedOutput": "9"
+        "inputData": "5\n3 9 1 7 5\n",
+        "expectedOutput": "1"
       },
       {
         "id": 2,
-        "inputData": "3\n-10 -50 -5\n",
-        "expectedOutput": "-5"
+        "inputData": "3\n-8 -3 -5\n",
+        "expectedOutput": "-8"
+      },
+      {
+        "id": 3,
+        "inputData": "1\n12\n",
+        "expectedOutput": "12",
+        "isHidden": true
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 403,
-    "subTopicId": 4,
-    "title": "Search Element in Array",
+    "id": 2206,
+    "subTopicId": 304,
+    "title": "Second Largest Number",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Given an array of size n and a key k, print the 0-based index of k if found, else print -1.",
-    "inputFormat": "Line 1: n. Line 2: n integers. Line 3: target k.",
-    "outputFormat": "Index of k or -1.",
-    "constraints": "1 <= n <= 1000",
+    "description": "Find the second largest distinct value in the array.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Second largest value, or None.",
+    "constraints": "2 <= n <= 10^5; -10^4 <= elements <= 10^4",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "n = int(input().strip())\narr = list(map(int, input().split()))\nk = int(input().strip())\nprint(arr.index(k) if k in arr else -1)",
-    "tags": "Programming,Java,Python,Arrays",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
     "testCases": [
       {
         "id": 1,
-        "inputData": "5\n10 20 30 40 50\n30\n",
-        "expectedOutput": "2"
+        "inputData": "5\n3 9 1 7 5\n",
+        "expectedOutput": "7"
       },
       {
         "id": 2,
-        "inputData": "4\n1 2 3 4\n99\n",
-        "expectedOutput": "-1"
+        "inputData": "3\n10 10 8\n",
+        "expectedOutput": "8"
+      },
+      {
+        "id": 3,
+        "inputData": "3\n5 5 5\n",
+        "expectedOutput": "None",
+        "isHidden": true
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 404,
-    "subTopicId": 4,
-    "title": "Reverse an Array",
+    "id": 2207,
+    "subTopicId": 304,
+    "title": "Second Smallest Number",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Given an array of N integers, reverse it in-place and print the elements separated by spaces.",
-    "inputFormat": "Line 1: N. Line 2: N space-separated integers.",
-    "outputFormat": "Space-separated reversed integers.",
-    "constraints": "1 <= N <= 10^5",
+    "description": "Find the second smallest distinct value in the array.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Second smallest value, or None.",
+    "constraints": "2 <= n <= 10^5; -10^4 <= elements <= 10^4",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Arrays",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
     "testCases": [
       {
         "id": 1,
-        "inputData": "5\n1 2 3 4 5",
-        "expectedOutput": "5 4 3 2 1"
-      },
-      {
-        "id": 2,
-        "inputData": "1\n42",
-        "expectedOutput": "42"
-      },
-      {
-        "id": 3,
-        "inputData": "4\n10 20 30 40",
-        "expectedOutput": "40 30 20 10",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 405,
-    "subTopicId": 4,
-    "title": "Count Even and Odd Elements",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Count the number of even and odd integers in an array and print them on one line as `<even> <odd>`.",
-    "inputFormat": "Line 1: N. Line 2: N space-separated integers.",
-    "outputFormat": "Two integers: evenCount oddCount.",
-    "constraints": "1 <= N <= 10^5",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Arrays",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "5\n1 2 3 4 5",
-        "expectedOutput": "2 3"
-      },
-      {
-        "id": 2,
-        "inputData": "4\n2 4 6 8",
-        "expectedOutput": "4 0"
-      },
-      {
-        "id": 3,
-        "inputData": "3\n-3 -2 0",
-        "expectedOutput": "2 1",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 406,
-    "subTopicId": 4,
-    "title": "Second Largest Distinct Element",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Find the second largest distinct element in an array without sorting. If all elements are equal, print -1.",
-    "inputFormat": "Line 1: N. Line 2: N integers.",
-    "outputFormat": "Second largest distinct integer or -1.",
-    "constraints": "1 <= N <= 10^5",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Arrays",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "5\n10 20 4 45 99",
-        "expectedOutput": "45"
-      },
-      {
-        "id": 2,
-        "inputData": "4\n5 5 5 5",
-        "expectedOutput": "-1"
-      },
-      {
-        "id": 3,
-        "inputData": "4\n-1 -2 -3 -4",
-        "expectedOutput": "-2",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 407,
-    "subTopicId": 4,
-    "title": "Check Whether Array Is Sorted",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given an array of N integers, print \"Sorted\" if it is sorted in non-decreasing order, else print \"Not Sorted\".",
-    "inputFormat": "Line 1: N. Line 2: N integers.",
-    "outputFormat": "\"Sorted\" or \"Not Sorted\".",
-    "constraints": "1 <= N <= 10^5",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Arrays",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "5\n1 2 2 4 5",
-        "expectedOutput": "Sorted"
-      },
-      {
-        "id": 2,
-        "inputData": "4\n1 4 2 3",
-        "expectedOutput": "Not Sorted"
-      },
-      {
-        "id": 3,
-        "inputData": "1\n9",
-        "expectedOutput": "Sorted",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 408,
-    "subTopicId": 4,
-    "title": "Left Rotate Array by K Positions",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Given an array of N integers and an integer K, left-rotate the array by K positions and print space-separated values.",
-    "inputFormat": "Line 1: N. Line 2: N integers. Line 3: K.",
-    "outputFormat": "Space-separated rotated array.",
-    "constraints": "1 <= N <= 10^5, 0 <= K <= 10^9",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Arrays",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "5\n1 2 3 4 5\n2",
-        "expectedOutput": "3 4 5 1 2"
-      },
-      {
-        "id": 2,
-        "inputData": "4\n10 20 30 40\n5",
-        "expectedOutput": "20 30 40 10"
-      },
-      {
-        "id": 3,
-        "inputData": "3\n7 8 9\n0",
-        "expectedOutput": "7 8 9",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 409,
-    "subTopicId": 4,
-    "title": "Move All Zeros to End",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Move all zero elements to the end of the array while maintaining relative order of non-zero elements.",
-    "inputFormat": "Line 1: N. Line 2: N integers.",
-    "outputFormat": "Space-separated modified array.",
-    "constraints": "1 <= N <= 10^5",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Arrays",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "5\n0 1 0 3 12",
-        "expectedOutput": "1 3 12 0 0"
-      },
-      {
-        "id": 2,
-        "inputData": "3\n0 0 0",
-        "expectedOutput": "0 0 0"
-      },
-      {
-        "id": 3,
-        "inputData": "4\n4 5 6 7",
-        "expectedOutput": "4 5 6 7",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 410,
-    "subTopicId": 4,
-    "title": "Find Missing Number in 1 to N",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Given N (size of sequence 1..N) and N-1 distinct integers in [1, N], find the missing integer.",
-    "inputFormat": "Line 1: N. Line 2: N-1 space-separated integers.",
-    "outputFormat": "Print the missing integer.",
-    "constraints": "2 <= N <= 10^5",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Arrays",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "5\n1 2 4 5",
+        "inputData": "5\n3 9 1 7 5\n",
         "expectedOutput": "3"
       },
       {
         "id": 2,
-        "inputData": "3\n2 3",
-        "expectedOutput": "1"
+        "inputData": "3\n2 2 4\n",
+        "expectedOutput": "4"
       },
       {
         "id": 3,
-        "inputData": "2\n1",
+        "inputData": "3\n7 7 7\n",
+        "expectedOutput": "None",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2208,
+    "subTopicId": 304,
+    "title": "Reverse Array Elements",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print the array elements in reverse order.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Reversed elements separated by spaces.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 2 3 4 5\n",
+        "expectedOutput": "5 4 3 2 1"
+      },
+      {
+        "id": 2,
+        "inputData": "4\n-1 0 7 3\n",
+        "expectedOutput": "3 7 0 -1"
+      },
+      {
+        "id": 3,
+        "inputData": "1\n9\n",
+        "expectedOutput": "9",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2209,
+    "subTopicId": 304,
+    "title": "Even Numbers Array",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print the even elements in their original order.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Even elements separated by spaces, or None.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "6\n1 2 3 4 5 6\n",
+        "expectedOutput": "2 4 6"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n1 3 5\n",
+        "expectedOutput": "None"
+      },
+      {
+        "id": 3,
+        "inputData": "4\n0 -2 5 8\n",
+        "expectedOutput": "0 -2 8",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2210,
+    "subTopicId": 304,
+    "title": "Odd Numbers Array",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print the odd elements in their original order.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Odd elements separated by spaces, or None.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "6\n1 2 3 4 5 6\n",
+        "expectedOutput": "1 3 5"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n2 4 6\n",
+        "expectedOutput": "None"
+      },
+      {
+        "id": 3,
+        "inputData": "4\n-3 0 5 2\n",
+        "expectedOutput": "-3 5",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2211,
+    "subTopicId": 304,
+    "title": "Even Elements Sum",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Find the sum of the even elements.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "The sum (0 if none).",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "6\n1 2 3 4 5 6\n",
+        "expectedOutput": "12"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n1 3 5\n",
+        "expectedOutput": "0"
+      },
+      {
+        "id": 3,
+        "inputData": "3\n-2 4 1\n",
         "expectedOutput": "2",
         "isHidden": true
       }
@@ -2920,139 +2208,34 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "bookmarked": false
   },
   {
-    "id": 501,
-    "subTopicId": 5,
-    "title": "Maximum Subarray Sum",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Given an integer array nums, find the contiguous subarray (containing at least one number) which has the largest sum and print its sum (Kadane's Algorithm).",
-    "inputFormat": "Line 1: n. Line 2: n space-separated integers.",
-    "outputFormat": "Print the maximum subarray sum.",
-    "constraints": "1 <= n <= 10^5",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Arrays,Subarray",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "5\n-2 1 -3 4 -1\n",
-        "expectedOutput": "4"
-      },
-      {
-        "id": 2,
-        "inputData": "4\n1 2 3 4\n",
-        "expectedOutput": "10"
-      },
-      {
-        "id": 3,
-        "inputData": "3\n-5 -2 -9\n",
-        "expectedOutput": "-2",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 502,
-    "subTopicId": 5,
-    "title": "Maximum Sum Subarray of Size K",
+    "id": 2212,
+    "subTopicId": 304,
+    "title": "Odd Elements Sum",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Given an array of N integers and an integer K, find the maximum sum of any contiguous subarray of size K.",
-    "inputFormat": "Line 1: N. Line 2: N integers. Line 3: K.",
-    "outputFormat": "Maximum window sum.",
-    "constraints": "1 <= K <= N <= 10^5",
+    "description": "Find the sum of the odd elements.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "The sum (0 if none).",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Arrays,Subarray",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
     "testCases": [
       {
         "id": 1,
-        "inputData": "6\n2 1 5 1 3 2\n3",
+        "inputData": "6\n1 2 3 4 5 6\n",
         "expectedOutput": "9"
       },
       {
         "id": 2,
-        "inputData": "4\n1 9 -1 -2\n2",
-        "expectedOutput": "8"
-      },
-      {
-        "id": 3,
-        "inputData": "3\n5 5 5\n3",
-        "expectedOutput": "15",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 503,
-    "subTopicId": 5,
-    "title": "Count Subarrays With Sum Equals K",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Given an integer array of size N and target integer K, print the total number of continuous subarrays whose sum equals K.",
-    "inputFormat": "Line 1: N. Line 2: N integers. Line 3: K.",
-    "outputFormat": "Total count of subarrays.",
-    "constraints": "1 <= N <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Arrays,Subarray",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "3\n1 1 1\n2",
-        "expectedOutput": "2"
-      },
-      {
-        "id": 2,
-        "inputData": "3\n1 2 3\n3",
-        "expectedOutput": "2"
-      },
-      {
-        "id": 3,
-        "inputData": "4\n1 -1 1 -1\n0",
-        "expectedOutput": "4",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 504,
-    "subTopicId": 5,
-    "title": "Longest Subarray With Zero Sum",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Find the length of the longest contiguous subarray whose sum of elements is 0.",
-    "inputFormat": "Line 1: N. Line 2: N integers.",
-    "outputFormat": "Length of longest 0-sum subarray.",
-    "constraints": "1 <= N <= 10^5",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Arrays,Subarray",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "8\n15 -2 2 -8 1 7 10 23",
-        "expectedOutput": "5"
-      },
-      {
-        "id": 2,
-        "inputData": "3\n1 2 3",
+        "inputData": "2\n2 4\n",
         "expectedOutput": "0"
       },
       {
         "id": 3,
-        "inputData": "4\n0 0 0 0",
-        "expectedOutput": "4",
+        "inputData": "3\n-3 5 2\n",
+        "expectedOutput": "2",
         "isHidden": true
       }
     ],
@@ -3060,34 +2243,244 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "bookmarked": false
   },
   {
-    "id": 505,
-    "subTopicId": 5,
-    "title": "Minimum Size Subarray Sum >= Target",
+    "id": 2213,
+    "subTopicId": 304,
+    "title": "Sum Positive Negative",
     "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Given positive integers and target S, find the minimal length of a contiguous subarray whose sum >= S. Print 0 if impossible.",
-    "inputFormat": "Line 1: N. Line 2: N positive integers. Line 3: S.",
-    "outputFormat": "Minimal subarray length or 0.",
-    "constraints": "1 <= N <= 10^5",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Find the sum of positive elements and the sum of negative elements.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Positive sum on first line, negative sum on second line.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Arrays,Subarray",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
     "testCases": [
       {
         "id": 1,
-        "inputData": "6\n2 3 1 2 4 3\n7",
+        "inputData": "5\n1 -2 3 -4 5\n",
+        "expectedOutput": "9\n-6"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n2 4 6\n",
+        "expectedOutput": "12\n0"
+      },
+      {
+        "id": 3,
+        "inputData": "2\n-5 -3\n",
+        "expectedOutput": "0\n-8",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2214,
+    "subTopicId": 304,
+    "title": "Even, Odd and Negative Elements in Array",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Group elements into non-negative even, non-negative odd, and negative integers.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Three lines: evens, odds, negatives. Print None for an empty group.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "6\n1 2 -3 4 5 -6\n",
+        "expectedOutput": "2 4\n1 5\n-3 -6"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n2 4 6\n",
+        "expectedOutput": "2 4 6\nNone\nNone"
+      },
+      {
+        "id": 3,
+        "inputData": "3\n-1 -2 0\n",
+        "expectedOutput": "0\nNone\n-1 -2",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2215,
+    "subTopicId": 304,
+    "title": "Print Elements from Start to Middle",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print elements from index 0 to (n-1)/2.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Selected elements separated by spaces.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 2 3 4 5\n",
+        "expectedOutput": "1 2 3"
+      },
+      {
+        "id": 2,
+        "inputData": "6\n1 2 3 4 5 6\n",
+        "expectedOutput": "1 2 3"
+      },
+      {
+        "id": 3,
+        "inputData": "1\n7\n",
+        "expectedOutput": "7",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2216,
+    "subTopicId": 304,
+    "title": "Print Elements from Middle to End",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print elements from index n/2 to the end.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Selected elements separated by spaces.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 2 3 4 5\n",
+        "expectedOutput": "3 4 5"
+      },
+      {
+        "id": 2,
+        "inputData": "6\n1 2 3 4 5 6\n",
+        "expectedOutput": "4 5 6"
+      },
+      {
+        "id": 3,
+        "inputData": "1\n7\n",
+        "expectedOutput": "7",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2217,
+    "subTopicId": 304,
+    "title": "Print Product of Elements in an Array",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Find the product of all elements. Use long.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "The product.",
+    "constraints": "1 <= n <= 15; -10 <= elements <= 10",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 2 3 4 5\n",
+        "expectedOutput": "120"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n2 -3 4\n",
+        "expectedOutput": "-24"
+      },
+      {
+        "id": 3,
+        "inputData": "3\n5 0 9\n",
+        "expectedOutput": "0",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2218,
+    "subTopicId": 304,
+    "title": "Index of K Value in Array",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Find the 0-based index of the first occurrence of K.",
+    "inputFormat": "n, n integers, then K.",
+    "outputFormat": "0-based index, or -1.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n10 20 30 40 50\n30\n",
         "expectedOutput": "2"
       },
       {
         "id": 2,
-        "inputData": "3\n1 4 4\n4",
+        "inputData": "4\n1 2 3 4\n9\n",
+        "expectedOutput": "-1"
+      },
+      {
+        "id": 3,
+        "inputData": "4\n5 5 2 5\n5\n",
+        "expectedOutput": "0",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2219,
+    "subTopicId": 304,
+    "title": "Index of Largest Element",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Find the 0-based index of the first largest element.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "0-based index.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n3 9 1 7 5\n",
+        "expectedOutput": "1"
+      },
+      {
+        "id": 2,
+        "inputData": "4\n2 8 8 1\n",
         "expectedOutput": "1"
       },
       {
         "id": 3,
-        "inputData": "4\n1 1 1 1\n10",
-        "expectedOutput": "0",
+        "inputData": "3\n-5 -2 -9\n",
+        "expectedOutput": "1",
         "isHidden": true
       }
     ],
@@ -3095,168 +2488,34 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "bookmarked": false
   },
   {
-    "id": 506,
-    "subTopicId": 5,
-    "title": "Equilibrium Index of an Array",
+    "id": 2220,
+    "subTopicId": 304,
+    "title": "Index of Smallest Element",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Find the first 0-based index i where sum of elements left of i equals sum of elements right of i. Print -1 if none.",
-    "inputFormat": "Line 1: N. Line 2: N integers.",
-    "outputFormat": "First equilibrium index or -1.",
-    "constraints": "1 <= N <= 10^5",
+    "description": "Find the 0-based index of the first smallest element.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "0-based index.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Arrays,Subarray",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
     "testCases": [
       {
         "id": 1,
-        "inputData": "6\n1 7 3 6 5 6",
-        "expectedOutput": "3"
-      },
-      {
-        "id": 2,
-        "inputData": "3\n1 2 3",
-        "expectedOutput": "-1"
-      },
-      {
-        "id": 3,
-        "inputData": "3\n2 1 -1",
-        "expectedOutput": "0",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 507,
-    "subTopicId": 5,
-    "title": "Maximum Product Subarray",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 20,
-    "description": "Given an integer array nums, find the contiguous subarray that has the largest product and print the product.",
-    "inputFormat": "Line 1: N. Line 2: N integers.",
-    "outputFormat": "Maximum product.",
-    "constraints": "1 <= N <= 2*10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Arrays,Subarray",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "4\n2 3 -2 4",
-        "expectedOutput": "6"
-      },
-      {
-        "id": 2,
-        "inputData": "3\n-2 0 -1",
-        "expectedOutput": "0"
-      },
-      {
-        "id": 3,
-        "inputData": "3\n-2 3 -4",
-        "expectedOutput": "24",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 508,
-    "subTopicId": 5,
-    "title": "Subarray With Given Positive Sum Bounds",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Given non-negative integer array and target S, print 1-based start and end indices `L R` of the first subarray with sum == S, or `-1`.",
-    "inputFormat": "Line 1: N. Line 2: N integers. Line 3: S.",
-    "outputFormat": "`L R` (1-based) or `-1`.",
-    "constraints": "1 <= N <= 10^5",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Arrays,Subarray",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "5\n1 2 3 7 5\n12",
-        "expectedOutput": "2 4"
-      },
-      {
-        "id": 2,
-        "inputData": "4\n1 4 20 3\n30",
-        "expectedOutput": "-1"
-      },
-      {
-        "id": 3,
-        "inputData": "3\n5 10 2\n5",
-        "expectedOutput": "1 1",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 509,
-    "subTopicId": 5,
-    "title": "Product of Array Except Self",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Given an array of N integers, print an array where each element at index i is the product of all elements except arr[i].",
-    "inputFormat": "Line 1: N. Line 2: N integers.",
-    "outputFormat": "Space-separated N integers.",
-    "constraints": "2 <= N <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Arrays,Subarray",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "4\n1 2 3 4",
-        "expectedOutput": "24 12 8 6"
-      },
-      {
-        "id": 2,
-        "inputData": "5\n-1 1 0 -3 3",
-        "expectedOutput": "0 0 9 0 0"
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 510,
-    "subTopicId": 5,
-    "title": "Longest Subarray With Equal 0s and 1s",
-    "questionType": "CODING",
-    "difficulty": "HARD",
-    "marks": 20,
-    "description": "Given a binary array consisting only of 0s and 1s, find the maximum length of a contiguous subarray with equal numbers of 0s and 1s.",
-    "inputFormat": "Line 1: N. Line 2: N binary integers (0 or 1).",
-    "outputFormat": "Maximum subarray length.",
-    "constraints": "1 <= N <= 10^5",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Arrays,Subarray",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "2\n0 1",
+        "inputData": "5\n3 9 1 7 5\n",
         "expectedOutput": "2"
       },
       {
         "id": 2,
-        "inputData": "6\n0 1 0 0 1 0",
-        "expectedOutput": "4"
+        "inputData": "4\n5 1 1 4\n",
+        "expectedOutput": "1"
       },
       {
         "id": 3,
-        "inputData": "4\n1 1 1 1",
-        "expectedOutput": "0",
+        "inputData": "3\n-1 -9 -9\n",
+        "expectedOutput": "1",
         "isHidden": true
       }
     ],
@@ -3264,28 +2523,1578 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "bookmarked": false
   },
   {
-    "id": 601,
-    "subTopicId": 6,
-    "title": "Matrix Diagonal Sum",
+    "id": 2221,
+    "subTopicId": 304,
+    "title": "Count Largest Element Occurrences",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Given a square matrix of size N x N, calculate the sum of primary and secondary diagonal elements without counting the center element twice.",
-    "inputFormat": "Line 1: N. Next N lines: N space-separated integers each.",
-    "outputFormat": "Print total diagonal sum.",
-    "constraints": "1 <= N <= 100",
+    "description": "Count how often the largest element appears.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Occurrence count.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Matrix",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
     "testCases": [
       {
         "id": 1,
-        "inputData": "3\n1 2 3\n4 5 6\n7 8 9",
-        "expectedOutput": "25"
+        "inputData": "5\n3 9 1 9 9\n",
+        "expectedOutput": "3"
       },
       {
         "id": 2,
-        "inputData": "2\n1 1\n1 1",
+        "inputData": "4\n4 3 2 1\n",
+        "expectedOutput": "1"
+      },
+      {
+        "id": 3,
+        "inputData": "3\n-2 -2 -5\n",
+        "expectedOutput": "2",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2222,
+    "subTopicId": 304,
+    "title": "Smallest Repeating Element",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Find the smallest value appearing more than once.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "The value, or None.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "6\n5 3 2 3 5 1\n",
+        "expectedOutput": "3"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n1 2 3\n",
+        "expectedOutput": "None"
+      },
+      {
+        "id": 3,
+        "inputData": "5\n4 4 2 2 1\n",
+        "expectedOutput": "2",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2223,
+    "subTopicId": 304,
+    "title": "Largest Repeating Element (Unsorted)",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Find the largest value appearing more than once.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "The value, or None.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "6\n5 3 2 3 5 1\n",
+        "expectedOutput": "5"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n1 2 3\n",
+        "expectedOutput": "None"
+      },
+      {
+        "id": 3,
+        "inputData": "5\n4 4 2 2 9\n",
+        "expectedOutput": "4",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2224,
+    "subTopicId": 304,
+    "title": "Missing Element",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "The array holds n-1 distinct numbers from 1 to n. Find the missing number.",
+    "inputFormat": "n, then n-1 integers.",
+    "outputFormat": "Missing number.",
+    "constraints": "2 <= n <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 2 4 5\n",
+        "expectedOutput": "3"
+      },
+      {
+        "id": 2,
+        "inputData": "4\n2 3 4\n",
+        "expectedOutput": "1"
+      },
+      {
+        "id": 3,
+        "inputData": "3\n1 2\n",
+        "expectedOutput": "3",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2225,
+    "subTopicId": 304,
+    "title": "Max Pair Sum",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Find the largest sum of two elements at different indices.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Maximum pair sum.",
+    "constraints": "2 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n3 9 1 7 5\n",
+        "expectedOutput": "16"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n-8 -3 -5\n",
+        "expectedOutput": "-8"
+      },
+      {
+        "id": 3,
+        "inputData": "2\n10 20\n",
+        "expectedOutput": "30",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2226,
+    "subTopicId": 305,
+    "title": "Print All Pairs",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print every pair (arr[i], arr[j]) for indices i < j in index order.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "One pair per line.",
+    "constraints": "2 <= n <= 1000; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Pairs",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "3\n1 2 3\n",
+        "expectedOutput": "1 2\n1 3\n2 3"
+      },
+      {
+        "id": 2,
+        "inputData": "4\n5 6 7 8\n",
+        "expectedOutput": "5 6\n5 7\n5 8\n6 7\n6 8\n7 8"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2227,
+    "subTopicId": 305,
+    "title": "Pairs with Sum K",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print pairs (i < j) whose sum equals K.",
+    "inputFormat": "n, n integers, then K.",
+    "outputFormat": "One pair per line, or None.",
+    "constraints": "2 <= n <= 1000; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Pairs",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 2 3 4 5\n6\n",
+        "expectedOutput": "1 5\n2 4"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n1 2 3\n20\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2228,
+    "subTopicId": 305,
+    "title": "Counting Pairs",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Count pairs (i < j) whose sum equals K.",
+    "inputFormat": "n, n integers, then K.",
+    "outputFormat": "Count of matching pairs.",
+    "constraints": "2 <= n <= 1000; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Pairs",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "4\n1 5 7 -1\n6\n",
+        "expectedOutput": "2"
+      },
+      {
+        "id": 2,
+        "inputData": "4\n1 1 1 1\n2\n",
+        "expectedOutput": "6"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2229,
+    "subTopicId": 305,
+    "title": "Pairs with Product",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print pairs (i < j) whose product equals K.",
+    "inputFormat": "n, n integers, then K.",
+    "outputFormat": "One pair per line, or None.",
+    "constraints": "2 <= n <= 1000; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Pairs",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 2 3 4 6\n12\n",
+        "expectedOutput": "2 6\n3 4"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n1 2 3\n10\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2230,
+    "subTopicId": 305,
+    "title": "Pairs with Sum Greater than K",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print pairs (i < j) with sum strictly greater than K.",
+    "inputFormat": "n, n integers, then K.",
+    "outputFormat": "One pair per line, or None.",
+    "constraints": "2 <= n <= 1000; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Pairs",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "4\n1 2 3 4\n5\n",
+        "expectedOutput": "2 4\n3 4"
+      },
+      {
+        "id": 2,
+        "inputData": "4\n1 2 3 4\n10\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2231,
+    "subTopicId": 305,
+    "title": "Pairs with Sum Less than K",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print pairs (i < j) with sum strictly less than K.",
+    "inputFormat": "n, n integers, then K.",
+    "outputFormat": "One pair per line, or None.",
+    "constraints": "2 <= n <= 1000; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Pairs",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "4\n1 2 3 4\n5\n",
+        "expectedOutput": "1 2\n1 3"
+      },
+      {
+        "id": 2,
+        "inputData": "4\n1 2 3 4\n3\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2232,
+    "subTopicId": 305,
+    "title": "Pairs with Sum as Prime Number",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Print pairs (i < j) whose sum is a prime number.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "One pair per line, or None.",
+    "constraints": "2 <= n <= 1000; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Pairs",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "4\n1 2 3 4\n",
+        "expectedOutput": "1 2\n1 4\n2 3\n3 4"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n2 4 6\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2233,
+    "subTopicId": 305,
+    "title": "Pairs with Difference K",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print pairs (i < j) whose absolute difference equals K.",
+    "inputFormat": "n, n integers, then K.",
+    "outputFormat": "One pair per line, or None.",
+    "constraints": "2 <= n <= 1000; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Pairs",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 5 3 4 2\n3\n",
+        "expectedOutput": "1 4\n5 2"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n1 2 3\n10\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2234,
+    "subTopicId": 305,
+    "title": "Pair with Minimum Sum",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print the first pair (i < j) having the smallest sum.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "The pair separated by a space.",
+    "constraints": "2 <= n <= 1000; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Pairs",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n3 9 1 7 5\n",
+        "expectedOutput": "3 1"
+      },
+      {
+        "id": 2,
+        "inputData": "4\n-2 4 -5 0\n",
+        "expectedOutput": "-2 -5"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2235,
+    "subTopicId": 305,
+    "title": "Minimum Product of Pairs in an Array",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Find the smallest product of any pair (i < j).",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Minimum product.",
+    "constraints": "2 <= n <= 1000; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Pairs",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n3 9 1 7 5\n",
+        "expectedOutput": "3"
+      },
+      {
+        "id": 2,
+        "inputData": "4\n-4 2 5 -1\n",
+        "expectedOutput": "-20"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2236,
+    "subTopicId": 305,
+    "title": "Maximum Product Pair",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print the first pair (i < j) having the largest product.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "The pair separated by a space.",
+    "constraints": "2 <= n <= 1000; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Pairs",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n3 9 1 7 5\n",
+        "expectedOutput": "9 7"
+      },
+      {
+        "id": 2,
+        "inputData": "4\n-10 -9 1 2\n",
+        "expectedOutput": "-10 -9"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2237,
+    "subTopicId": 305,
+    "title": "Pairs with Prime Number Elements",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Print pairs (i < j) where both elements are prime numbers.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "One pair per line, or None.",
+    "constraints": "2 <= n <= 1000; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Array Pairs",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "4\n2 4 3 5\n",
+        "expectedOutput": "2 3\n2 5\n3 5"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n4 6 8\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2238,
+    "subTopicId": 306,
+    "title": "First Element Not in Sorting Order",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print the first element smaller than the element before it.",
+    "inputFormat": "n, then n integers (may be unsorted).",
+    "outputFormat": "The element, or None.",
+    "constraints": "1 <= n, m <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Sorted Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 3 5 4 7\n",
+        "expectedOutput": "4"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n1 2 3\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2239,
+    "subTopicId": 306,
+    "title": "Common Repeating Odd Elements in Sorted Arrays (Distinct)",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Given two ascending sorted arrays A and B, print each odd value found in both arrays once.",
+    "inputFormat": "n, A, m, B.",
+    "outputFormat": "Space-separated odd values, or None.",
+    "constraints": "1 <= n, m <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Sorted Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 1 3 5 7\n5\n1 3 3 4 7\n",
+        "expectedOutput": "1 3 7"
+      },
+      {
+        "id": 2,
+        "inputData": "2\n2 4\n2\n2 4\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2240,
+    "subTopicId": 306,
+    "title": "Repeated Elements in Two Sorted Arrays",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Given two ascending sorted arrays A and B, print each common value once.",
+    "inputFormat": "n, A, m, B.",
+    "outputFormat": "Space-separated values, or None.",
+    "constraints": "1 <= n, m <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Sorted Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 2 4 6 8\n4\n2 3 6 9\n",
+        "expectedOutput": "2 6"
+      },
+      {
+        "id": 2,
+        "inputData": "2\n1 3\n2\n2 4\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2241,
+    "subTopicId": 306,
+    "title": "Largest Repeating Element (Sorted)",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Find the largest value appearing more than once in an ascending sorted array.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "The value, or None.",
+    "constraints": "1 <= n, m <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Sorted Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "7\n1 2 2 3 4 4 5\n",
+        "expectedOutput": "4"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n1 2 3\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2242,
+    "subTopicId": 306,
+    "title": "Smallest Repeating Element (Sorted)",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Find the smallest value appearing more than once in an ascending sorted array.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "The value, or None.",
+    "constraints": "1 <= n, m <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Sorted Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "7\n1 2 2 3 4 4 5\n",
+        "expectedOutput": "2"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n1 2 3\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2243,
+    "subTopicId": 306,
+    "title": "Count Occurrences of All Elements in a Sorted Array",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print each distinct value with its frequency in a sorted array.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Value and count, one pair per line.",
+    "constraints": "1 <= n, m <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Sorted Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "6\n1 1 2 3 3 3\n",
+        "expectedOutput": "1 2\n2 1\n3 3"
+      },
+      {
+        "id": 2,
+        "inputData": "4\n5 5 5 5\n",
+        "expectedOutput": "5 4"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2244,
+    "subTopicId": 306,
+    "title": "Count Occurrences of Integer",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Count how often integer K appears in the sorted array.",
+    "inputFormat": "n, n integers, then K.",
+    "outputFormat": "Count.",
+    "constraints": "1 <= n, m <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Sorted Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 2 2 2 3\n2\n",
+        "expectedOutput": "3"
+      },
+      {
+        "id": 2,
+        "inputData": "5\n1 2 2 2 3\n5\n",
+        "expectedOutput": "0"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2245,
+    "subTopicId": 306,
+    "title": "Count Unique Elements",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Count distinct values in the sorted array.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Count of unique values.",
+    "constraints": "1 <= n, m <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Sorted Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 1 2 3 3\n",
+        "expectedOutput": "3"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n4 4 4\n",
+        "expectedOutput": "1"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2246,
+    "subTopicId": 306,
+    "title": "Print Non-Repeating Elements",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print values appearing exactly once in the sorted array.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Values separated by spaces, or None.",
+    "constraints": "1 <= n, m <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Sorted Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "6\n1 1 2 3 3 4\n",
+        "expectedOutput": "2 4"
+      },
+      {
+        "id": 2,
+        "inputData": "4\n2 2 5 5\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2247,
+    "subTopicId": 306,
+    "title": "Largest Repeating Element (Descending Order)",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "The array is sorted descending. Find the largest value appearing more than once.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "The value, or None.",
+    "constraints": "1 <= n, m <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Sorted Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "6\n9 7 7 4 4 1\n",
+        "expectedOutput": "7"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n5 4 3\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2248,
+    "subTopicId": 307,
+    "title": "Array Merger",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Append array B to the end of array A.",
+    "inputFormat": "n, A, m, B.",
+    "outputFormat": "Merged array separated by spaces.",
+    "constraints": "1 <= n, m <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Multiple Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "3\n1 2 3\n2\n4 5\n",
+        "expectedOutput": "1 2 3 4 5"
+      },
+      {
+        "id": 2,
+        "inputData": "2\n7 1\n3\n3 9 2\n",
+        "expectedOutput": "7 1 3 9 2"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2249,
+    "subTopicId": 307,
+    "title": "Array Merger (Three Arrays)",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Merge arrays A, B, and C in that order.",
+    "inputFormat": "Size and elements of A, B, and C.",
+    "outputFormat": "Merged array separated by spaces.",
+    "constraints": "1 <= n, m <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Multiple Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "2\n1 2\n2\n3 4\n2\n5 6\n",
+        "expectedOutput": "1 2 3 4 5 6"
+      },
+      {
+        "id": 2,
+        "inputData": "1\n9\n2\n8 7\n1\n6\n",
+        "expectedOutput": "9 8 7 6"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2250,
+    "subTopicId": 307,
+    "title": "Common Repeating Odd Elements in Sorted Arrays (With Duplicates)",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Both arrays are ascending. Print common odd values keeping each matched duplicate.",
+    "inputFormat": "n, A, m, B.",
+    "outputFormat": "Values separated by spaces, or None.",
+    "constraints": "1 <= n, m <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Multiple Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 1 3 3 5\n4\n1 1 3 7\n",
+        "expectedOutput": "1 1 3"
+      },
+      {
+        "id": 2,
+        "inputData": "2\n2 4\n2\n4 6\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2251,
+    "subTopicId": 307,
+    "title": "Repeated Even Elements",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Print even values found in both unsorted arrays, once each, in A's order.",
+    "inputFormat": "n, A, m, B.",
+    "outputFormat": "Values separated by spaces, or None.",
+    "constraints": "1 <= n, m <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Multiple Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "4\n8 3 2 6\n3\n6 1 8\n",
+        "expectedOutput": "8 6"
+      },
+      {
+        "id": 2,
+        "inputData": "2\n1 3\n2\n5 7\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2252,
+    "subTopicId": 307,
+    "title": "Repeated Elements in Two Sorted Arrays (Desc & Asc)",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "A is descending and B is ascending. Print distinct common values in ascending order.",
+    "inputFormat": "n, A, m, B.",
+    "outputFormat": "Values in ascending order, or None.",
+    "constraints": "1 <= n, m <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Multiple Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "6\n9 8 7 6 5 4\n5\n4 5 6 7 8\n",
+        "expectedOutput": "4 5 6 7 8"
+      },
+      {
+        "id": 2,
+        "inputData": "7\n10 8 6 4 2 2 0\n6\n0 1 2 3 4 5\n",
+        "expectedOutput": "0 2 4"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2253,
+    "subTopicId": 307,
+    "title": "Repeated Elements in Two Sorted Arrays (Both Descending)",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Both A and B are descending. Print common distinct values in descending order in O(n + m).",
+    "inputFormat": "n, A, m, B.",
+    "outputFormat": "Values in descending order, or None.",
+    "constraints": "1 <= n, m <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Multiple Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "4\n9 7 5 3\n4\n8 7 3 1\n",
+        "expectedOutput": "7 3"
+      },
+      {
+        "id": 2,
+        "inputData": "2\n6 4\n2\n5 3\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2254,
+    "subTopicId": 307,
+    "title": "Repeated Elements in Two Sorted Arrays (Asc & Desc)",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "A is ascending and B is descending. Print common distinct values in ascending order in O(n + m).",
+    "inputFormat": "n, A, m, B.",
+    "outputFormat": "Values in ascending order, or None.",
+    "constraints": "1 <= n, m <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Multiple Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "4\n1 3 5 7\n4\n7 6 3 2\n",
+        "expectedOutput": "3 7"
+      },
+      {
+        "id": 2,
+        "inputData": "2\n1 2\n2\n4 3\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2255,
+    "subTopicId": 307,
+    "title": "Non-Repeated Elements",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Print distinct values present in only one of the arrays: A's first, then B's.",
+    "inputFormat": "n, A, m, B.",
+    "outputFormat": "Values separated by spaces, or None.",
+    "constraints": "1 <= n, m <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Multiple Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "4\n1 2 3 4\n4\n3 4 5 6\n",
+        "expectedOutput": "1 2 5 6"
+      },
+      {
+        "id": 2,
+        "inputData": "2\n1 2\n2\n1 2\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2256,
+    "subTopicId": 308,
+    "title": "Subarray Sum",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Print all contiguous subarrays whose sum is K, shortest first then by start index.",
+    "inputFormat": "n, n integers, then K.",
+    "outputFormat": "One subarray per line, or None.",
+    "constraints": "1 <= n <= 2000; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Subarrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 2 3 4 5\n9\n",
+        "expectedOutput": "4 5\n2 3 4"
+      },
+      {
+        "id": 2,
+        "inputData": "4\n-1 -2 -3 -4\n-7\n",
+        "expectedOutput": "-3 -4"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2257,
+    "subTopicId": 308,
+    "title": "Even Sum Subarrays",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Print all contiguous subarrays with an even sum, shortest first then by start index.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "One subarray per line, or None.",
+    "constraints": "1 <= n <= 20; -100 <= elements <= 100",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Subarrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 2 3 4 5\n",
+        "expectedOutput": "2\n4\n1 2 3\n3 4 5\n1 2 3 4\n2 3 4 5"
+      },
+      {
+        "id": 2,
+        "inputData": "4\n-1 -2 -3 -4\n",
+        "expectedOutput": "-2\n-4\n-1 -2 -3\n-1 -2 -3 -4"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2258,
+    "subTopicId": 308,
+    "title": "Prime Subarrays",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Print all contiguous subarrays whose sum is a prime number, shortest first then by start index.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "One subarray per line, or None.",
+    "constraints": "1 <= n <= 20; -100 <= elements <= 100",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Subarrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 2 3 4 5\n",
+        "expectedOutput": "2\n3\n5\n1 2\n2 3\n3 4"
+      },
+      {
+        "id": 2,
+        "inputData": "4\n-1 -2 -3 -4\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2259,
+    "subTopicId": 308,
+    "title": "Odd Size Subarrays",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print all contiguous subarrays of odd length, shortest first then by start index.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "One subarray per line.",
+    "constraints": "1 <= n <= 20; -100 <= elements <= 100",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Subarrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 2 3 4 5\n",
+        "expectedOutput": "1\n2\n3\n4\n5\n1 2 3\n2 3 4\n3 4 5\n1 2 3 4 5"
+      },
+      {
+        "id": 2,
+        "inputData": "4\n-1 -2 -3 -4\n",
+        "expectedOutput": "-1\n-2\n-3\n-4\n-1 -2 -3\n-2 -3 -4"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2260,
+    "subTopicId": 308,
+    "title": "Even Size Subarrays",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print all contiguous subarrays of even length, shortest first then by start index.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "One subarray per line, or None.",
+    "constraints": "1 <= n <= 20; -100 <= elements <= 100",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Subarrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 2 3 4 5\n",
+        "expectedOutput": "1 2\n2 3\n3 4\n4 5\n1 2 3 4\n2 3 4 5"
+      },
+      {
+        "id": 2,
+        "inputData": "4\n-1 -2 -3 -4\n",
+        "expectedOutput": "-1 -2\n-2 -3\n-3 -4\n-1 -2 -3 -4"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2261,
+    "subTopicId": 308,
+    "title": "All Possible Subarrays",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print every contiguous subarray, shortest first then by start index.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "One subarray per line.",
+    "constraints": "1 <= n <= 20; -100 <= elements <= 100",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Subarrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "3\n1 2 3\n",
+        "expectedOutput": "1\n2\n3\n1 2\n2 3\n1 2 3"
+      },
+      {
+        "id": 2,
+        "inputData": "2\n4 5\n",
+        "expectedOutput": "4\n5\n4 5"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2262,
+    "subTopicId": 308,
+    "title": "All Subarrays of Size K",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print every contiguous subarray of length K.",
+    "inputFormat": "n, n integers, then K.",
+    "outputFormat": "One subarray per line.",
+    "constraints": "1 <= K <= n <= 20; -100 <= elements <= 100",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Subarrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "4\n1 2 3 4\n2\n",
+        "expectedOutput": "1 2\n2 3\n3 4"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n5 6 7\n3\n",
+        "expectedOutput": "5 6 7"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2263,
+    "subTopicId": 308,
+    "title": "Sum of Subarrays of Size K",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print the sum of each contiguous subarray of length K.",
+    "inputFormat": "n, n integers, then K.",
+    "outputFormat": "One sum per line.",
+    "constraints": "1 <= K <= n <= 20; -100 <= elements <= 100",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Subarrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 2 3 4 5\n3\n",
+        "expectedOutput": "6\n9\n12"
+      },
+      {
+        "id": 2,
+        "inputData": "4\n-1 -2 -3 -4\n2\n",
+        "expectedOutput": "-3\n-5\n-7"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2264,
+    "subTopicId": 308,
+    "title": "Longest Subarray with Sum Equal to K",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Print the first longest contiguous subarray whose sum is K.",
+    "inputFormat": "n, n integers, then K.",
+    "outputFormat": "Subarray separated by spaces, or None.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Subarrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "6\n10 5 2 7 1 9\n15\n",
+        "expectedOutput": "5 2 7 1"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n1 2 3\n7\n",
+        "expectedOutput": "None"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2265,
+    "subTopicId": 308,
+    "title": "Smallest Subarray with Sum Equal to K",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Print the first shortest contiguous subarray whose sum is K.",
+    "inputFormat": "n, n integers, then K.",
+    "outputFormat": "Subarray separated by spaces, or None.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Subarrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 2 3 4 5\n9\n",
+        "expectedOutput": "4 5"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n1 -1 5\n5\n",
+        "expectedOutput": "5"
+      },
+      {
+        "id": 3,
+        "inputData": "3\n1 2 3\n9\n",
+        "expectedOutput": "None",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2266,
+    "subTopicId": 309,
+    "title": "-1 at the Beginning",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Move all -1 values to the front, preserving relative order of the remaining elements.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Rearranged array.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Rearrange Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n3 -1 5 -1 2\n",
+        "expectedOutput": "-1 -1 3 5 2"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n1 2 3\n",
+        "expectedOutput": "1 2 3"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2267,
+    "subTopicId": 309,
+    "title": "0 at the Beginning",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Move all zeros to the front, preserving relative order of non-zero elements.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Rearranged array.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Rearrange Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n4 0 2 0 1\n",
+        "expectedOutput": "0 0 4 2 1"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n0 0 7\n",
+        "expectedOutput": "0 0 7"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2268,
+    "subTopicId": 309,
+    "title": "Positives First, Negatives Last",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Place positive integers before negative ones while keeping relative order within each group. Input has no zeros.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Rearranged array.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Rearrange Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 -2 3 -4 5\n",
+        "expectedOutput": "1 3 5 -2 -4"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n-1 -2 6\n",
+        "expectedOutput": "6 -1 -2"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2269,
+    "subTopicId": 309,
+    "title": "-1 at the End",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Move all -1 values to the end, preserving relative order of remaining elements.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Rearranged array.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Rearrange Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n-1 3 -1 5 2\n",
+        "expectedOutput": "3 5 2 -1 -1"
+      },
+      {
+        "id": 2,
+        "inputData": "2\n4 5\n",
+        "expectedOutput": "4 5"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2270,
+    "subTopicId": 309,
+    "title": "0 at the End",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Move all zeros to the end, preserving relative order of non-zero elements.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Rearranged array.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Rearrange Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n0 4 0 2 1\n",
+        "expectedOutput": "4 2 1 0 0"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n7 0 0\n",
+        "expectedOutput": "7 0 0"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2271,
+    "subTopicId": 309,
+    "title": "Negatives First, Positives Last",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Place negative integers before positive ones while keeping relative order within each group. Input has no zeros.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Rearranged array.",
+    "constraints": "1 <= n <= 10^5; -10^4 <= elements <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Rearrange Arrays",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n1 -2 3 -4 5\n",
+        "expectedOutput": "-2 -4 1 3 5"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n6 -1 -2\n",
+        "expectedOutput": "-1 -2 6"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2272,
+    "subTopicId": 310,
+    "title": "Word Count in String",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Count the words in a line. Words may be separated by multiple spaces.",
+    "inputFormat": "A string.",
+    "outputFormat": "Word count.",
+    "constraints": "1 <= length <= 1000",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "Hello World!\n",
+        "expectedOutput": "2"
+      },
+      {
+        "id": 2,
+        "inputData": "Programming is fun\n",
+        "expectedOutput": "3"
+      },
+      {
+        "id": 3,
+        "inputData": "  hi   there \n",
+        "expectedOutput": "2",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2273,
+    "subTopicId": 310,
+    "title": "String Length Finder",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Find the length of a string, including spaces.",
+    "inputFormat": "A string.",
+    "outputFormat": "Length.",
+    "constraints": "1 <= length <= 1000",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "Hello World\n",
+        "expectedOutput": "11"
+      },
+      {
+        "id": 2,
+        "inputData": "Java\n",
         "expectedOutput": "4"
       }
     ],
@@ -3293,202 +4102,144 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "bookmarked": false
   },
   {
-    "id": 602,
-    "subTopicId": 6,
-    "title": "Row-Wise Sum of Matrix",
+    "id": 2274,
+    "subTopicId": 310,
+    "title": "Print All Characters",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Given an R x C matrix, print the sum of each row separated by spaces on a single line.",
-    "inputFormat": "Line 1: R C. Next R lines: C integers.",
-    "outputFormat": "Space-separated row sums.",
-    "constraints": "1 <= R, C <= 100",
+    "description": "Print each character of the string on its own line.",
+    "inputFormat": "A string.",
+    "outputFormat": "One character per line.",
+    "constraints": "1 <= length <= 1000",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Matrix",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Traversal",
     "testCases": [
       {
         "id": 1,
-        "inputData": "2 3\n1 2 3\n4 5 6",
-        "expectedOutput": "6 15"
+        "inputData": "Java\n",
+        "expectedOutput": "J\na\nv\na"
       },
       {
         "id": 2,
-        "inputData": "3 2\n10 20\n30 40\n50 60",
-        "expectedOutput": "30 70 110"
+        "inputData": "ab1\n",
+        "expectedOutput": "a\nb\n1"
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 603,
-    "subTopicId": 6,
-    "title": "Transpose of a Matrix",
+    "id": 2275,
+    "subTopicId": 310,
+    "title": "String Concatenator",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Given an R x C matrix, print its transpose (C x R matrix), each row on a new line.",
-    "inputFormat": "Line 1: R C. Next R lines: C integers.",
-    "outputFormat": "Transposed C rows.",
-    "constraints": "1 <= R, C <= 100",
+    "description": "Join two input lines into one string.",
+    "inputFormat": "Two lines.",
+    "outputFormat": "Concatenated string.",
+    "constraints": "1 <= length <= 1000",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Matrix",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Traversal",
     "testCases": [
       {
         "id": 1,
-        "inputData": "2 3\n1 2 3\n4 5 6",
-        "expectedOutput": "1 4\n2 5\n3 6"
+        "inputData": "Tap\nAcademy\n",
+        "expectedOutput": "TapAcademy"
       },
       {
         "id": 2,
-        "inputData": "2 2\n1 2\n3 4",
-        "expectedOutput": "1 3\n2 4"
+        "inputData": "Java\n123\n",
+        "expectedOutput": "Java123"
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 604,
-    "subTopicId": 6,
-    "title": "Search Element in Sorted 2D Matrix",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Given an R x C matrix where rows and columns are sorted in ascending order, and target K, print \"Found\" or \"Not Found\".",
-    "inputFormat": "Line 1: R C. Next R lines: C integers. Last line: K.",
-    "outputFormat": "\"Found\" or \"Not Found\".",
-    "constraints": "1 <= R, C <= 100",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Matrix",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "3 3\n1 4 7\n2 5 8\n3 6 9\n5",
-        "expectedOutput": "Found"
-      },
-      {
-        "id": 2,
-        "inputData": "2 2\n1 3\n4 7\n6",
-        "expectedOutput": "Not Found"
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 605,
-    "subTopicId": 6,
-    "title": "Rotate Square Matrix 90 Degrees Clockwise",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Given an N x N matrix, rotate it 90 degrees clockwise and print the rotated matrix.",
-    "inputFormat": "Line 1: N. Next N lines: N integers.",
-    "outputFormat": "Rotated N x N matrix.",
-    "constraints": "1 <= N <= 50",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Matrix",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "3\n1 2 3\n4 5 6\n7 8 9",
-        "expectedOutput": "7 4 1\n8 5 2\n9 6 3"
-      },
-      {
-        "id": 2,
-        "inputData": "2\n1 2\n3 4",
-        "expectedOutput": "3 1\n4 2"
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 606,
-    "subTopicId": 6,
-    "title": "Spiral Order Matrix Traversal",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 20,
-    "description": "Given an R x C matrix, print all elements in clockwise spiral order separated by spaces.",
-    "inputFormat": "Line 1: R C. Next R lines: C integers.",
-    "outputFormat": "Space-separated elements in spiral order.",
-    "constraints": "1 <= R, C <= 50",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Matrix",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "3 3\n1 2 3\n4 5 6\n7 8 9",
-        "expectedOutput": "1 2 3 6 9 8 7 4 5"
-      },
-      {
-        "id": 2,
-        "inputData": "2 3\n1 2 3\n4 5 6",
-        "expectedOutput": "1 2 3 6 5 4"
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 607,
-    "subTopicId": 6,
-    "title": "Boundary Elements Sum of Matrix",
+    "id": 2276,
+    "subTopicId": 310,
+    "title": "Index Character Printer",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Calculate and print the sum of all boundary (outer border) elements of an R x C matrix.",
-    "inputFormat": "Line 1: R C. Next R lines: C integers.",
-    "outputFormat": "Integer sum of boundary elements.",
-    "constraints": "1 <= R, C <= 100",
+    "description": "Print each 0-based index followed by its character.",
+    "inputFormat": "A string.",
+    "outputFormat": "Index and character per line.",
+    "constraints": "1 <= length <= 1000",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Matrix",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Traversal",
     "testCases": [
       {
         "id": 1,
-        "inputData": "3 3\n1 2 3\n4 5 6\n7 8 9",
-        "expectedOutput": "40"
+        "inputData": "Java\n",
+        "expectedOutput": "0 J\n1 a\n2 v\n3 a"
       },
       {
         "id": 2,
-        "inputData": "2 2\n1 2\n3 4",
-        "expectedOutput": "10"
+        "inputData": "Hi\n",
+        "expectedOutput": "0 H\n1 i"
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 608,
-    "subTopicId": 6,
-    "title": "Check Identity Matrix",
+    "id": 2277,
+    "subTopicId": 310,
+    "title": "Reverse String",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Given an N x N matrix, print \"Yes\" if it is an identity matrix (1s on main diagonal, 0s elsewhere), else print \"No\".",
-    "inputFormat": "Line 1: N. Next N lines: N integers.",
-    "outputFormat": "\"Yes\" or \"No\".",
-    "constraints": "1 <= N <= 100",
+    "description": "Reverse the whole string.",
+    "inputFormat": "A string.",
+    "outputFormat": "Reversed string.",
+    "constraints": "1 <= length <= 1000",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Matrix",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Traversal",
     "testCases": [
       {
         "id": 1,
-        "inputData": "3\n1 0 0\n0 1 0\n0 0 1",
+        "inputData": "Academy\n",
+        "expectedOutput": "ymedacA"
+      },
+      {
+        "id": 2,
+        "inputData": "Hello World\n",
+        "expectedOutput": "dlroW olleH"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2278,
+    "subTopicId": 310,
+    "title": "Palindrome Checker",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Check whether the string reads the same both ways (case-sensitive). Print Yes or No.",
+    "inputFormat": "A string.",
+    "outputFormat": "Yes or No.",
+    "constraints": "1 <= length <= 1000",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "madam\n",
         "expectedOutput": "Yes"
       },
       {
         "id": 2,
-        "inputData": "2\n1 0\n1 1",
+        "inputData": "hello\n",
         "expectedOutput": "No"
       }
     ],
@@ -3496,1371 +4247,933 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "bookmarked": false
   },
   {
-    "id": 609,
-    "subTopicId": 6,
-    "title": "Maximum Element in Each Row",
+    "id": 2279,
+    "subTopicId": 310,
+    "title": "Special Character Printer",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Find the largest element in each row of an R x C matrix and print them space-separated.",
-    "inputFormat": "Line 1: R C. Next R lines: C integers.",
-    "outputFormat": "Space-separated row maximums.",
-    "constraints": "1 <= R, C <= 100",
+    "description": "Print characters that are not letters, digits, or spaces.",
+    "inputFormat": "A string.",
+    "outputFormat": "Characters separated by spaces, or None.",
+    "constraints": "1 <= length <= 1000",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Matrix",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Traversal",
     "testCases": [
       {
         "id": 1,
-        "inputData": "3 3\n1 9 2\n4 5 6\n8 3 7",
-        "expectedOutput": "9 6 8"
+        "inputData": "Tap@123#!\n",
+        "expectedOutput": "@ # !"
       },
       {
         "id": 2,
-        "inputData": "2 2\n-5 -2\n-10 -1",
-        "expectedOutput": "-2 -1"
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 610,
-    "subTopicId": 6,
-    "title": "Set Matrix Zeros",
-    "questionType": "CODING",
-    "difficulty": "HARD",
-    "marks": 20,
-    "description": "Given an R x C matrix, if an element is 0, set its entire row and column to 0 and print the updated matrix.",
-    "inputFormat": "Line 1: R C. Next R lines: C integers.",
-    "outputFormat": "Modified R x C matrix.",
-    "constraints": "1 <= R, C <= 50",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Java,Python,Matrix",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "3 3\n1 1 1\n1 0 1\n1 1 1",
-        "expectedOutput": "1 0 1\n0 0 0\n1 0 1"
-      },
-      {
-        "id": 2,
-        "inputData": "2 3\n0 1 2\n3 4 5",
-        "expectedOutput": "0 0 0\n0 4 5"
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 901,
-    "subTopicId": 7,
-    "title": "Reverse a String",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given a string, reverse its characters and print the reversed string. Solve without built-in reverse().",
-    "inputFormat": "Single line string S.",
-    "outputFormat": "Print the reversed string.",
-    "constraints": "1 <= |S| <= 10^4\nConcept: String traversal, two pointers.",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        String s = sc.nextLine();\n        StringBuilder rev = new StringBuilder();\n        for (int i = s.length() - 1; i >= 0; i--) rev.append(s.charAt(i));\n        System.out.println(rev.toString());\n    }\n}",
-    "starterCodePython": "s = input()\nprint(s[::-1])",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "hello",
-        "expectedOutput": "olleh"
-      },
-      {
-        "id": 2,
-        "inputData": "Java",
-        "expectedOutput": "avaJ"
-      },
-      {
-        "id": 3,
-        "inputData": "a",
-        "expectedOutput": "a",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "level",
-        "expectedOutput": "level",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 902,
-    "subTopicId": 7,
-    "title": "Check Whether a String Is a Palindrome",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Check whether the given string is a case-sensitive palindrome (spaces included). Print \"Palindrome\" or \"Not Palindrome\".",
-    "inputFormat": "Single line string S.",
-    "outputFormat": "\"Palindrome\" or \"Not Palindrome\".",
-    "constraints": "1 <= |S| <= 10^4\nConcept: Two pointers, character comparison.",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "madam",
-        "expectedOutput": "Palindrome"
-      },
-      {
-        "id": 2,
-        "inputData": "Java",
-        "expectedOutput": "Not Palindrome"
-      },
-      {
-        "id": 3,
-        "inputData": "abba",
-        "expectedOutput": "Palindrome",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "a",
-        "expectedOutput": "Palindrome",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 903,
-    "subTopicId": 7,
-    "title": "Count Vowels and Consonants",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Count total vowels (a, e, i, o, u, case-insensitive) and English consonants, ignoring digits, spaces, and symbols.",
-    "inputFormat": "Single line string S.",
-    "outputFormat": "Line 1: Vowels = <v>\nLine 2: Consonants = <c>",
-    "constraints": "1 <= |S| <= 10^4\nConcept: ASCII range check.",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "Hello World",
-        "expectedOutput": "Vowels = 3\nConsonants = 7"
-      },
-      {
-        "id": 2,
-        "inputData": "AEIOU",
-        "expectedOutput": "Vowels = 5\nConsonants = 0"
-      },
-      {
-        "id": 3,
-        "inputData": "Java17!",
-        "expectedOutput": "Vowels = 2\nConsonants = 2",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "12345",
-        "expectedOutput": "Vowels = 0\nConsonants = 0",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 904,
-    "subTopicId": 7,
-    "title": "Count Uppercase, Lowercase, Digits and Special Characters",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Count uppercase letters, lowercase letters, digits (0-9), and special characters (excluding spaces? No, count non-alphanumeric characters as specified).",
-    "inputFormat": "Single line string S.",
-    "outputFormat": "4 lines:\nUppercase = <u>\nLowercase = <l>\nDigits = <d>\nSpecial = <s>",
-    "constraints": "1 <= |S| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "Java@2026!",
-        "expectedOutput": "Uppercase = 1\nLowercase = 3\nDigits = 4\nSpecial = 2"
-      },
-      {
-        "id": 2,
-        "inputData": "HELLO",
-        "expectedOutput": "Uppercase = 5\nLowercase = 0\nDigits = 0\nSpecial = 0"
-      },
-      {
-        "id": 3,
-        "inputData": "a1#",
-        "expectedOutput": "Uppercase = 0\nLowercase = 1\nDigits = 1\nSpecial = 1",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 905,
-    "subTopicId": 7,
-    "title": "Find String Length Without Using length()",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Find and print the length of a given string without calling length() / len().",
-    "inputFormat": "Single line string S.",
-    "outputFormat": "Integer length of S.",
-    "constraints": "0 <= |S| <= 10^4\nConcept: Iteration / toCharArray().",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "programming",
-        "expectedOutput": "11"
-      },
-      {
-        "id": 2,
-        "inputData": "Java",
-        "expectedOutput": "4"
-      },
-      {
-        "id": 3,
-        "inputData": "a",
-        "expectedOutput": "1",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "hello world",
-        "expectedOutput": "11",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 906,
-    "subTopicId": 7,
-    "title": "Remove Spaces From a String",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Remove all space characters (' ') from a given string and print the result.",
-    "inputFormat": "Single line string S.",
-    "outputFormat": "String with spaces removed.",
-    "constraints": "1 <= |S| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "hello world",
-        "expectedOutput": "helloworld"
-      },
-      {
-        "id": 2,
-        "inputData": "a b c d",
-        "expectedOutput": "abcd"
-      },
-      {
-        "id": 3,
-        "inputData": "Java",
-        "expectedOutput": "Java",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 907,
-    "subTopicId": 7,
-    "title": "Remove All White Spaces",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Remove all whitespace characters (spaces and tabs) from a multi-token line without using built-in replaceAll().",
-    "inputFormat": "Single line string S.",
-    "outputFormat": "String with all whitespace removed.",
-    "constraints": "1 <= |S| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "  hello   world  ",
-        "expectedOutput": "helloworld"
-      },
-      {
-        "id": 2,
-        "inputData": "Java\tProgramming",
-        "expectedOutput": "JavaProgramming"
-      },
-      {
-        "id": 3,
-        "inputData": "abc",
-        "expectedOutput": "abc",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 908,
-    "subTopicId": 7,
-    "title": "Toggle the Case of Every Character",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Convert every uppercase character to lowercase and every lowercase character to uppercase without changing non-letters.",
-    "inputFormat": "Single line string S.",
-    "outputFormat": "Case-toggled string.",
-    "constraints": "1 <= |S| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "HeLLo",
-        "expectedOutput": "hEllO"
-      },
-      {
-        "id": 2,
-        "inputData": "Java17",
-        "expectedOutput": "jAVA17"
-      },
-      {
-        "id": 3,
-        "inputData": "abc",
-        "expectedOutput": "ABC",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "XYZ",
-        "expectedOutput": "xyz",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 909,
-    "subTopicId": 7,
-    "title": "Convert Lowercase to Uppercase Without toUpperCase()",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Convert all lowercase letters ('a'..'z') in a string to uppercase using ASCII arithmetic (ch - 32).",
-    "inputFormat": "Single line string S.",
-    "outputFormat": "Uppercase string.",
-    "constraints": "1 <= |S| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "hello",
-        "expectedOutput": "HELLO"
-      },
-      {
-        "id": 2,
-        "inputData": "Java17!",
-        "expectedOutput": "JAVA17!"
-      },
-      {
-        "id": 3,
-        "inputData": "code",
-        "expectedOutput": "CODE",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 910,
-    "subTopicId": 7,
-    "title": "Convert Uppercase to Lowercase Without toLowerCase()",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Convert all uppercase letters ('A'..'Z') in a string to lowercase using ASCII arithmetic (ch + 32).",
-    "inputFormat": "Single line string S.",
-    "outputFormat": "Lowercase string.",
-    "constraints": "1 <= |S| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "HELLO",
-        "expectedOutput": "hello"
-      },
-      {
-        "id": 2,
-        "inputData": "JaVa17!",
-        "expectedOutput": "java17!"
-      },
-      {
-        "id": 3,
-        "inputData": "CODE",
-        "expectedOutput": "code",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 911,
-    "subTopicId": 7,
-    "title": "Find the Frequency of Each Character",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Count frequency of each character in order of first appearance (case-sensitive) and print as `<char>: <count>` per line.",
-    "inputFormat": "Single word/string S.",
-    "outputFormat": "One `<char>: <count>` line per distinct character.",
-    "constraints": "1 <= |S| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "banana",
-        "expectedOutput": "b: 1\na: 3\nn: 2"
-      },
-      {
-        "id": 2,
-        "inputData": "aabcc",
-        "expectedOutput": "a: 2\nb: 1\nc: 2"
-      },
-      {
-        "id": 3,
-        "inputData": "a",
-        "expectedOutput": "a: 1",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 912,
-    "subTopicId": 7,
-    "title": "Find the First Non-Repeating Character",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Find and print the first character that occurs only once in the string. If none, print \"None\".",
-    "inputFormat": "Single string S.",
-    "outputFormat": "First non-repeating character or \"None\".",
-    "constraints": "1 <= |S| <= 10^5",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "swiss",
-        "expectedOutput": "w"
-      },
-      {
-        "id": 2,
-        "inputData": "aabbcc",
+        "inputData": "Java\n",
         "expectedOutput": "None"
-      },
-      {
-        "id": 3,
-        "inputData": "leetcode",
-        "expectedOutput": "l",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "x",
-        "expectedOutput": "x",
-        "isHidden": true
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 913,
-    "subTopicId": 7,
-    "title": "Find the First Repeating Character",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Find and print the first character that repeats (lowest index of second occurrence or first char with count > 1—specifically first char with earliest repeat appearance). Print \"None\" if all unique.",
-    "inputFormat": "Single string S.",
-    "outputFormat": "First repeating character or \"None\".",
-    "constraints": "1 <= |S| <= 10^5",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "abca",
-        "expectedOutput": "a"
-      },
-      {
-        "id": 2,
-        "inputData": "hello",
-        "expectedOutput": "l"
-      },
-      {
-        "id": 3,
-        "inputData": "abcd",
-        "expectedOutput": "None",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "abba",
-        "expectedOutput": "b",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 914,
-    "subTopicId": 7,
-    "title": "Remove Duplicate Characters From a String",
+    "id": 2280,
+    "subTopicId": 310,
+    "title": "Number Printer",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Remove duplicate characters from a string while preserving order of first occurrence.",
-    "inputFormat": "Single line string S.",
-    "outputFormat": "Deduplicated string.",
-    "constraints": "1 <= |S| <= 10^4",
+    "description": "Print the numeric digits present in the string.",
+    "inputFormat": "A string.",
+    "outputFormat": "Digits separated by spaces, or None.",
+    "constraints": "1 <= length <= 1000",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Traversal",
     "testCases": [
       {
         "id": 1,
-        "inputData": "programming",
-        "expectedOutput": "progamin"
+        "inputData": "a1b23\n",
+        "expectedOutput": "1 2 3"
       },
       {
         "id": 2,
-        "inputData": "aabbcc",
-        "expectedOutput": "abc"
-      },
-      {
-        "id": 3,
-        "inputData": "hello",
-        "expectedOutput": "helo",
-        "isHidden": true
+        "inputData": "abc\n",
+        "expectedOutput": "None"
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 915,
-    "subTopicId": 7,
-    "title": "Check Whether Two Strings Are Anagrams",
+    "id": 2281,
+    "subTopicId": 310,
+    "title": "Vowel Count in String",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Given two words S1 and S2 on separate lines (case-insensitive), print \"Anagram\" if one is a rearrangement of the other, else \"Not Anagram\".",
-    "inputFormat": "Line 1: S1\nLine 2: S2",
-    "outputFormat": "\"Anagram\" or \"Not Anagram\".",
-    "constraints": "1 <= |S1|, |S2| <= 10^5",
+    "description": "Count the vowels (a, e, i, o, u), in either case.",
+    "inputFormat": "A string.",
+    "outputFormat": "Count.",
+    "constraints": "1 <= length <= 1000",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Traversal",
     "testCases": [
       {
         "id": 1,
-        "inputData": "listen\nsilent",
-        "expectedOutput": "Anagram"
-      },
-      {
-        "id": 2,
-        "inputData": "hello\nworld",
-        "expectedOutput": "Not Anagram"
-      },
-      {
-        "id": 3,
-        "inputData": "Dormitory\nDirtyRoom",
-        "expectedOutput": "Anagram",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 916,
-    "subTopicId": 7,
-    "title": "Check Whether One String Is a Rotation of Another",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Given two strings S1 and S2, print \"Rotation\" if S2 is a circular rotation of S1, else print \"Not Rotation\".",
-    "inputFormat": "Line 1: S1\nLine 2: S2",
-    "outputFormat": "\"Rotation\" or \"Not Rotation\".",
-    "constraints": "1 <= |S1|, |S2| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "abcd\ncdab",
-        "expectedOutput": "Rotation"
-      },
-      {
-        "id": 2,
-        "inputData": "abcd\nacbd",
-        "expectedOutput": "Not Rotation"
-      },
-      {
-        "id": 3,
-        "inputData": "abc\nabc",
-        "expectedOutput": "Rotation",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 917,
-    "subTopicId": 7,
-    "title": "Count the Number of Words in a Sentence",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Count the number of space-delimited words in a sentence, handling multiple spaces safely.",
-    "inputFormat": "Single line sentence S.",
-    "outputFormat": "Integer word count.",
-    "constraints": "0 <= |S| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "Java is fun",
+        "inputData": "Programming\n",
         "expectedOutput": "3"
       },
       {
         "id": 2,
-        "inputData": "  Hello   World  ",
+        "inputData": "sky\n",
+        "expectedOutput": "0"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2282,
+    "subTopicId": 310,
+    "title": "Alphanumeric Character Count",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Count letters and digits in the string.",
+    "inputFormat": "A string.",
+    "outputFormat": "Count.",
+    "constraints": "1 <= length <= 1000",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "Tap@123\n",
+        "expectedOutput": "6"
+      },
+      {
+        "id": 2,
+        "inputData": "!! a1\n",
         "expectedOutput": "2"
-      },
-      {
-        "id": 3,
-        "inputData": "Programming",
-        "expectedOutput": "1",
-        "isHidden": true
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 918,
-    "subTopicId": 7,
-    "title": "Find the Longest Word in a Sentence",
+    "id": 2283,
+    "subTopicId": 310,
+    "title": "Character Count",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Given a sentence, find and print the longest word (if tie, print the first longest word).",
-    "inputFormat": "Single line sentence S.",
-    "outputFormat": "Longest word.",
-    "constraints": "1 <= |S| <= 10^4",
+    "description": "Count how often a given character appears in the string.",
+    "inputFormat": "A string, then a character.",
+    "outputFormat": "Count.",
+    "constraints": "1 <= length <= 1000",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Traversal",
     "testCases": [
       {
         "id": 1,
-        "inputData": "Java is very powerful",
-        "expectedOutput": "powerful"
-      },
-      {
-        "id": 2,
-        "inputData": "I love coding",
-        "expectedOutput": "coding"
-      },
-      {
-        "id": 3,
-        "inputData": "cat dog",
-        "expectedOutput": "cat",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 919,
-    "subTopicId": 7,
-    "title": "Reverse Each Word in a Sentence",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Reverse each individual word in a sentence while keeping original word order intact.",
-    "inputFormat": "Single line sentence S.",
-    "outputFormat": "Sentence with each word reversed.",
-    "constraints": "1 <= |S| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "Hello World",
-        "expectedOutput": "olleH dlroW"
-      },
-      {
-        "id": 2,
-        "inputData": "Java Coding Lab",
-        "expectedOutput": "avaJ gnidoC baL"
-      },
-      {
-        "id": 3,
-        "inputData": "abc",
-        "expectedOutput": "cba",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 920,
-    "subTopicId": 7,
-    "title": "Reverse the Order of Words in a Sentence",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Given a sentence, reverse the order of words without reversing characters inside words.",
-    "inputFormat": "Single line sentence S.",
-    "outputFormat": "Words in reversed order.",
-    "constraints": "1 <= |S| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "I love Java",
-        "expectedOutput": "Java love I"
-      },
-      {
-        "id": 2,
-        "inputData": "  Hello   World  ",
-        "expectedOutput": "World Hello"
-      },
-      {
-        "id": 3,
-        "inputData": "coding",
-        "expectedOutput": "coding",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 921,
-    "subTopicId": 7,
-    "title": "Check Whether a String Contains Only Digits",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Check if all characters in non-empty string S are ASCII digits (0-9). Print \"Digits Only\" or \"Contains Non-Digits\".",
-    "inputFormat": "Single line string S.",
-    "outputFormat": "\"Digits Only\" or \"Contains Non-Digits\".",
-    "constraints": "1 <= |S| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "123456",
-        "expectedOutput": "Digits Only"
-      },
-      {
-        "id": 2,
-        "inputData": "12a45",
-        "expectedOutput": "Contains Non-Digits"
-      },
-      {
-        "id": 3,
-        "inputData": "0",
-        "expectedOutput": "Digits Only",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "12 34",
-        "expectedOutput": "Contains Non-Digits",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 922,
-    "subTopicId": 7,
-    "title": "Check Whether a String Contains Only Alphabets",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Check if all characters in S are English alphabets (A-Z, a-z). Print \"Alphabets Only\" or \"Contains Non-Alphabets\".",
-    "inputFormat": "Single line string S.",
-    "outputFormat": "\"Alphabets Only\" or \"Contains Non-Alphabets\".",
-    "constraints": "1 <= |S| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "JavaCode",
-        "expectedOutput": "Alphabets Only"
-      },
-      {
-        "id": 2,
-        "inputData": "Java17",
-        "expectedOutput": "Contains Non-Alphabets"
-      },
-      {
-        "id": 3,
-        "inputData": "Hello World",
-        "expectedOutput": "Contains Non-Alphabets",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 923,
-    "subTopicId": 7,
-    "title": "Replace a Character Without Using replace()",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given a string S, a target character oldChar, and replacement character newChar, replace every occurrence manually.",
-    "inputFormat": "Line 1: S\nLine 2: oldChar newChar",
-    "outputFormat": "Modified string.",
-    "constraints": "1 <= |S| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "banana\na o",
-        "expectedOutput": "bonono"
-      },
-      {
-        "id": 2,
-        "inputData": "hello\nl x",
-        "expectedOutput": "hexxo"
-      },
-      {
-        "id": 3,
-        "inputData": "java\nz x",
-        "expectedOutput": "java",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 924,
-    "subTopicId": 7,
-    "title": "Remove a Particular Character From a String",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given string S and character ch, print the string after removing all occurrences of ch.",
-    "inputFormat": "Line 1: S\nLine 2: ch",
-    "outputFormat": "Result string.",
-    "constraints": "1 <= |S| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "programming\nm",
-        "expectedOutput": "prograing"
-      },
-      {
-        "id": 2,
-        "inputData": "banana\na",
-        "expectedOutput": "bnn"
-      },
-      {
-        "id": 3,
-        "inputData": "hello\nz",
-        "expectedOutput": "hello",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 925,
-    "subTopicId": 7,
-    "title": "Find All Occurrences of a Substring",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Given text S and pattern P, print all 0-based starting indices (space-separated) where P appears in S (allow overlaps). Print \"None\" if not found.",
-    "inputFormat": "Line 1: S\nLine 2: P",
-    "outputFormat": "Space-separated 0-based indices or \"None\".",
-    "constraints": "1 <= |P| <= |S| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "ababa\naba",
-        "expectedOutput": "0 2"
-      },
-      {
-        "id": 2,
-        "inputData": "hello\nll",
-        "expectedOutput": "2"
-      },
-      {
-        "id": 3,
-        "inputData": "abcdef\nxyz",
-        "expectedOutput": "None",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 926,
-    "subTopicId": 7,
-    "title": "Check Whether a Substring Exists",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given text S and pattern P, print \"Found\" if P is a substring of S, else print \"Not Found\".",
-    "inputFormat": "Line 1: S\nLine 2: P",
-    "outputFormat": "\"Found\" or \"Not Found\".",
-    "constraints": "1 <= |P|, |S| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "Java Full Stack\nStack",
-        "expectedOutput": "Found"
-      },
-      {
-        "id": 2,
-        "inputData": "programming\npython",
-        "expectedOutput": "Not Found"
-      },
-      {
-        "id": 3,
-        "inputData": "hello\nhello",
-        "expectedOutput": "Found",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 927,
-    "subTopicId": 7,
-    "title": "Find the Longest Common Prefix",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Given N strings, find the longest common prefix among all of them. Print \"None\" if empty.",
-    "inputFormat": "Line 1: N\nLine 2: N space-separated strings.",
-    "outputFormat": "Longest common prefix or \"None\".",
-    "constraints": "1 <= N <= 1000",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "3\nflower flow flight",
-        "expectedOutput": "fl"
-      },
-      {
-        "id": 2,
-        "inputData": "3\ndog racecar car",
-        "expectedOutput": "None"
-      },
-      {
-        "id": 3,
-        "inputData": "2\ninternet internal",
-        "expectedOutput": "inter",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 928,
-    "subTopicId": 7,
-    "title": "Compare Two Strings Without Using equals()",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Compare two strings character by character without calling equals(). Print \"Equal\" or \"Not Equal\".",
-    "inputFormat": "Line 1: S1\nLine 2: S2",
-    "outputFormat": "\"Equal\" or \"Not Equal\".",
-    "constraints": "0 <= |S1|, |S2| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "Java\nJava",
-        "expectedOutput": "Equal"
-      },
-      {
-        "id": 2,
-        "inputData": "Java\njava",
-        "expectedOutput": "Not Equal"
-      },
-      {
-        "id": 3,
-        "inputData": "abc\nab",
-        "expectedOutput": "Not Equal",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 929,
-    "subTopicId": 7,
-    "title": "Find the Shortest and Longest Word",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Given a sentence, print the shortest word on line 1 and the longest word on line 2 (first match breaks ties).",
-    "inputFormat": "Single line sentence S.",
-    "outputFormat": "Line 1: Shortest = <word>\nLine 2: Longest = <word>",
-    "constraints": "1 <= |S| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "Java is a programming language",
-        "expectedOutput": "Shortest = a\nLongest = programming"
-      },
-      {
-        "id": 2,
-        "inputData": "hello world",
-        "expectedOutput": "Shortest = hello\nLongest = hello"
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 930,
-    "subTopicId": 7,
-    "title": "Sort Characters in a String",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Sort all characters in string S in ascending ASCII/alphabetical order and print the result.",
-    "inputFormat": "Single string S.",
-    "outputFormat": "Sorted string.",
-    "constraints": "1 <= |S| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "dcba",
-        "expectedOutput": "abcd"
-      },
-      {
-        "id": 2,
-        "inputData": "java",
-        "expectedOutput": "aajv"
-      },
-      {
-        "id": 3,
-        "inputData": "programming",
-        "expectedOutput": "aggimmnoprr",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 931,
-    "subTopicId": 7,
-    "title": "Find the Maximum Occurring Character",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Find the character with highest frequency in S (first occurring character breaks ties) and print `<char> <count>`.",
-    "inputFormat": "Single string S.",
-    "outputFormat": "<char> <count>",
-    "constraints": "1 <= |S| <= 10^5",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "sample",
-        "expectedOutput": "s 1"
-      },
-      {
-        "id": 2,
-        "inputData": "aabbbcc",
-        "expectedOutput": "b 3"
-      },
-      {
-        "id": 3,
-        "inputData": "test",
-        "expectedOutput": "t 2",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 932,
-    "subTopicId": 7,
-    "title": "Check Whether a String Is a Pangram",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "A pangram contains every English alphabet letter a-z at least once (case-insensitive). Print \"Pangram\" or \"Not Pangram\".",
-    "inputFormat": "Single line string S.",
-    "outputFormat": "\"Pangram\" or \"Not Pangram\".",
-    "constraints": "1 <= |S| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "The quick brown fox jumps over the lazy dog",
-        "expectedOutput": "Pangram"
-      },
-      {
-        "id": 2,
-        "inputData": "Hello Java World",
-        "expectedOutput": "Not Pangram"
-      },
-      {
-        "id": 3,
-        "inputData": "Pack my box with five dozen liquor jugs",
-        "expectedOutput": "Pangram",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 933,
-    "subTopicId": 7,
-    "title": "Check Whether a String Is a Valid Shuffle of Two Strings",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Given S1, S2, and Result on separate lines, print \"Valid Shuffle\" if Result interleaves all chars of S1 and S2 preserving their relative orders, else \"Invalid Shuffle\".",
-    "inputFormat": "Line 1: S1\nLine 2: S2\nLine 3: Result",
-    "outputFormat": "\"Valid Shuffle\" or \"Invalid Shuffle\".",
-    "constraints": "1 <= |S1|, |S2| <= 500",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "ab\ncd\nacbd",
-        "expectedOutput": "Valid Shuffle"
-      },
-      {
-        "id": 2,
-        "inputData": "ab\ncd\nbaad",
-        "expectedOutput": "Invalid Shuffle"
-      },
-      {
-        "id": 3,
-        "inputData": "xy\n12\nx12y",
-        "expectedOutput": "Valid Shuffle",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 934,
-    "subTopicId": 7,
-    "title": "Longest Substring Without Repeating Characters",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 20,
-    "description": "Given string S, find the length of the longest substring without repeating characters.",
-    "inputFormat": "Single string S.",
-    "outputFormat": "Integer length.",
-    "constraints": "0 <= |S| <= 10^5\nConcept: Sliding window + HashSet.",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "abcabcbb",
+        "inputData": "banana\na\n",
         "expectedOutput": "3"
       },
       {
         "id": 2,
-        "inputData": "bbbbb",
+        "inputData": "Hello\nz\n",
+        "expectedOutput": "0"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2284,
+    "subTopicId": 310,
+    "title": "Numeric Character Count",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Count the digits in the string.",
+    "inputFormat": "A string.",
+    "outputFormat": "Count.",
+    "constraints": "1 <= length <= 1000",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "a1b2c3\n",
+        "expectedOutput": "3"
+      },
+      {
+        "id": 2,
+        "inputData": "Java\n",
+        "expectedOutput": "0"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2285,
+    "subTopicId": 310,
+    "title": "Count Vowels, Consonants and Special Characters",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Count vowels, consonants, and special characters. Spaces count as special characters; digits are ignored.",
+    "inputFormat": "A string.",
+    "outputFormat": "Three labelled lines.",
+    "constraints": "1 <= length <= 1000",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "Hello, World!\n",
+        "expectedOutput": "Vowels: 3\nConsonants: 7\nSpecial Characters: 3"
+      },
+      {
+        "id": 2,
+        "inputData": "Programming is fun!\n",
+        "expectedOutput": "Vowels: 5\nConsonants: 11\nSpecial Characters: 3"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2286,
+    "subTopicId": 310,
+    "title": "Space Count in String",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Count the spaces in the string.",
+    "inputFormat": "A string.",
+    "outputFormat": "Space count.",
+    "constraints": "1 <= length <= 1000",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Traversal",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "Hello World\n",
         "expectedOutput": "1"
       },
       {
-        "id": 3,
-        "inputData": "pwwkew",
-        "expectedOutput": "3",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "abcdef",
-        "expectedOutput": "6",
-        "isHidden": true
+        "id": 2,
+        "inputData": "a  b c\n",
+        "expectedOutput": "3"
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 935,
-    "subTopicId": 7,
-    "title": "Longest Palindromic Substring",
+    "id": 2287,
+    "subTopicId": 311,
+    "title": "Insert Asterisks Before 'a'",
     "questionType": "CODING",
-    "difficulty": "HARD",
-    "marks": 20,
-    "description": "Given string S, find and print the longest palindromic substring (first match if ties exist).",
-    "inputFormat": "Single string S.",
-    "outputFormat": "Longest palindromic substring.",
-    "constraints": "1 <= |S| <= 1000",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Insert * before every lowercase 'a'.",
+    "inputFormat": "One line string.",
+    "outputFormat": "Resulting string.",
+    "constraints": "1 <= length <= 1000; printable ASCII",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
     "testCases": [
       {
         "id": 1,
-        "inputData": "babad",
+        "inputData": "banana\n",
+        "expectedOutput": "b*an*an*a"
+      },
+      {
+        "id": 2,
+        "inputData": "Java\n",
+        "expectedOutput": "J*av*a"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2288,
+    "subTopicId": 311,
+    "title": "Remove Vowels",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Remove all vowels (both uppercase and lowercase).",
+    "inputFormat": "One line string.",
+    "outputFormat": "Resulting string.",
+    "constraints": "1 <= length <= 1000; printable ASCII",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "TapAcademyBTM\n",
+        "expectedOutput": "TpcdmyBTM"
+      },
+      {
+        "id": 2,
+        "inputData": "Coding\n",
+        "expectedOutput": "Cdng"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2289,
+    "subTopicId": 311,
+    "title": "Alternate Case Swap",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Change uppercase letters to lowercase and lowercase letters to uppercase.",
+    "inputFormat": "One line string.",
+    "outputFormat": "Resulting string.",
+    "constraints": "1 <= length <= 10^6",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "STRinG PrOGRam\n",
+        "expectedOutput": "strINg pRogrAM"
+      },
+      {
+        "id": 2,
+        "inputData": "HeLLo WoRLd\n",
+        "expectedOutput": "hEllO wOrlD"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2290,
+    "subTopicId": 311,
+    "title": "Lowercase to Uppercase Converter",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Convert all lowercase letters to uppercase.",
+    "inputFormat": "One line string.",
+    "outputFormat": "Uppercase string.",
+    "constraints": "1 <= length <= 100",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "hello world!\n",
+        "expectedOutput": "HELLO WORLD!"
+      },
+      {
+        "id": 2,
+        "inputData": "TapACADemy\n",
+        "expectedOutput": "TAPACADEMY"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2291,
+    "subTopicId": 311,
+    "title": "Uppercase to Lowercase Converter",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Convert all uppercase letters to lowercase.",
+    "inputFormat": "One line string.",
+    "outputFormat": "Lowercase string.",
+    "constraints": "1 <= length <= 100",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "HELLO WORLD!\n",
+        "expectedOutput": "hello world!"
+      },
+      {
+        "id": 2,
+        "inputData": "TapACADemy\n",
+        "expectedOutput": "tapacademy"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2292,
+    "subTopicId": 311,
+    "title": "Move Numeric Characters to the End",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Move numeric digits to the end while keeping order.",
+    "inputFormat": "One line string.",
+    "outputFormat": "Resulting string.",
+    "constraints": "1 <= length <= 1000; printable ASCII",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "TAP123ACADEMY\n",
+        "expectedOutput": "TAPACADEMY123"
+      },
+      {
+        "id": 2,
+        "inputData": "PROG888RAM\n",
+        "expectedOutput": "PROGRAM888"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2293,
+    "subTopicId": 311,
+    "title": "Move Special Characters to the Beginning",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Move special characters (including spaces) to the front while keeping order.",
+    "inputFormat": "One line string.",
+    "outputFormat": "Resulting string.",
+    "constraints": "1 <= length <= 1000; printable ASCII",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "Tap@Aca#demy\n",
+        "expectedOutput": "@#TapAcademy"
+      },
+      {
+        "id": 2,
+        "inputData": "a!b?c\n",
+        "expectedOutput": "!?abc"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2294,
+    "subTopicId": 311,
+    "title": "Move Special Characters to the End",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Move special characters (including spaces) to the end while keeping order.",
+    "inputFormat": "One line string.",
+    "outputFormat": "Resulting string.",
+    "constraints": "1 <= length <= 1000; printable ASCII",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "Tap@Aca#demy\n",
+        "expectedOutput": "TapAcademy@#"
+      },
+      {
+        "id": 2,
+        "inputData": "a!b?c\n",
+        "expectedOutput": "abc!?"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2295,
+    "subTopicId": 311,
+    "title": "Insert Asterisks Before Numeric Characters",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Insert * before every numeric digit.",
+    "inputFormat": "One line string.",
+    "outputFormat": "Resulting string.",
+    "constraints": "1 <= length <= 1000; printable ASCII",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "a1b23\n",
+        "expectedOutput": "a*1b*2*3"
+      },
+      {
+        "id": 2,
+        "inputData": "Java\n",
+        "expectedOutput": "Java"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2296,
+    "subTopicId": 311,
+    "title": "Insert Asterisks Before Vowels",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Insert * before every vowel.",
+    "inputFormat": "One line string.",
+    "outputFormat": "Resulting string.",
+    "constraints": "1 <= length <= 1000; printable ASCII",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "Tap\n",
+        "expectedOutput": "T*ap"
+      },
+      {
+        "id": 2,
+        "inputData": "Coding\n",
+        "expectedOutput": "C*od*ing"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2297,
+    "subTopicId": 311,
+    "title": "Remove Spaces",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Remove all spaces from the string.",
+    "inputFormat": "One line string.",
+    "outputFormat": "Resulting string.",
+    "constraints": "1 <= length <= 1000; printable ASCII",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "Tap Academy BTM\n",
+        "expectedOutput": "TapAcademyBTM"
+      },
+      {
+        "id": 2,
+        "inputData": "  a b  \n",
+        "expectedOutput": "ab"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2298,
+    "subTopicId": 311,
+    "title": "Remove Lowercase Characters",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Remove all lowercase letters.",
+    "inputFormat": "One line string.",
+    "outputFormat": "Resulting string.",
+    "constraints": "1 <= length <= 1000; printable ASCII",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "TapAcademyBTM\n",
+        "expectedOutput": "TABTM"
+      },
+      {
+        "id": 2,
+        "inputData": "Java123\n",
+        "expectedOutput": "J123"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2299,
+    "subTopicId": 311,
+    "title": "Remove Consonants",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Remove all consonants from the string.",
+    "inputFormat": "One line string.",
+    "outputFormat": "Resulting string.",
+    "constraints": "1 <= length <= 1000; printable ASCII",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "TapAcademy\n",
+        "expectedOutput": "aAae"
+      },
+      {
+        "id": 2,
+        "inputData": "Coding1\n",
+        "expectedOutput": "oi1"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2300,
+    "subTopicId": 311,
+    "title": "Remove Numeric Characters",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Remove all digits from the string.",
+    "inputFormat": "One line string.",
+    "outputFormat": "Resulting string.",
+    "constraints": "1 <= length <= 1000; printable ASCII",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "TAP123ACADEMY\n",
+        "expectedOutput": "TAPACADEMY"
+      },
+      {
+        "id": 2,
+        "inputData": "a1b2\n",
+        "expectedOutput": "ab"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2301,
+    "subTopicId": 311,
+    "title": "Remove Special Characters",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Keep only letters and digits.",
+    "inputFormat": "One line string.",
+    "outputFormat": "Resulting string.",
+    "constraints": "1 <= length <= 1000; printable ASCII",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "Hello, World!\n",
+        "expectedOutput": "HelloWorld"
+      },
+      {
+        "id": 2,
+        "inputData": "a@1#b\n",
+        "expectedOutput": "a1b"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2302,
+    "subTopicId": 311,
+    "title": "Remove Alphanumeric",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Remove all letters and digits, leaving only special characters (including spaces).",
+    "inputFormat": "One line string.",
+    "outputFormat": "Resulting string.",
+    "constraints": "1 <= length <= 1000; printable ASCII",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "a@1#b\n",
+        "expectedOutput": "@#"
+      },
+      {
+        "id": 2,
+        "inputData": "Hello, World!\n",
+        "expectedOutput": ", !"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2303,
+    "subTopicId": 311,
+    "title": "String to ASCII Converter",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print the ASCII value of each character separated by spaces.",
+    "inputFormat": "One line string.",
+    "outputFormat": "Space-separated ASCII integers.",
+    "constraints": "1 <= length <= 1000; printable ASCII",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "abc\n",
+        "expectedOutput": "97 98 99"
+      },
+      {
+        "id": 2,
+        "inputData": "A1\n",
+        "expectedOutput": "65 49"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2304,
+    "subTopicId": 311,
+    "title": "Sum of Digits and Concatenate",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Remove all digits from the string and append the sum of those digits at the end.",
+    "inputFormat": "One line string.",
+    "outputFormat": "Resulting string.",
+    "constraints": "1 <= length <= 1000; printable ASCII",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "a1b2c3\n",
+        "expectedOutput": "abc6"
+      },
+      {
+        "id": 2,
+        "inputData": "Tap45\n",
+        "expectedOutput": "Tap9"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2305,
+    "subTopicId": 311,
+    "title": "String Sort",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Sort characters of the string by ASCII value.",
+    "inputFormat": "One line string.",
+    "outputFormat": "Sorted string.",
+    "constraints": "1 <= length <= 1000; printable ASCII",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "hello\n",
+        "expectedOutput": "ehllo"
+      },
+      {
+        "id": 2,
+        "inputData": "bDaC\n",
+        "expectedOutput": "CDab"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2306,
+    "subTopicId": 311,
+    "title": "Remove Duplicate Characters",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Keep only the first occurrence of each character.",
+    "inputFormat": "One line string.",
+    "outputFormat": "Resulting string.",
+    "constraints": "1 <= length <= 10000",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "hello world\n",
+        "expectedOutput": "helo wrd"
+      },
+      {
+        "id": 2,
+        "inputData": "Programming is fun!\n",
+        "expectedOutput": "Progamin sfu!"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2307,
+    "subTopicId": 311,
+    "title": "Trim Whitespaces",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Remove leading and trailing spaces only.",
+    "inputFormat": "One line string.",
+    "outputFormat": "Trimmed string.",
+    "constraints": "1 <= length <= 1000; printable ASCII",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,String Manipulation",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "   Hello World   \n",
+        "expectedOutput": "Hello World"
+      },
+      {
+        "id": 2,
+        "inputData": "  Java\n",
+        "expectedOutput": "Java"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2308,
+    "subTopicId": 312,
+    "title": "Count String Occurrences",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Count occurrences of str2 in str1, including overlapping occurrences.",
+    "inputFormat": "str1, then str2 on separate lines.",
+    "outputFormat": "Occurrence count.",
+    "constraints": "lowercase; 1 <= |str2| <= |str1| <= 1000",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Substrings",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "abababa\naba\n",
+        "expectedOutput": "3"
+      },
+      {
+        "id": 2,
+        "inputData": "tapacademytapacademy\ntap\n",
+        "expectedOutput": "2"
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2309,
+    "subTopicId": 312,
+    "title": "Largest Palindromic Substring",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Print the first longest palindromic substring.",
+    "inputFormat": "A lowercase string.",
+    "outputFormat": "Longest palindromic substring.",
+    "constraints": "1 <= length <= 1000",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Substrings",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "babad\n",
         "expectedOutput": "bab"
       },
       {
         "id": 2,
-        "inputData": "cbbd",
-        "expectedOutput": "bb"
-      },
-      {
-        "id": 3,
-        "inputData": "racecar",
-        "expectedOutput": "racecar",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "a",
-        "expectedOutput": "a",
-        "isHidden": true
+        "inputData": "tapa\n",
+        "expectedOutput": "apa"
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 936,
-    "subTopicId": 7,
-    "title": "Count All Palindromic Substrings",
+    "id": 2310,
+    "subTopicId": 312,
+    "title": "Palindromic Substrings of Length 4",
     "questionType": "CODING",
     "difficulty": "MEDIUM",
-    "marks": 20,
-    "description": "Given string S, count how many substrings of S are palindromes (every single character counts as length-1 palindrome).",
-    "inputFormat": "Single string S.",
-    "outputFormat": "Total palindromic substrings count.",
-    "constraints": "1 <= |S| <= 1000",
+    "marks": 10,
+    "description": "Print every palindromic substring of length 4. Print nothing if none exist.",
+    "inputFormat": "A string.",
+    "outputFormat": "One substring per line.",
+    "constraints": "4 <= length <= 1000",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Substrings",
     "testCases": [
       {
         "id": 1,
-        "inputData": "abc",
-        "expectedOutput": "3"
+        "inputData": "abcbxyzzyy\n",
+        "expectedOutput": "yzzy"
       },
       {
         "id": 2,
-        "inputData": "aaa",
-        "expectedOutput": "6"
+        "inputData": "mississippi\n",
+        "expectedOutput": "issi\nissi\nippi"
       },
       {
         "id": 3,
-        "inputData": "aba",
-        "expectedOutput": "4",
+        "inputData": "abcd\n",
+        "expectedOutput": "",
         "isHidden": true
       }
     ],
@@ -4868,918 +5181,348 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "bookmarked": false
   },
   {
-    "id": 937,
-    "subTopicId": 7,
-    "title": "String Compression",
+    "id": 2311,
+    "subTopicId": 312,
+    "title": "Print Palindromic Substrings",
     "questionType": "CODING",
     "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Perform basic Run-Length Encoding using counts of repeated characters (e.g., aabcccccaaa -> a2b1c5a3). Only return the compressed string if it is strictly shorter than S, otherwise print S.",
-    "inputFormat": "Single string S.",
-    "outputFormat": "Compressed string or original S.",
-    "constraints": "1 <= |S| <= 10^4",
+    "marks": 10,
+    "description": "Print all palindromic substrings, shortest first then by start index.",
+    "inputFormat": "A lowercase string.",
+    "outputFormat": "One per line.",
+    "constraints": "1 <= length <= 1000",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Substrings",
     "testCases": [
       {
         "id": 1,
-        "inputData": "aabcccccaaa",
-        "expectedOutput": "a2b1c5a3"
+        "inputData": "abccba\n",
+        "expectedOutput": "a\nb\nc\nc\nb\na\ncc\nbccb\nabccba"
       },
       {
         "id": 2,
-        "inputData": "abc",
-        "expectedOutput": "abc"
-      },
-      {
-        "id": 3,
-        "inputData": "aaabbb",
-        "expectedOutput": "a3b3",
-        "isHidden": true
+        "inputData": "tapa\n",
+        "expectedOutput": "t\na\np\na\napa"
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 938,
-    "subTopicId": 7,
-    "title": "Implement atoi() – String to Integer",
+    "id": 2312,
+    "subTopicId": 312,
+    "title": "Substring Frequency",
     "questionType": "CODING",
     "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Parse a string to a 32-bit signed integer (trim spaces, read +/-, read digits, clamp to [-2147483648, 2147483647], return 0 if invalid start).",
-    "inputFormat": "Single line string S.",
-    "outputFormat": "32-bit signed integer.",
-    "constraints": "0 <= |S| <= 200",
+    "marks": 10,
+    "description": "Print each distinct substring with its frequency, shortest first then by first appearance.",
+    "inputFormat": "A lowercase string.",
+    "outputFormat": "Substring and count per line.",
+    "constraints": "1 <= length <= 100",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Substrings",
     "testCases": [
       {
         "id": 1,
-        "inputData": "42",
-        "expectedOutput": "42"
+        "inputData": "aba\n",
+        "expectedOutput": "a 2\nb 1\nab 1\nba 1\naba 1"
       },
       {
         "id": 2,
-        "inputData": "   -42",
-        "expectedOutput": "-42"
-      },
-      {
-        "id": 3,
-        "inputData": "4193 with words",
-        "expectedOutput": "4193",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "words and 987",
-        "expectedOutput": "0",
-        "isHidden": true
+        "inputData": "aa\n",
+        "expectedOutput": "a 2\naa 1"
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 939,
-    "subTopicId": 7,
-    "title": "Add Two Numbers Represented as Strings",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Given two non-negative integers num1 and num2 represented as strings (can exceed 64-bit), compute their sum as a string.",
-    "inputFormat": "Line 1: num1\nLine 2: num2",
-    "outputFormat": "Sum string.",
-    "constraints": "1 <= |num1|, |num2| <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "11\n123",
-        "expectedOutput": "134"
-      },
-      {
-        "id": 2,
-        "inputData": "456\n77",
-        "expectedOutput": "533"
-      },
-      {
-        "id": 3,
-        "inputData": "0\n0",
-        "expectedOutput": "0",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "999999999999999999\n1",
-        "expectedOutput": "1000000000000000000",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 940,
-    "subTopicId": 7,
-    "title": "Multiply Two Numbers Represented as Strings",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 20,
-    "description": "Given two non-negative integers num1 and num2 represented as strings, multiply them manually without BigInteger and print product.",
-    "inputFormat": "Line 1: num1\nLine 2: num2",
-    "outputFormat": "Product string.",
-    "constraints": "1 <= |num1|, |num2| <= 200",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "2\n3",
-        "expectedOutput": "6"
-      },
-      {
-        "id": 2,
-        "inputData": "123\n456",
-        "expectedOutput": "56088"
-      },
-      {
-        "id": 3,
-        "inputData": "999\n0",
-        "expectedOutput": "0",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 941,
-    "subTopicId": 7,
-    "title": "Minimum Characters to Add at the Front to Make a Palindrome",
-    "questionType": "CODING",
-    "difficulty": "HARD",
-    "marks": 25,
-    "description": "Find the minimum number of characters needed to insert at the beginning of string S to convert it into a palindrome.",
-    "inputFormat": "Single string S.",
-    "outputFormat": "Minimum characters count.",
-    "constraints": "1 <= |S| <= 10^5\nConcept: KMP LPS array.",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "abc",
-        "expectedOutput": "2"
-      },
-      {
-        "id": 2,
-        "inputData": "aacecaaa",
-        "expectedOutput": "1"
-      },
-      {
-        "id": 3,
-        "inputData": "madam",
-        "expectedOutput": "0",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "abba",
-        "expectedOutput": "0",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 942,
-    "subTopicId": 7,
-    "title": "Check Whether Brackets Are Balanced",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Given a bracket string containing (), {}, [], print \"Balanced\" if properly nested and balanced, else \"Not Balanced\".",
-    "inputFormat": "Single bracket string S.",
-    "outputFormat": "\"Balanced\" or \"Not Balanced\".",
-    "constraints": "1 <= |S| <= 10^4\nConcept: Stack.",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "{[()]}",
-        "expectedOutput": "Balanced"
-      },
-      {
-        "id": 2,
-        "inputData": "([)]",
-        "expectedOutput": "Not Balanced"
-      },
-      {
-        "id": 3,
-        "inputData": "((()))",
-        "expectedOutput": "Balanced",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "(()",
-        "expectedOutput": "Not Balanced",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 943,
-    "subTopicId": 7,
-    "title": "Remove Adjacent Duplicate Characters Repeatedly",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 15,
-    "description": "Repeatedly remove adjacent equal character pairs until no adjacent duplicates remain. Print \"Empty\" if final string is empty.",
-    "inputFormat": "Single string S.",
-    "outputFormat": "Final reduced string or \"Empty\".",
-    "constraints": "1 <= |S| <= 10^5",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "abbaca",
-        "expectedOutput": "ca"
-      },
-      {
-        "id": 2,
-        "inputData": "azxxzy",
-        "expectedOutput": "ay"
-      },
-      {
-        "id": 3,
-        "inputData": "abba",
-        "expectedOutput": "Empty",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 944,
-    "subTopicId": 7,
-    "title": "Minimum Window Substring",
-    "questionType": "CODING",
-    "difficulty": "HARD",
-    "marks": 25,
-    "description": "Given strings S and T, find the minimum window substring in S that contains all characters of T (with multiplicities). Print \"None\" if impossible.",
-    "inputFormat": "Line 1: S\nLine 2: T",
-    "outputFormat": "Smallest window substring or \"None\".",
-    "constraints": "1 <= |S|, |T| <= 10^5\nConcept: Sliding window.",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "ADOBECODEBANC\nABC",
-        "expectedOutput": "BANC"
-      },
-      {
-        "id": 2,
-        "inputData": "a\na",
-        "expectedOutput": "a"
-      },
-      {
-        "id": 3,
-        "inputData": "a\naa",
-        "expectedOutput": "None",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 945,
-    "subTopicId": 7,
-    "title": "Group Anagrams",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 20,
-    "description": "Given N words, group anagrams together. Print groups separated by lines, sorted alphabetically inside each group and groups sorted by first element.",
-    "inputFormat": "Line 1: N\nLine 2: N space-separated words.",
-    "outputFormat": "One anagram group per line.",
-    "constraints": "1 <= N <= 1000",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "6\neat tea tan ate nat bat",
-        "expectedOutput": "ate eat tea\nbat\nnat tan"
-      },
-      {
-        "id": 2,
-        "inputData": "1\na",
-        "expectedOutput": "a"
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 946,
-    "subTopicId": 7,
-    "title": "Isomorphic Strings",
+    "id": 2313,
+    "subTopicId": 312,
+    "title": "Print All Substrings",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Two strings S and T are isomorphic if characters in S can be 1-to-1 mapped to get T. Print \"Isomorphic\" or \"Not Isomorphic\".",
-    "inputFormat": "Line 1: S\nLine 2: T",
-    "outputFormat": "\"Isomorphic\" or \"Not Isomorphic\".",
-    "constraints": "1 <= |S| == |T| <= 10^4",
+    "description": "Print every substring, shortest first then by start index.",
+    "inputFormat": "A lowercase string.",
+    "outputFormat": "One substring per line.",
+    "constraints": "1 <= length <= 1000",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Substrings",
     "testCases": [
       {
         "id": 1,
-        "inputData": "egg\nadd",
-        "expectedOutput": "Isomorphic"
+        "inputData": "abc\n",
+        "expectedOutput": "a\nb\nc\nab\nbc\nabc"
       },
       {
         "id": 2,
-        "inputData": "foo\nbar",
-        "expectedOutput": "Not Isomorphic"
-      },
-      {
-        "id": 3,
-        "inputData": "paper\ntitle",
-        "expectedOutput": "Isomorphic",
-        "isHidden": true
+        "inputData": "tap\n",
+        "expectedOutput": "t\na\np\nta\nap\ntap"
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 947,
-    "subTopicId": 7,
-    "title": "Word Pattern",
+    "id": 2314,
+    "subTopicId": 312,
+    "title": "Check Characters in a String",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Given pattern letters P and space-separated sentence S, check for bijection between each char in P and word in S. Print \"Match\" or \"No Match\".",
-    "inputFormat": "Line 1: P\nLine 2: S",
-    "outputFormat": "\"Match\" or \"No Match\".",
-    "constraints": "1 <= |P| <= 300",
+    "description": "Check whether characters of str2 appear in str1 in the same relative order (subsequence, case-sensitive).",
+    "inputFormat": "str1, then str2 on separate lines.",
+    "outputFormat": "Yes or No.",
+    "constraints": "1 <= |str1|, |str2| <= 100",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Substrings",
     "testCases": [
       {
         "id": 1,
-        "inputData": "abba\ndog cat cat dog",
-        "expectedOutput": "Match"
+        "inputData": "Academy\nTap\n",
+        "expectedOutput": "No"
       },
       {
         "id": 2,
-        "inputData": "abba\ndog cat cat fish",
-        "expectedOutput": "No Match"
-      },
-      {
-        "id": 3,
-        "inputData": "aaaa\ndog cat cat dog",
-        "expectedOutput": "No Match",
-        "isHidden": true
+        "inputData": "Programming\ngraming\n",
+        "expectedOutput": "Yes"
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 948,
-    "subTopicId": 7,
-    "title": "Edit Distance Between Two Strings",
+    "id": 2315,
+    "subTopicId": 313,
+    "title": "Smallest Word",
     "questionType": "CODING",
-    "difficulty": "HARD",
-    "marks": 25,
-    "description": "Compute the minimum number of operations (insert, delete, replace a char) to convert string S1 into S2.",
-    "inputFormat": "Line 1: S1\nLine 2: S2",
-    "outputFormat": "Minimum edit distance integer.",
-    "constraints": "0 <= |S1|, |S2| <= 500\nConcept: Dynamic Programming.",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print the first shortest word in the line.",
+    "inputFormat": "A line of words.",
+    "outputFormat": "The shortest word.",
+    "constraints": "1 <= length <= 10^6",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Word Manipulation",
     "testCases": [
       {
         "id": 1,
-        "inputData": "horse\nros",
-        "expectedOutput": "3"
+        "inputData": "Work is Worship\n",
+        "expectedOutput": "is"
       },
       {
         "id": 2,
-        "inputData": "intention\nexecution",
-        "expectedOutput": "5"
-      },
-      {
-        "id": 3,
-        "inputData": "abc\nabc",
-        "expectedOutput": "0",
-        "isHidden": true
+        "inputData": "Hello World\n",
+        "expectedOutput": "Hello"
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 949,
-    "subTopicId": 7,
-    "title": "Longest Common Subsequence",
+    "id": 2316,
+    "subTopicId": 313,
+    "title": "Largest Word",
     "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 20,
-    "description": "Given two strings S1 and S2, print the length of their Longest Common Subsequence (LCS).",
-    "inputFormat": "Line 1: S1\nLine 2: S2",
-    "outputFormat": "Length of LCS.",
-    "constraints": "1 <= |S1|, |S2| <= 1000\nConcept: Dynamic Programming.",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print the first longest word in the line.",
+    "inputFormat": "A line of words.",
+    "outputFormat": "The longest word.",
+    "constraints": "1 <= length <= 10^6",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Word Manipulation",
     "testCases": [
       {
         "id": 1,
-        "inputData": "abcde\nace",
-        "expectedOutput": "3"
+        "inputData": "Work is Worship\n",
+        "expectedOutput": "Worship"
       },
       {
         "id": 2,
-        "inputData": "abc\ndef",
-        "expectedOutput": "0"
-      },
-      {
-        "id": 3,
-        "inputData": "abc\nabc",
-        "expectedOutput": "3",
-        "isHidden": true
+        "inputData": "Hello World\n",
+        "expectedOutput": "Hello"
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 950,
-    "subTopicId": 7,
-    "title": "Decode an Encoded String",
+    "id": 2317,
+    "subTopicId": 313,
+    "title": "Words by Odd and Even Indices",
     "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 20,
-    "description": "Given encoded string formatted as k[encoded_string], decode and print it (supports nested brackets).",
-    "inputFormat": "Single encoded string S.",
-    "outputFormat": "Decoded string.",
-    "constraints": "1 <= |S| <= 1000\nConcept: Stack.",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print words at even indices on the first line, then words at odd indices on the second line (0-based).",
+    "inputFormat": "A line of at least two words.",
+    "outputFormat": "Two lines of words.",
+    "constraints": "1 <= length <= 10^5",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
-    "tags": "Programming,Strings,Interview",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Word Manipulation",
     "testCases": [
       {
         "id": 1,
-        "inputData": "3[a]2[bc]",
-        "expectedOutput": "aaabcbc"
+        "inputData": "Java is very easy\n",
+        "expectedOutput": "Java very\nis easy"
       },
       {
         "id": 2,
-        "inputData": "3[a2[c]]",
-        "expectedOutput": "accaccacc"
-      },
-      {
-        "id": 3,
-        "inputData": "2[abc]3[cd]ef",
-        "expectedOutput": "abcabccdcdcdef",
-        "isHidden": true
+        "inputData": "Tap Academy\n",
+        "expectedOutput": "Tap\nAcademy"
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 111,
-    "subTopicId": 8,
-    "title": "ASCII Value of a Character",
+    "id": 2318,
+    "subTopicId": 313,
+    "title": "Count of Characters after Each Word",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Read a single character from standard input and print its integer ASCII code value.",
-    "inputFormat": "A single non-whitespace character ch.",
-    "outputFormat": "Print the integer ASCII code of ch.",
-    "constraints": "Printable ASCII character (33 <= ASCII <= 126)",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        char ch = sc.next().charAt(0);\n        // Print integer ASCII value using type casting\n    }\n}",
-    "starterCodePython": "ch = input().strip()[0]\n# Print ASCII code using ord(ch)\n",
-    "tags": "Programming,Java,Python,Data Types",
+    "description": "Append each word's character length directly to the word. Handle extra spaces.",
+    "inputFormat": "A line of words.",
+    "outputFormat": "Transformed words separated by single spaces.",
+    "constraints": "1 <= length <= 1000",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Word Manipulation",
     "testCases": [
       {
         "id": 1,
-        "inputData": "A",
-        "expectedOutput": "65"
+        "inputData": "Tap academy\n",
+        "expectedOutput": "Tap3 academy7"
       },
       {
         "id": 2,
-        "inputData": "a",
-        "expectedOutput": "97"
-      },
-      {
-        "id": 3,
-        "inputData": "0",
-        "expectedOutput": "48",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "$",
-        "expectedOutput": "36",
-        "isHidden": true
+        "inputData": "India is my country\n",
+        "expectedOutput": "India5 is2 my2 country7"
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 112,
-    "subTopicId": 8,
-    "title": "Swap Two Numbers Using XOR (No Temp Variable)",
+    "id": 2319,
+    "subTopicId": 313,
+    "title": "Reverse Words in a String",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Given two integers a and b, swap their values using bitwise XOR (or arithmetic without a third variable) and print b followed by a separated by a space.",
-    "inputFormat": "Two space-separated integers a and b.",
-    "outputFormat": "Print swapped integers on one line separated by a space.",
-    "constraints": "-10^9 <= a, b <= 10^9",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int a = sc.nextInt();\n        int b = sc.nextInt();\n        // Swap using XOR (a = a ^ b; ...)\n    }\n}",
-    "starterCodePython": "a, b = map(int, input().split())\n# Swap using XOR without extra variable\n",
-    "tags": "Programming,Java,Python,Data Types",
+    "description": "Reverse the letters of each word while keeping original word order.",
+    "inputFormat": "Words separated by single spaces.",
+    "outputFormat": "Transformed line.",
+    "constraints": "1 <= length <= 1000",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Word Manipulation",
     "testCases": [
       {
         "id": 1,
-        "inputData": "5 12",
-        "expectedOutput": "12 5"
+        "inputData": "Tap academy\n",
+        "expectedOutput": "paT ymedaca"
       },
       {
         "id": 2,
-        "inputData": "-4 9",
-        "expectedOutput": "9 -4"
-      },
-      {
-        "id": 3,
-        "inputData": "0 100",
-        "expectedOutput": "100 0",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "42 42",
-        "expectedOutput": "42 42",
-        "isHidden": true
+        "inputData": "India is my country\n",
+        "expectedOutput": "aidnI si ym yrtnuoc"
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 113,
-    "subTopicId": 8,
-    "title": "Area and Circumference of a Circle",
+    "id": 2320,
+    "subTopicId": 314,
+    "title": "Remove Duplicates and Sort Characters",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Given radius R (double), calculate and print the Area (pi * R * R) on the first line and Circumference (2 * pi * R) on the second line, each formatted to 2 decimal places (use Math.PI / math.pi).",
-    "inputFormat": "A single number R representing radius.",
-    "outputFormat": "Line 1: Area (2 decimals). Line 2: Circumference (2 decimals).",
-    "constraints": "0 < R <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        double r = sc.nextDouble();\n        // Print area and circumference with %.2f\n    }\n}",
-    "starterCodePython": "import math\nr = float(input().strip())\n# Print area and circumference formatted to 2 decimal places\n",
-    "tags": "Programming,Java,Python,Data Types",
+    "description": "Remove duplicate characters and print remaining characters in ASCII order separated by spaces. Spaces in input count as characters.",
+    "inputFormat": "A string.",
+    "outputFormat": "Sorted unique characters separated by spaces.",
+    "constraints": "1 <= length <= 10000",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Additional Questions",
     "testCases": [
       {
         "id": 1,
-        "inputData": "5",
-        "expectedOutput": "78.54\n31.42"
+        "inputData": "hello world\n",
+        "expectedOutput": "  d e h l o r w"
       },
       {
         "id": 2,
-        "inputData": "1",
-        "expectedOutput": "3.14\n6.28"
-      },
-      {
-        "id": 3,
-        "inputData": "10",
-        "expectedOutput": "314.16\n62.83",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "2.5",
-        "expectedOutput": "19.63\n15.71",
-        "isHidden": true
+        "inputData": "Programming is fun!\n",
+        "expectedOutput": "  ! P a f g i m n o r s u"
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 114,
-    "subTopicId": 8,
-    "title": "Convert Seconds to HH:MM:SS",
+    "id": 2321,
+    "subTopicId": 314,
+    "title": "Remove Duplicate Integers",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Given a non-negative integer totalSeconds, convert it into hours, minutes, and seconds printed in zero-padded HH:MM:SS format.",
-    "inputFormat": "Single integer totalSeconds.",
-    "outputFormat": "Time formatted as HH:MM:SS.",
-    "constraints": "0 <= totalSeconds <= 359999",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int total = sc.nextInt();\n        // Compute hours, minutes, seconds and format %02d:%02d:%02d\n    }\n}",
-    "starterCodePython": "total = int(input().strip())\n# Compute hh, mm, ss using // and %\n",
-    "tags": "Programming,Java,Python,Data Types",
+    "description": "Keep only the first occurrence of each integer while preserving original order.",
+    "inputFormat": "n, then n integers.",
+    "outputFormat": "Unique elements separated by spaces.",
+    "constraints": "1 <= n <= 10000; -10^9 <= elements <= 10^9",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Additional Questions",
     "testCases": [
       {
         "id": 1,
-        "inputData": "3665",
-        "expectedOutput": "01:01:05"
+        "inputData": "7\n1 2 3 2 4 3 5\n",
+        "expectedOutput": "1 2 3 4 5"
       },
       {
         "id": 2,
-        "inputData": "60",
-        "expectedOutput": "00:01:00"
-      },
-      {
-        "id": 3,
-        "inputData": "0",
-        "expectedOutput": "00:00:00",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "86399",
-        "expectedOutput": "23:59:59",
-        "isHidden": true
+        "inputData": "10\n4 5 9 11 9 4 8 15 8 6\n",
+        "expectedOutput": "4 5 9 11 8 15 6"
       }
     ],
     "solved": false,
     "bookmarked": false
   },
   {
-    "id": 115,
-    "subTopicId": 8,
-    "title": "Convert Days to Years, Weeks and Days",
+    "id": 2322,
+    "subTopicId": 314,
+    "title": "Remove Duplicate Names",
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Given total days N, convert N into complete years (365 days), remaining complete weeks (7 days), and remaining days. Print three integers separated by spaces.",
-    "inputFormat": "Single integer N.",
-    "outputFormat": "Three integers: years weeks days.",
-    "constraints": "0 <= N <= 10^6",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int n = sc.nextInt();\n        // Extract years (n/365), weeks, remaining days\n    }\n}",
-    "starterCodePython": "n = int(input().strip())\n# Extract years (365 days), weeks (7 days), and remaining days\n",
-    "tags": "Programming,Java,Python,Data Types",
+    "description": "Print unique names in order of their first appearance, one per line.",
+    "inputFormat": "N, then N names on separate lines.",
+    "outputFormat": "One unique name per line.",
+    "constraints": "1 <= N <= 1000; name length <= 100",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Additional Questions",
     "testCases": [
       {
         "id": 1,
-        "inputData": "400",
-        "expectedOutput": "1 5 0"
+        "inputData": "5\nAlice\nBob\nAlice\nCharlie\nBob\n",
+        "expectedOutput": "Alice\nBob\nCharlie"
       },
       {
         "id": 2,
-        "inputData": "373",
-        "expectedOutput": "1 1 1"
-      },
-      {
-        "id": 3,
-        "inputData": "10",
-        "expectedOutput": "0 1 3",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "730",
-        "expectedOutput": "2 0 0",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 116,
-    "subTopicId": 8,
-    "title": "Exact Floating Average (Type Casting)",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given three integers a, b, and c, compute their exact floating-point arithmetic average (preventing integer division truncation) formatted to 2 decimal places.",
-    "inputFormat": "Three space-separated integers a, b, c.",
-    "outputFormat": "Exact average rounded to 2 decimal places.",
-    "constraints": "-10^6 <= a, b, c <= 10^6",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        int a = sc.nextInt(), b = sc.nextInt(), c = sc.nextInt();\n        // Use double type casting so decimal precision is preserved\n    }\n}",
-    "starterCodePython": "a, b, c = map(int, input().split())\n# Print average with 2 decimal places\n",
-    "tags": "Programming,Java,Python,Data Types",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "10 20 31",
-        "expectedOutput": "20.33"
-      },
-      {
-        "id": 2,
-        "inputData": "5 5 6",
-        "expectedOutput": "5.33"
-      },
-      {
-        "id": 3,
-        "inputData": "-3 0 4",
-        "expectedOutput": "0.33",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "10 20 30",
-        "expectedOutput": "20.00",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 117,
-    "subTopicId": 8,
-    "title": "Compound Interest Calculator",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 10,
-    "description": "Given principal P, annual interest rate R (percentage), and time T in years, calculate and print the Compound Interest (Amount - P, where Amount = P * (1 + R/100)^T) formatted to 2 decimal places.",
-    "inputFormat": "Three numbers P, R, and T separated by spaces.",
-    "outputFormat": "Compound Interest formatted to 2 decimal places.",
-    "constraints": "1 <= P <= 10^7, 0 <= R <= 100, 1 <= T <= 30",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        double p = sc.nextDouble(), r = sc.nextDouble(), t = sc.nextDouble();\n        // Compute P * Math.pow(1 + r / 100.0, t) - p\n    }\n}",
-    "starterCodePython": "p, r, t = map(float, input().split())\n# Compute p * ((1 + r / 100.0) ** t) - p\n",
-    "tags": "Programming,Java,Python,Data Types",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "1000 10 2",
-        "expectedOutput": "210.00"
-      },
-      {
-        "id": 2,
-        "inputData": "5000 8 3",
-        "expectedOutput": "1298.56"
-      },
-      {
-        "id": 3,
-        "inputData": "10000 5 1",
-        "expectedOutput": "500.00",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "2000 12 2",
-        "expectedOutput": "508.80",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 118,
-    "subTopicId": 8,
-    "title": "Sum of First and Last Digit",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given a positive integer N, find and print the sum of its first and last digits using integer operations.",
-    "inputFormat": "Single positive integer N (use 64-bit long in Java if needed).",
-    "outputFormat": "Print sum of first and last digit.",
-    "constraints": "1 <= N <= 10^15",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        long n = sc.nextLong();\n        // Last digit = n % 10; divide n by 10 until single digit for first digit\n    }\n}",
-    "starterCodePython": "n = int(input().strip())\n# Find first and last digit sum\n",
-    "tags": "Programming,Java,Python,Data Types",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "1234",
-        "expectedOutput": "5"
-      },
-      {
-        "id": 2,
-        "inputData": "98",
-        "expectedOutput": "17"
-      },
-      {
-        "id": 3,
-        "inputData": "7",
-        "expectedOutput": "14",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "900000000005",
-        "expectedOutput": "14",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 119,
-    "subTopicId": 8,
-    "title": "Power of Two Using Bitwise Operator",
-    "questionType": "CODING",
-    "difficulty": "MEDIUM",
-    "marks": 10,
-    "description": "Given an integer N, check whether N is a power of 2 using bitwise AND (N > 0 && (N & (N - 1)) == 0). Print \"Power of 2\" or \"Not Power of 2\".",
-    "inputFormat": "Single integer N.",
-    "outputFormat": "\"Power of 2\" or \"Not Power of 2\".",
-    "constraints": "-10^9 <= N <= 10^9",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        long n = sc.nextLong();\n        // Check (n > 0) && ((n & (n - 1)) == 0)\n    }\n}",
-    "starterCodePython": "n = int(input().strip())\n# Check bitwise power of 2\n",
-    "tags": "Programming,Java,Python,Data Types",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "16",
-        "expectedOutput": "Power of 2"
-      },
-      {
-        "id": 2,
-        "inputData": "18",
-        "expectedOutput": "Not Power of 2"
-      },
-      {
-        "id": 3,
-        "inputData": "1",
-        "expectedOutput": "Power of 2",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "0",
-        "expectedOutput": "Not Power of 2",
-        "isHidden": true
-      }
-    ],
-    "solved": false,
-    "bookmarked": false
-  },
-  {
-    "id": 120,
-    "subTopicId": 8,
-    "title": "Euclidean Distance Between Two Points",
-    "questionType": "CODING",
-    "difficulty": "EASY",
-    "marks": 10,
-    "description": "Given coordinates (x1, y1) and (x2, y2) of two 2D points, compute and print the Euclidean distance sqrt((x2 - x1)^2 + (y2 - y1)^2) rounded to 2 decimal places.",
-    "inputFormat": "Four numbers x1 y1 x2 y2 separated by spaces.",
-    "outputFormat": "Distance rounded to 2 decimal places.",
-    "constraints": "-10^4 <= x1, y1, x2, y2 <= 10^4",
-    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        double x1 = sc.nextDouble(), y1 = sc.nextDouble();\n        double x2 = sc.nextDouble(), y2 = sc.nextDouble();\n        // Print Math.hypot(x2 - x1, y2 - y1) with %.2f\n    }\n}",
-    "starterCodePython": "import math\nx1, y1, x2, y2 = map(float, input().split())\n# Print math.hypot(x2 - x1, y2 - y1) formatted to 2 decimal places\n",
-    "tags": "Programming,Java,Python,Data Types",
-    "testCases": [
-      {
-        "id": 1,
-        "inputData": "0 0 3 4",
-        "expectedOutput": "5.00"
-      },
-      {
-        "id": 2,
-        "inputData": "1 2 4 6",
-        "expectedOutput": "5.00"
-      },
-      {
-        "id": 3,
-        "inputData": "-2 -3 4 5",
-        "expectedOutput": "10.00",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "1 1 2 2",
-        "expectedOutput": "1.41",
-        "isHidden": true
+        "inputData": "4\nOpenAI\nGPT-4\nChatGPT\nOpenAI\n",
+        "expectedOutput": "OpenAI\nGPT-4\nChatGPT"
       }
     ],
     "solved": false,

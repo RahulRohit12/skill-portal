@@ -327,13 +327,20 @@ public class AssignmentRepository {
         try {
             Integer count = jdbcTemplate.queryForObject(countSql, Integer.class, assignmentId);
             if (count == null || count == 0) {
-                createSection(assignmentId, "Data Types", "Primitive Types & Scanner", "Variables, scanner reading, arithmetic conversions in Java.");
-                createSection(assignmentId, "If Else & Conditionals", "Conditionals & Branching", "If-else statements, relational operators, ternary logic.");
-                createSection(assignmentId, "Loops & Iterations", "Loops & Iterations", "For loops, while loops, accumulator patterns.");
-                createSection(assignmentId, "Array", "Array Traversal", "1D array manipulation, element searching, extrema finding.");
-                createSection(assignmentId, "Array", "Sub-array", "Contiguous subarrays, sliding window, and Kadane's algorithm.");
-                createSection(assignmentId, "Array", "Multiple Array (2D Matrix)", "Multi-dimensional arrays, matrix row/col traversals, diagonal algorithms.");
-                createSection(assignmentId, "Strings", "Most Asked String Questions", "Top 50 interview string problems from fundamentals to dynamic programming.");
+                createSection(assignmentId, "Data Types", "Data Types", "Primitive types, Scanner input, arithmetic expressions & perimeter calculations.");
+                createSection(assignmentId, "If Else", "If Else", "Branching decisions, divisibility, ASCII checks, and comparisons.");
+                createSection(assignmentId, "Loops", "Loops", "Number sequences, multiples, digit logic, primes, factors, HCF and LCF.");
+                createSection(assignmentId, "Array Traversal", "Array Traversal", "1D array traversal, sums, averages, extrema, missing element & frequencies.");
+                createSection(assignmentId, "Array Pairs", "Array Pairs", "Index-ordered pairs (i < j), target sums, products, differences & prime pairs.");
+                createSection(assignmentId, "Sorted Arrays", "Sorted Arrays", "Sorted ascending/descending traversal, two-pointer intersections & frequencies.");
+                createSection(assignmentId, "Multiple Arrays", "Multiple Arrays", "Merging arrays, common elements across sorted/unsorted arrays & set difference.");
+                createSection(assignmentId, "Subarrays", "Subarrays", "Contiguous subarrays by sum, parity, prime sum, fixed size K & longest/shortest.");
+                createSection(assignmentId, "Rearrange Arrays", "Rearrange Arrays", "In-order grouping: -1s, 0s, positives and negatives.");
+                createSection(assignmentId, "String Traversal", "String Traversal", "Character traversal, vowels, consonants, digits, special chars & palindrome check.");
+                createSection(assignmentId, "String Manipulation", "String Manipulation", "Case conversion, filtering, asterisks, sorting, deduplication & trimming.");
+                createSection(assignmentId, "Substrings", "Substrings", "Overlapping search, palindromic substrings, frequencies & subsequence matching.");
+                createSection(assignmentId, "Word Manipulation", "Word Manipulation", "Shortest/longest words, odd/even index words, word lengths & word reversal.");
+                createSection(assignmentId, "Additional Questions", "Additional Questions", "Sorted unique characters, deduplicating integers & deduplicating names.");
             }
         } catch (Exception ignored) {}
     }
