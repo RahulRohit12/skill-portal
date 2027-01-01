@@ -196,10 +196,10 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Given three integers x, y, and z, compute and print their product.",
-    "inputFormat": "Three integers x, y, and z.",
-    "outputFormat": "Print (x * y * z).",
-    "constraints": "-1000 <= x, y, z <= 1000",
+    "description": "Read three integers a, b, and c and print their product (a * b * c).",
+    "inputFormat": "Integers a, b, c on separate lines.",
+    "outputFormat": "Print a * b * c.",
+    "constraints": "1 <= a, b, c <= 1000",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
     "starterCodePython": "import sys\nx, y, z = map(int, sys.stdin.read().split()[:3])\nprint(x * y * z)",
     "tags": "Programming,Java,Python,Data Types",
@@ -211,8 +211,8 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
       },
       {
         "id": 2,
-        "inputData": "5\n10\n2\n",
-        "expectedOutput": "100"
+        "inputData": "5\n5\n5\n",
+        "expectedOutput": "125"
       },
       {
         "id": 3,
@@ -231,23 +231,29 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Read two numbers a and b. Print (a + b) on the first line and (a * b) on the second line.",
-    "inputFormat": "Two integers a and b.",
-    "outputFormat": "Line 1: Sum. Line 2: Product.",
-    "constraints": "-10^4 <= a, b <= 10^4",
+    "description": "Read three integers a, b, and c and print the sum of every pair, in the order a+b, a+c, b+c.",
+    "inputFormat": "Integers a, b, c on separate lines.",
+    "outputFormat": "Three sums (a+b, a+c, b+c), one per line.",
+    "constraints": "1 <= a, b, c <= 1000",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "import sys\na, b = map(int, sys.stdin.read().split()[:2])\nprint(a + b)\nprint(a * b)",
+    "starterCodePython": "import sys\na, b, c = map(int, sys.stdin.read().split()[:3])\nprint(a + b)\nprint(a + c)\nprint(b + c)",
     "tags": "Programming,Java,Python,Data Types",
     "testCases": [
       {
         "id": 1,
-        "inputData": "3\n4\n",
-        "expectedOutput": "7\n12"
+        "inputData": "1\n2\n3\n",
+        "expectedOutput": "3\n4\n5"
       },
       {
         "id": 2,
-        "inputData": "10\n5\n",
-        "expectedOutput": "15\n50"
+        "inputData": "10\n20\n30\n",
+        "expectedOutput": "30\n40\n50"
+      },
+      {
+        "id": 3,
+        "inputData": "5\n7\n9\n",
+        "expectedOutput": "12\n14\n16",
+        "isHidden": true
       }
     ],
     "solved": true,
@@ -260,28 +266,28 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Given an amount in USD (whole dollars), convert it to Indian Rupees (INR) using an exchange rate of 1 USD = 84 INR.",
-    "inputFormat": "A single integer representing dollars.",
-    "outputFormat": "Print the equivalent amount in INR.",
-    "constraints": "1 <= dollars <= 10^6",
+    "description": "Convert a whole number of US dollars d to Indian rupees using a fixed rate of 1 dollar = 90 rupees.",
+    "inputFormat": "Single integer d.",
+    "outputFormat": "Print d * 90.",
+    "constraints": "1 <= d <= 100000",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
-    "starterCodePython": "dollars = int(input().strip())\nprint(dollars * 84)",
+    "starterCodePython": "d = int(input().strip())\nprint(d * 90)",
     "tags": "Programming,Java,Python,Data Types",
     "testCases": [
       {
         "id": 1,
-        "inputData": "10\n",
-        "expectedOutput": "840"
+        "inputData": "1\n",
+        "expectedOutput": "90"
       },
       {
         "id": 2,
-        "inputData": "100\n",
-        "expectedOutput": "8400"
+        "inputData": "25\n",
+        "expectedOutput": "2250"
       },
       {
         "id": 3,
-        "inputData": "5\n",
-        "expectedOutput": "420",
+        "inputData": "10\n",
+        "expectedOutput": "900",
         "isHidden": true
       }
     ],
@@ -295,23 +301,29 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "questionType": "CODING",
     "difficulty": "EASY",
     "marks": 10,
-    "description": "Given length l and breadth b of a rectangle, compute its perimeter (2 * (l + b)).",
-    "inputFormat": "Two integers l and b.",
-    "outputFormat": "Print perimeter value.",
-    "constraints": "1 <= l, b <= 10^5",
+    "description": "Find the perimeter of a rectangle: 2 * (length + width).",
+    "inputFormat": "Length and width on separate lines.",
+    "outputFormat": "Print perimeter.",
+    "constraints": "1 <= length, width <= 1000",
     "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
     "starterCodePython": "import sys\nl, b = map(int, sys.stdin.read().split()[:2])\nprint(2 * (l + b))",
     "tags": "Programming,Java,Python,Data Types",
     "testCases": [
       {
         "id": 1,
-        "inputData": "5\n10\n",
-        "expectedOutput": "30"
+        "inputData": "2\n4\n",
+        "expectedOutput": "12"
       },
       {
         "id": 2,
+        "inputData": "10\n20\n",
+        "expectedOutput": "60"
+      },
+      {
+        "id": 3,
         "inputData": "7\n3\n",
-        "expectedOutput": "20"
+        "expectedOutput": "20",
+        "isHidden": true
       }
     ],
     "solved": true,
@@ -481,6 +493,47 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "bookmarked": false
   },
   {
+    "id": 2101,
+    "subTopicId": 1,
+    "title": "Square Perimeter",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Find the perimeter of a square: 4 * side.",
+    "inputFormat": "Single integer side.",
+    "outputFormat": "Print the perimeter of the square.",
+    "constraints": "1 <= side <= 1000",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Data Types",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n",
+        "expectedOutput": "20"
+      },
+      {
+        "id": 2,
+        "inputData": "12\n",
+        "expectedOutput": "48"
+      },
+      {
+        "id": 3,
+        "inputData": "1\n",
+        "expectedOutput": "4",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "1000\n",
+        "expectedOutput": "4000",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
     "id": 201,
     "subTopicId": 2,
     "title": "Check Even or Odd",
@@ -497,7 +550,7 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "testCases": [
       {
         "id": 1,
-        "inputData": "4\n",
+        "inputData": "8\n",
         "expectedOutput": "Even"
       },
       {
@@ -532,13 +585,19 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "testCases": [
       {
         "id": 1,
-        "inputData": "15\n42\n",
-        "expectedOutput": "42"
+        "inputData": "10\n20\n",
+        "expectedOutput": "20"
       },
       {
         "id": 2,
-        "inputData": "99\n-10\n",
-        "expectedOutput": "99"
+        "inputData": "-3\n-8\n",
+        "expectedOutput": "-3"
+      },
+      {
+        "id": 3,
+        "inputData": "15\n42\n",
+        "expectedOutput": "42",
+        "isHidden": true
       }
     ],
     "solved": false,
@@ -596,24 +655,18 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "testCases": [
       {
         "id": 1,
-        "inputData": "10 25 15",
-        "expectedOutput": "25"
+        "inputData": "5\n9\n2\n",
+        "expectedOutput": "9"
       },
       {
         "id": 2,
-        "inputData": "-5 -2 -9",
-        "expectedOutput": "-2"
+        "inputData": "7\n7\n3\n",
+        "expectedOutput": "7"
       },
       {
         "id": 3,
-        "inputData": "7 7 7",
-        "expectedOutput": "7",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "100 50 100",
-        "expectedOutput": "100",
+        "inputData": "-5\n-2\n-9\n",
+        "expectedOutput": "-2",
         "isHidden": true
       }
     ],
@@ -678,17 +731,17 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "testCases": [
       {
         "id": 1,
-        "inputData": "12",
+        "inputData": "10\n",
         "expectedOutput": "Positive"
       },
       {
         "id": 2,
-        "inputData": "-8",
+        "inputData": "-5\n",
         "expectedOutput": "Negative"
       },
       {
         "id": 3,
-        "inputData": "0",
+        "inputData": "0\n",
         "expectedOutput": "Zero",
         "isHidden": true
       }
@@ -855,6 +908,580 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "bookmarked": false
   },
   {
+    "id": 2102,
+    "subTopicId": 2,
+    "title": "Multiple of 5, 3, and 7",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Check whether integer n is a multiple of all three numbers: 5, 3, and 7. Print Yes or No.",
+    "inputFormat": "Single integer n.",
+    "outputFormat": "Print Yes or No.",
+    "constraints": "1 <= n <= 10^9",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Conditionals",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "105\n",
+        "expectedOutput": "Yes"
+      },
+      {
+        "id": 2,
+        "inputData": "15\n",
+        "expectedOutput": "No"
+      },
+      {
+        "id": 3,
+        "inputData": "210\n",
+        "expectedOutput": "Yes",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "35\n",
+        "expectedOutput": "No",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2103,
+    "subTopicId": 2,
+    "title": "Two Digit Number",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Check whether n has exactly two digits, ignoring any negative sign. Print Yes or No.",
+    "inputFormat": "Single integer n.",
+    "outputFormat": "Print Yes or No.",
+    "constraints": "-10^9 <= n <= 10^9",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Conditionals",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "45\n",
+        "expectedOutput": "Yes"
+      },
+      {
+        "id": 2,
+        "inputData": "7\n",
+        "expectedOutput": "No"
+      },
+      {
+        "id": 3,
+        "inputData": "-99\n",
+        "expectedOutput": "Yes",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "100\n",
+        "expectedOutput": "No",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2104,
+    "subTopicId": 2,
+    "title": "Three Digit Number",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Check whether n has exactly three digits, ignoring any negative sign. Print Yes or No.",
+    "inputFormat": "Single integer n.",
+    "outputFormat": "Print Yes or No.",
+    "constraints": "-10^9 <= n <= 10^9",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Conditionals",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "123\n",
+        "expectedOutput": "Yes"
+      },
+      {
+        "id": 2,
+        "inputData": "45\n",
+        "expectedOutput": "No"
+      },
+      {
+        "id": 3,
+        "inputData": "-999\n",
+        "expectedOutput": "Yes",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "1000\n",
+        "expectedOutput": "No",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2105,
+    "subTopicId": 2,
+    "title": "Three Digit Number and a Multiple of 10",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Check whether n is a three digit number that is also divisible by 10. Print Yes or No.",
+    "inputFormat": "Single integer n.",
+    "outputFormat": "Print Yes or No.",
+    "constraints": "1 <= n <= 10^9",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Conditionals",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "250\n",
+        "expectedOutput": "Yes"
+      },
+      {
+        "id": 2,
+        "inputData": "255\n",
+        "expectedOutput": "No"
+      },
+      {
+        "id": 3,
+        "inputData": "100\n",
+        "expectedOutput": "Yes",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "90\n",
+        "expectedOutput": "No",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2106,
+    "subTopicId": 2,
+    "title": "Number Ends with Zero",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Check whether the last digit of non-negative integer n is 0. Print Yes or No.",
+    "inputFormat": "Single integer n.",
+    "outputFormat": "Print Yes or No.",
+    "constraints": "0 <= n <= 10^9",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Conditionals",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "40\n",
+        "expectedOutput": "Yes"
+      },
+      {
+        "id": 2,
+        "inputData": "45\n",
+        "expectedOutput": "No"
+      },
+      {
+        "id": 3,
+        "inputData": "0\n",
+        "expectedOutput": "Yes",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "1000\n",
+        "expectedOutput": "Yes",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2107,
+    "subTopicId": 2,
+    "title": "Uppercase ASCII Check",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Check whether a given character is an uppercase English letter (ASCII 65 to 90). Print Yes or No.",
+    "inputFormat": "A single printable non-space character c.",
+    "outputFormat": "Print Yes or No.",
+    "constraints": "c is a printable non-space ASCII character",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Conditionals",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "A\n",
+        "expectedOutput": "Yes"
+      },
+      {
+        "id": 2,
+        "inputData": "b\n",
+        "expectedOutput": "No"
+      },
+      {
+        "id": 3,
+        "inputData": "Z\n",
+        "expectedOutput": "Yes",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "5\n",
+        "expectedOutput": "No",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2108,
+    "subTopicId": 2,
+    "title": "Lowercase ASCII Value",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print the integer ASCII value of a given lowercase letter.",
+    "inputFormat": "A single lowercase letter (a to z).",
+    "outputFormat": "Print its integer ASCII value.",
+    "constraints": "a to z",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Conditionals",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "a\n",
+        "expectedOutput": "97"
+      },
+      {
+        "id": 2,
+        "inputData": "z\n",
+        "expectedOutput": "122"
+      },
+      {
+        "id": 3,
+        "inputData": "m\n",
+        "expectedOutput": "109",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "e\n",
+        "expectedOutput": "101",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2109,
+    "subTopicId": 2,
+    "title": "Equivalent ASCII Character",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print the ASCII character that corresponds to a given integer ASCII value n.",
+    "inputFormat": "Single integer n.",
+    "outputFormat": "Print the equivalent character.",
+    "constraints": "33 <= n <= 126",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Conditionals",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "65\n",
+        "expectedOutput": "A"
+      },
+      {
+        "id": 2,
+        "inputData": "97\n",
+        "expectedOutput": "a"
+      },
+      {
+        "id": 3,
+        "inputData": "48\n",
+        "expectedOutput": "0",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "64\n",
+        "expectedOutput": "@",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2110,
+    "subTopicId": 2,
+    "title": "ASCII Value of Character",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print the integer ASCII value of any given printable non-space character c.",
+    "inputFormat": "A single character c.",
+    "outputFormat": "Print its integer ASCII value.",
+    "constraints": "c is a printable non-space ASCII character",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Conditionals",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "A\n",
+        "expectedOutput": "65"
+      },
+      {
+        "id": 2,
+        "inputData": "@\n",
+        "expectedOutput": "64"
+      },
+      {
+        "id": 3,
+        "inputData": "0\n",
+        "expectedOutput": "48",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "z\n",
+        "expectedOutput": "122",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2111,
+    "subTopicId": 2,
+    "title": "Number ASCII Check",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "If the character is a numeric digit ('0' to '9'), print its ASCII value. Otherwise print No.",
+    "inputFormat": "A single character c.",
+    "outputFormat": "Print its ASCII value or No.",
+    "constraints": "c is a printable non-space ASCII character",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Conditionals",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n",
+        "expectedOutput": "53"
+      },
+      {
+        "id": 2,
+        "inputData": "x\n",
+        "expectedOutput": "No"
+      },
+      {
+        "id": 3,
+        "inputData": "0\n",
+        "expectedOutput": "48",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "9\n",
+        "expectedOutput": "57",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2112,
+    "subTopicId": 2,
+    "title": "Multiplication or Addition",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print the product of two integers a and b if their product is at most 1000. Otherwise print their sum.",
+    "inputFormat": "Two integers a and b on separate lines.",
+    "outputFormat": "Print product if (a * b) <= 1000, otherwise print sum (a + b).",
+    "constraints": "1 <= a, b <= 10000",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Conditionals",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "20\n30\n",
+        "expectedOutput": "600"
+      },
+      {
+        "id": 2,
+        "inputData": "40\n30\n",
+        "expectedOutput": "70"
+      },
+      {
+        "id": 3,
+        "inputData": "10\n100\n",
+        "expectedOutput": "1000",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "50\n25\n",
+        "expectedOutput": "75",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2113,
+    "subTopicId": 2,
+    "title": "Absolute Value",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print the absolute value |n| of integer n.",
+    "inputFormat": "Single integer n.",
+    "outputFormat": "Print |n|.",
+    "constraints": "-10^9 <= n <= 10^9",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Conditionals",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "-7\n",
+        "expectedOutput": "7"
+      },
+      {
+        "id": 2,
+        "inputData": "12\n",
+        "expectedOutput": "12"
+      },
+      {
+        "id": 3,
+        "inputData": "0\n",
+        "expectedOutput": "0",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "-1000000000\n",
+        "expectedOutput": "1000000000",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2114,
+    "subTopicId": 2,
+    "title": "Smallest Number of Three",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print the smallest of three integers a, b, and c.",
+    "inputFormat": "Integers a, b, c on separate lines.",
+    "outputFormat": "Print the smallest value.",
+    "constraints": "-10^9 <= a, b, c <= 10^9",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Conditionals",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n9\n2\n",
+        "expectedOutput": "2"
+      },
+      {
+        "id": 2,
+        "inputData": "-1\n-4\n0\n",
+        "expectedOutput": "-4"
+      },
+      {
+        "id": 3,
+        "inputData": "7\n7\n7\n",
+        "expectedOutput": "7",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "-10\n-20\n-5\n",
+        "expectedOutput": "-20",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2115,
+    "subTopicId": 2,
+    "title": "Smallest Number of Two",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print the smaller of two integers a and b.",
+    "inputFormat": "Integers a and b on separate lines.",
+    "outputFormat": "Print the smaller value.",
+    "constraints": "-10^9 <= a, b <= 10^9",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Conditionals",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "10\n20\n",
+        "expectedOutput": "10"
+      },
+      {
+        "id": 2,
+        "inputData": "-3\n-8\n",
+        "expectedOutput": "-8"
+      },
+      {
+        "id": 3,
+        "inputData": "5\n5\n",
+        "expectedOutput": "5",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "0\n-1\n",
+        "expectedOutput": "-1",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
     "id": 301,
     "subTopicId": 3,
     "title": "Print 1 to N",
@@ -1005,24 +1632,18 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
     "testCases": [
       {
         "id": 1,
-        "inputData": "12345",
+        "inputData": "12345\n",
         "expectedOutput": "5"
       },
       {
         "id": 2,
-        "inputData": "0",
+        "inputData": "7\n",
         "expectedOutput": "1"
       },
       {
         "id": 3,
-        "inputData": "-987",
-        "expectedOutput": "3",
-        "isHidden": true
-      },
-      {
-        "id": 4,
-        "inputData": "100000",
-        "expectedOutput": "6",
+        "inputData": "0\n",
+        "expectedOutput": "1",
         "isHidden": true
       }
     ],
@@ -1216,6 +1837,744 @@ export const FULL_PROGRAMMING_AND_PYTHON_QUESTIONS: AssignmentQuestion[] = [
         "id": 4,
         "inputData": "99",
         "expectedOutput": "9",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2116,
+    "subTopicId": 3,
+    "title": "First N Numbers",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print the first N natural numbers separated by spaces.",
+    "inputFormat": "Single integer N.",
+    "outputFormat": "Space-separated numbers from 1 to N.",
+    "constraints": "1 <= N <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Loops",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n",
+        "expectedOutput": "1 2 3 4 5"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n",
+        "expectedOutput": "1 2 3"
+      },
+      {
+        "id": 3,
+        "inputData": "1\n",
+        "expectedOutput": "1",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "7\n",
+        "expectedOutput": "1 2 3 4 5 6 7",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2117,
+    "subTopicId": 3,
+    "title": "First N Evens",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print the first N positive even numbers separated by spaces.",
+    "inputFormat": "Single integer N.",
+    "outputFormat": "Space-separated first N positive even numbers.",
+    "constraints": "1 <= N <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Loops",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n",
+        "expectedOutput": "2 4 6 8 10"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n",
+        "expectedOutput": "2 4 6"
+      },
+      {
+        "id": 3,
+        "inputData": "1\n",
+        "expectedOutput": "2",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "4\n",
+        "expectedOutput": "2 4 6 8",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2118,
+    "subTopicId": 3,
+    "title": "First N Odds",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print the first N positive odd numbers separated by spaces.",
+    "inputFormat": "Single integer N.",
+    "outputFormat": "Space-separated first N positive odd numbers.",
+    "constraints": "1 <= N <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Loops",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n",
+        "expectedOutput": "1 3 5 7 9"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n",
+        "expectedOutput": "1 3 5"
+      },
+      {
+        "id": 3,
+        "inputData": "1\n",
+        "expectedOutput": "1",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "4\n",
+        "expectedOutput": "1 3 5 7",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2119,
+    "subTopicId": 3,
+    "title": "Multiples of Two & Three",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print all numbers from 1 to N that are divisible by both 2 and 3.",
+    "inputFormat": "Single integer N.",
+    "outputFormat": "Space-separated multiples of 2 and 3 from 1 to N.",
+    "constraints": "6 <= N <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Loops",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "20\n",
+        "expectedOutput": "6 12 18"
+      },
+      {
+        "id": 2,
+        "inputData": "30\n",
+        "expectedOutput": "6 12 18 24 30"
+      },
+      {
+        "id": 3,
+        "inputData": "6\n",
+        "expectedOutput": "6",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "12\n",
+        "expectedOutput": "6 12",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2120,
+    "subTopicId": 3,
+    "title": "Multiples of Two, Five, Seven",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print all numbers from 1 to N that are divisible by 2, 5, and 7.",
+    "inputFormat": "Single integer N.",
+    "outputFormat": "Space-separated multiples of 2, 5, and 7 from 1 to N.",
+    "constraints": "70 <= N <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Loops",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "140\n",
+        "expectedOutput": "70 140"
+      },
+      {
+        "id": 2,
+        "inputData": "210\n",
+        "expectedOutput": "70 140 210"
+      },
+      {
+        "id": 3,
+        "inputData": "70\n",
+        "expectedOutput": "70",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "285\n",
+        "expectedOutput": "70 140 210 280",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2121,
+    "subTopicId": 3,
+    "title": "Multiples of Three, Five, Seven",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print all numbers from 1 to N that are divisible by 3, 5, and 7.",
+    "inputFormat": "Single integer N.",
+    "outputFormat": "Space-separated multiples of 3, 5, and 7 from 1 to N.",
+    "constraints": "105 <= N <= 10^5",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Loops",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "210\n",
+        "expectedOutput": "105 210"
+      },
+      {
+        "id": 2,
+        "inputData": "320\n",
+        "expectedOutput": "105 210 315"
+      },
+      {
+        "id": 3,
+        "inputData": "105\n",
+        "expectedOutput": "105",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "420\n",
+        "expectedOutput": "105 210 315 420",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2122,
+    "subTopicId": 3,
+    "title": "Sum of Digits",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Find the sum of all digits of a positive integer num. Use long in Java to handle up to 10^10.",
+    "inputFormat": "Single positive integer num.",
+    "outputFormat": "Print the sum of digits.",
+    "constraints": "0 < num <= 10^10",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Loops",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "987654\n",
+        "expectedOutput": "39"
+      },
+      {
+        "id": 2,
+        "inputData": "123456789\n",
+        "expectedOutput": "45"
+      },
+      {
+        "id": 3,
+        "inputData": "10000000000\n",
+        "expectedOutput": "1",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "9\n",
+        "expectedOutput": "9",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2123,
+    "subTopicId": 3,
+    "title": "Factors",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Print all positive factors of n in ascending order.",
+    "inputFormat": "Single integer n.",
+    "outputFormat": "Space-separated factors of n.",
+    "constraints": "1 <= n <= 10^6",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Loops",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "20\n",
+        "expectedOutput": "1 2 4 5 10 20"
+      },
+      {
+        "id": 2,
+        "inputData": "15\n",
+        "expectedOutput": "1 3 5 15"
+      },
+      {
+        "id": 3,
+        "inputData": "1\n",
+        "expectedOutput": "1",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "12\n",
+        "expectedOutput": "1 2 3 4 6 12",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2124,
+    "subTopicId": 3,
+    "title": "Count Factors",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Count the total number of positive factors of n.",
+    "inputFormat": "Single integer n.",
+    "outputFormat": "Print total count of factors.",
+    "constraints": "1 <= n <= 10^6",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Loops",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "20\n",
+        "expectedOutput": "6"
+      },
+      {
+        "id": 2,
+        "inputData": "15\n",
+        "expectedOutput": "4"
+      },
+      {
+        "id": 3,
+        "inputData": "1\n",
+        "expectedOutput": "1",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "36\n",
+        "expectedOutput": "9",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2125,
+    "subTopicId": 3,
+    "title": "Prime Check",
+    "questionType": "CODING",
+    "difficulty": "EASY",
+    "marks": 10,
+    "description": "Check whether n is a prime number. Note that 1 is not prime. Print Yes or No.",
+    "inputFormat": "Single integer n.",
+    "outputFormat": "Print Yes or No.",
+    "constraints": "1 <= n <= 10^6",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Loops",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "11\n",
+        "expectedOutput": "Yes"
+      },
+      {
+        "id": 2,
+        "inputData": "15\n",
+        "expectedOutput": "No"
+      },
+      {
+        "id": 3,
+        "inputData": "1\n",
+        "expectedOutput": "No",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "2\n",
+        "expectedOutput": "Yes",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2126,
+    "subTopicId": 3,
+    "title": "Prime Numbers Up to N",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Print all prime numbers from 2 to N separated by spaces.",
+    "inputFormat": "Single integer N.",
+    "outputFormat": "Space-separated primes from 2 to N.",
+    "constraints": "2 <= N <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Loops",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "20\n",
+        "expectedOutput": "2 3 5 7 11 13 17 19"
+      },
+      {
+        "id": 2,
+        "inputData": "10\n",
+        "expectedOutput": "2 3 5 7"
+      },
+      {
+        "id": 3,
+        "inputData": "2\n",
+        "expectedOutput": "2",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "3\n",
+        "expectedOutput": "2 3",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2127,
+    "subTopicId": 3,
+    "title": "Prime Numbers Between N1 and N2",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Print all prime numbers from N1 to N2, inclusive. Print -1 if there are none.",
+    "inputFormat": "Integers N1 and N2 on separate lines.",
+    "outputFormat": "Space-separated primes or -1.",
+    "constraints": "1 <= N1 <= N2 <= 10^4",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Loops",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "10\n30\n",
+        "expectedOutput": "11 13 17 19 23 29"
+      },
+      {
+        "id": 2,
+        "inputData": "24\n28\n",
+        "expectedOutput": "-1"
+      },
+      {
+        "id": 3,
+        "inputData": "1\n5\n",
+        "expectedOutput": "2 3 5",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "14\n16\n",
+        "expectedOutput": "-1",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2128,
+    "subTopicId": 3,
+    "title": "First N Prime Numbers",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Print the first N prime numbers separated by spaces.",
+    "inputFormat": "Single integer N.",
+    "outputFormat": "Space-separated first N prime numbers.",
+    "constraints": "1 <= N <= 1000",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Loops",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "5\n",
+        "expectedOutput": "2 3 5 7 11"
+      },
+      {
+        "id": 2,
+        "inputData": "8\n",
+        "expectedOutput": "2 3 5 7 11 13 17 19"
+      },
+      {
+        "id": 3,
+        "inputData": "1\n",
+        "expectedOutput": "2",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "3\n",
+        "expectedOutput": "2 3 5",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2129,
+    "subTopicId": 3,
+    "title": "Highest Common Factor (HCF)",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Find the largest number that divides both N and M (HCF).",
+    "inputFormat": "Integers N and M on separate lines.",
+    "outputFormat": "Print the HCF of N and M.",
+    "constraints": "1 <= N, M <= 10^6",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Loops",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "12\n18\n",
+        "expectedOutput": "6"
+      },
+      {
+        "id": 2,
+        "inputData": "17\n5\n",
+        "expectedOutput": "1"
+      },
+      {
+        "id": 3,
+        "inputData": "100\n25\n",
+        "expectedOutput": "25",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "9\n9\n",
+        "expectedOutput": "9",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2130,
+    "subTopicId": 3,
+    "title": "Common Factors of N and M",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Print every positive factor shared by both N and M, in ascending order.",
+    "inputFormat": "Integers N and M on separate lines.",
+    "outputFormat": "Space-separated common factors.",
+    "constraints": "1 <= N, M <= 10^6",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Loops",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "12\n18\n",
+        "expectedOutput": "1 2 3 6"
+      },
+      {
+        "id": 2,
+        "inputData": "20\n30\n",
+        "expectedOutput": "1 2 5 10"
+      },
+      {
+        "id": 3,
+        "inputData": "7\n13\n",
+        "expectedOutput": "1",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "8\n12\n",
+        "expectedOutput": "1 2 4",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2131,
+    "subTopicId": 3,
+    "title": "Common Multiples",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Print the first K positive common multiples of N and M separated by spaces.",
+    "inputFormat": "Integers N, M, and K on separate lines.",
+    "outputFormat": "Space-separated first K common multiples.",
+    "constraints": "1 <= N, M <= 1000; 1 <= K <= 100",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Loops",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "4\n6\n3\n",
+        "expectedOutput": "12 24 36"
+      },
+      {
+        "id": 2,
+        "inputData": "3\n5\n4\n",
+        "expectedOutput": "15 30 45 60"
+      },
+      {
+        "id": 3,
+        "inputData": "6\n6\n2\n",
+        "expectedOutput": "6 12",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "2\n4\n5\n",
+        "expectedOutput": "4 8 12 16 20",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2132,
+    "subTopicId": 3,
+    "title": "Lowest Common Factor (LCF)",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Find the smallest common factor of N and M that is greater than 1. Print -1 if there is none.",
+    "inputFormat": "Integers N and M on separate lines.",
+    "outputFormat": "Print LCF (> 1) or -1.",
+    "constraints": "1 <= N, M <= 10^6",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Loops",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "12\n18\n",
+        "expectedOutput": "2"
+      },
+      {
+        "id": 2,
+        "inputData": "7\n9\n",
+        "expectedOutput": "-1"
+      },
+      {
+        "id": 3,
+        "inputData": "15\n25\n",
+        "expectedOutput": "5",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "1\n10\n",
+        "expectedOutput": "-1",
+        "isHidden": true
+      }
+    ],
+    "solved": false,
+    "bookmarked": false
+  },
+  {
+    "id": 2133,
+    "subTopicId": 3,
+    "title": "LCF Excluding 1, 2",
+    "questionType": "CODING",
+    "difficulty": "MEDIUM",
+    "marks": 10,
+    "description": "Find the smallest common factor of N and M that is greater than 2. Print -1 if there is none.",
+    "inputFormat": "Integers N and M on separate lines.",
+    "outputFormat": "Print smallest common factor (> 2) or -1.",
+    "constraints": "1 <= N, M <= 10^6",
+    "starterCodeJava": "import java.util.Scanner;\n\nclass Solution {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write your Java solution here\n    }\n}",
+    "starterCodePython": "import sys\n\ndef solve():\n    data = sys.stdin.read().strip()\n    # Write your Python 3 solution here\n\nif __name__ == \"__main__\":\n    solve()",
+    "tags": "Programming,Java,Python,Loops",
+    "testCases": [
+      {
+        "id": 1,
+        "inputData": "12\n18\n",
+        "expectedOutput": "3"
+      },
+      {
+        "id": 2,
+        "inputData": "8\n12\n",
+        "expectedOutput": "4"
+      },
+      {
+        "id": 3,
+        "inputData": "6\n10\n",
+        "expectedOutput": "-1",
+        "isHidden": true
+      },
+      {
+        "id": 4,
+        "inputData": "14\n21\n",
+        "expectedOutput": "7",
         "isHidden": true
       }
     ],

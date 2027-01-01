@@ -70,7 +70,7 @@ export interface SubTopic {
   status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
 }
 
-const STORAGE_KEY = 'sp_assignment_hierarchy_v10';
+const STORAGE_KEY = 'sp_assignment_hierarchy_v11';
 const SOLVED_KEY = 'sp_solved_questions_v3';
 
 // Default Topics for "Programming" (Assignment 3) and Assignment 1
@@ -887,6 +887,7 @@ class AssignmentStore {
         this.questions = parsed.questions || DEFAULT_QUESTIONS;
       } else {
         const oldStored =
+          localStorage.getItem('sp_assignment_hierarchy_v10') ||
           localStorage.getItem('sp_assignment_hierarchy_v8') ||
           localStorage.getItem('sp_assignment_hierarchy_v7') ||
           localStorage.getItem('sp_assignment_hierarchy_v6') ||
