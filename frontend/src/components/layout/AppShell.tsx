@@ -50,7 +50,7 @@ export const AppShell: React.FC = () => {
             <GraduationCap className="w-4 h-4" />
           </div>
           <span className="font-semibold text-sm tracking-tight text-zinc-900 dark:text-zinc-100 flex items-center">
-            Skill<span className="font-bold ml-0.5">X</span><span className="ml-1 text-zinc-500 dark:text-zinc-400 font-medium">Academy</span>
+            Skill<span className="font-bold">ex</span><span className="ml-1.5 text-zinc-500 dark:text-zinc-400 font-medium">Learning</span>
           </span>
         </div>
         <div className="w-6" />

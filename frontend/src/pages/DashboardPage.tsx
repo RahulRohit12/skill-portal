@@ -371,7 +371,7 @@ export const DashboardPage: React.FC = () => {
                   <GraduationCap className="w-3.5 h-3.5" />
                 </div>
                 <span className="text-xs font-bold tracking-tight text-white">
-                  SKILL<span className="text-sky-400">X</span> ACADEMY
+                  SKILL<span className="text-sky-400">EX</span> LEARNING
                 </span>
               </div>
               <span className="px-2.5 py-1 rounded-lg bg-[#16161a] border border-[#24242b] text-[11px] font-medium text-slate-300">
@@ -537,7 +537,7 @@ export const DashboardPage: React.FC = () => {
                     <h3 className="text-sm font-semibold text-white group-hover:text-sky-300 transition-colors mt-2 truncate">
                       {studentStats.resumeCourseTitle}
                     </h3>
-                    <p className="text-[11px] text-slate-500 mt-0.5">by SkillX Faculty</p>
+                    <p className="text-[11px] text-slate-500 mt-0.5">by Skillex Learning Faculty</p>
                   </div>
 
                   <div className="relative w-10 h-10 flex items-center justify-center shrink-0">

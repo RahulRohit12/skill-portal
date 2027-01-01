@@ -282,7 +282,7 @@ export const DEFAULT_QUESTIONS: AssignmentQuestion[] = [
 </main>
 
 <footer>
-  <p>&copy; 2026 SkillX Academy</p>
+  <p>&copy; 2026 Skillex Learning</p>
 </footer>`,
     starterCodeCss: `body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; background: #f8fafc; color: #0f172a; }
 header { background: #0f172a; color: white; padding: 18px 24px; border-radius: 12px; }
@@ -617,7 +617,7 @@ a { display: inline-block; margin-top: 8px; padding: 8px 16px; background: #0284
     outputFormat: 'Single-row responsive Flexbox navigation bar',
     constraints: 'CSS Flexbox: display: flex, justify-content, align-items',
     starterCodeJava: `<header class="navbar">
-  <div class="brand">SkillX</div>
+  <div class="brand">Skillex Learning</div>
   <nav class="nav-links">
     <a href="#courses">Courses</a>
     <a href="#labs">Labs</a>

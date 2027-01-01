@@ -1047,7 +1047,7 @@ class Solution {
               <button
                 onClick={() => setActiveLeftTab('ai-mentor')}
                 className="px-2.5 py-1 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 flex items-center gap-1.5 border border-purple-500/30 text-xs font-bold transition-all cursor-pointer shadow-sm"
-                title="Open Skillex AI Code Mentor"
+                title="Open Skillex Learning AI Code Mentor"
               >
                 <Bot className="w-3.5 h-3.5 text-purple-400 animate-pulse" />
                 <span className="hidden sm:inline">Ask AI Mentor</span>
@@ -1560,7 +1560,7 @@ class Solution {
                   </button>
                 )}
                 <span className="text-[10px] text-slate-500 font-mono">
-                  {isWebLab ? 'HTML5 + CSS3 Sandbox' : language === 'python' ? 'Skillex Python 3 Engine' : 'Skillex OpenJDK 21 Engine'}
+                  {isWebLab ? 'HTML5 + CSS3 Sandbox' : language === 'python' ? 'Skillex Learning Python 3 Engine' : 'Skillex Learning OpenJDK 21 Engine'}
                 </span>
               </div>
             </div>

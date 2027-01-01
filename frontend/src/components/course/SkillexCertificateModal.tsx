@@ -41,7 +41,7 @@ export const SkillexCertificateModal: React.FC<SkillexCertificateModalProps> = (
     const certUrl = `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=${encodeURIComponent(
       courseTitle + ' Professional Certification'
     )}&organizationName=${encodeURIComponent(
-      'Skillex Academy'
+      'Skillex Learning'
     )}&issueYear=${new Date().getFullYear()}&issueMonth=${
       new Date().getMonth() + 1
     }&certUrl=${encodeURIComponent(
@@ -104,7 +104,7 @@ export const SkillexCertificateModal: React.FC<SkillexCertificateModalProps> = (
           <div className="space-y-1">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-black tracking-widest uppercase">
               <ShieldCheck className="w-4 h-4 text-amber-400" />
-              <span>SKILLEX ACADEMY</span>
+              <span>SKILLEX LEARNING</span>
             </div>
             <h2 className="text-xl sm:text-2xl font-black text-white tracking-wider uppercase pt-2">
               Certificate of Completion
@@ -155,7 +155,7 @@ export const SkillexCertificateModal: React.FC<SkillexCertificateModalProps> = (
                 Prof. K. R. Sharma
               </div>
               <p className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">
-                Academic Director, Skillex
+                Academic Director, Skillex Learning
               </p>
             </div>
           </div>

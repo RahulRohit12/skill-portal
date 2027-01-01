@@ -174,7 +174,7 @@ export const CoursesPage: React.FC = () => {
                 duration: `${durMin} mins`,
                 durationMinutes: durMin,
                 videoUrl: t.videoUrl || '',
-                instructor: 'SkillX Faculty',
+                instructor: 'Skillex Learning Faculty',
                 tag: sub.title,
               };
             });

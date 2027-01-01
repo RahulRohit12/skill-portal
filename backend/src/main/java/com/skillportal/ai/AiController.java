@@ -268,7 +268,7 @@ public class AiController {
                                 buildModelList(requestedModel, OPENROUTER_FREE_MODELS, true),
                                 enrichedPrompt,
                                 jsonMode,
-                                Map.of("HTTP-Referer", "https://skill-portal-three.vercel.app", "X-Title", "SkillX Portal")
+                                Map.of("HTTP-Referer", "https://skill-portal-three.vercel.app", "X-Title", "Skillex Learning")
                         );
                     } else {
                         lastError = "OpenRouter API key is missing.";

@@ -6,7 +6,7 @@ $FrontendDir = Join-Path $RootDir "frontend"
 $OfflineEnvFile = Join-Path $RootDir ".env.offline"
 
 Write-Host "=====================================================" -ForegroundColor Cyan
-Write-Host "  SKILLEX ACADEMY - OFFLINE LOCAL DEMO LAUNCHER" -ForegroundColor Cyan
+Write-Host "  SKILLEX LEARNING - OFFLINE LOCAL DEMO LAUNCHER" -ForegroundColor Cyan
 Write-Host "  Backend: http://localhost:8080 (MySQL Workbench)" -ForegroundColor Cyan
 Write-Host "  Frontend: http://localhost:3000" -ForegroundColor Cyan
 Write-Host "=====================================================" -ForegroundColor Cyan

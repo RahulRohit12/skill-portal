@@ -123,7 +123,7 @@ public class EmailServiceImpl implements EmailService {
             JavaMailSender primarySender = buildSenderForPort(mailHost, primaryPort, mailUsername, mailPassword);
             MimeMessage msg = primarySender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(msg, true, "UTF-8");
-            helper.setFrom(mailUsername.trim(), "SkillX Academy");
+            helper.setFrom(mailUsername.trim(), "Skillex Learning");
             helper.setTo(targetEmail);
             helper.setSubject(subject);
             helper.setText(plainText, htmlContent);
@@ -142,7 +142,7 @@ public class EmailServiceImpl implements EmailService {
             JavaMailSender fallbackSender = buildSenderForPort(mailHost, secondaryPort, mailUsername, mailPassword);
             MimeMessage msg = fallbackSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(msg, true, "UTF-8");
-            helper.setFrom(mailUsername.trim(), "SkillX Academy");
+            helper.setFrom(mailUsername.trim(), "Skillex Learning");
             helper.setTo(targetEmail);
             helper.setSubject(subject);
             helper.setText(plainText, htmlContent);
@@ -211,7 +211,7 @@ public class EmailServiceImpl implements EmailService {
         String escapedTarget = escapeJson(targetEmail);
 
         String jsonPayload = String.format(
-                "{\"from\":\"SkillX Academy <onboarding@resend.dev>\",\"to\":[\"%s\"],\"subject\":\"%s\",\"html\":\"%s\"}",
+                "{\"from\":\"Skillex Learning <onboarding@resend.dev>\",\"to\":[\"%s\"],\"subject\":\"%s\",\"html\":\"%s\"}",
                 escapedTarget, escapedSubject, escapedHtml
         );
 
@@ -291,7 +291,7 @@ public class EmailServiceImpl implements EmailService {
         String escapedFrom = escapeJson(fromEmail);
 
         String jsonPayload = String.format(
-                "{\"sender\":{\"name\":\"SkillX Academy\",\"email\":\"%s\"},\"to\":[{\"email\":\"%s\"}],\"subject\":\"%s\",\"htmlContent\":\"%s\"}",
+                "{\"sender\":{\"name\":\"Skillex Learning\",\"email\":\"%s\"},\"to\":[{\"email\":\"%s\"}],\"subject\":\"%s\",\"htmlContent\":\"%s\"}",
                 escapedFrom, escapedTarget, escapedSubject, escapedHtml
         );
 
@@ -493,11 +493,11 @@ public class EmailServiceImpl implements EmailService {
             return result;
         }
 
-        String subject = "🧪 Test Verification: SkillX Attendance Real-Time Email System";
+        String subject = "🧪 Test Verification: Skillex Learning Attendance Real-Time Email System";
         String html = "<!DOCTYPE html><html><body style='font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,sans-serif;background:#0f172a;padding:24px;color:#f8fafc;'>" +
                 "<div style='max-width:520px;margin:auto;background:#1e293b;border-radius:16px;padding:32px;border:1px solid #334155;'>" +
                 "<h2 style='color:#38bdf8;margin-top:0;'>🧪 Email Delivery Verified!</h2>" +
-                "<p style='color:#cbd5e1;font-size:14px;line-height:1.6;'>This test email confirms that your <strong>SkillX Real-Time Attendance System</strong> is successfully connected via <strong>" + getProviderName() + "</strong> and delivering emails.</p>" +
+                "<p style='color:#cbd5e1;font-size:14px;line-height:1.6;'>This test email confirms that your <strong>Skillex Learning Real-Time Attendance System</strong> is successfully connected via <strong>" + getProviderName() + "</strong> and delivering emails.</p>" +
                 "<div style='background:#0f172a;border-radius:10px;padding:16px;margin:20px 0;font-size:13px;border:1px solid #334155;'>" +
                 "<div><strong style='color:#94a3b8;'>Provider:</strong> <span style='color:#38bdf8;font-family:monospace;'>" + getProviderName() + "</span></div>" +
                 "<div style='margin-top:8px;'><strong style='color:#94a3b8;'>Delivered To:</strong> <span style='color:#34d399;font-family:monospace;'>" + target + "</span></div>" +
@@ -643,7 +643,7 @@ public class EmailServiceImpl implements EmailService {
                 "<body>\n" +
                 "  <div class=\"container\">\n" +
                 "    <div class=\"header\">\n" +
-                "      <h1>SkillX Academy Attendance</h1>\n" +
+                "      <h1>Skillex Learning Attendance</h1>\n" +
                 "      <p>Official Verification Notice</p>\n" +
                 "    </div>\n" +
                 "    <div class=\"body\">\n" +
@@ -665,7 +665,7 @@ public class EmailServiceImpl implements EmailService {
                 "      </div>\n" +
                 "    </div>\n" +
                 "    <div class=\"footer\">\n" +
-                "      &copy; 2026 SkillX Academy. Automated real-time attendance verification.\n" +
+                "      &copy; 2026 Skillex Learning. Automated real-time attendance verification.\n" +
                 "    </div>\n" +
                 "  </div>\n" +
                 "</body>\n" +
@@ -680,7 +680,7 @@ public class EmailServiceImpl implements EmailService {
             String time,
             String sessionTitle) {
 
-        return "SKILLX ACADEMY - ATTENDANCE CONFIRMATION\n" +
+        return "SKILLEX LEARNING - ATTENDANCE CONFIRMATION\n" +
                 "=========================================\n\n" +
                 "Status: PRESENT FOR THE DAY\n" +
                 "Dear " + studentName + ",\n\n" +
@@ -695,7 +695,7 @@ public class EmailServiceImpl implements EmailService {
                 "- Verification Method: QR Scanner\n\n" +
                 "View your complete attendance ledger: " + frontendUrl + "/attendance\n\n" +
                 "Best regards,\n" +
-                "SkillX Academy Administration";
+                "Skillex Learning Administration";
     }
 
     @Override
@@ -722,7 +722,7 @@ public class EmailServiceImpl implements EmailService {
         final String effectiveUrl = paymentUrl != null && !paymentUrl.isBlank() ? paymentUrl : (frontendUrl + "/enrollment/");
 
         CompletableFuture.runAsync(() -> {
-            String subject = "🎓 Complete Your Enrollment & Course Fee Payment - Skillex Academy (" + effectiveCourse + ")";
+            String subject = "🎓 Complete Your Enrollment & Course Fee Payment - Skillex Learning (" + effectiveCourse + ")";
             String htmlContent = buildEnrollmentPaymentHtmlTemplate(
                     effectiveStudentName,
                     effectiveStudentId,
@@ -801,14 +801,14 @@ public class EmailServiceImpl implements EmailService {
                 "<body>\n" +
                 "  <div class=\"container\">\n" +
                 "    <div class=\"header\">\n" +
-                "      <h1>SKILLEX ACADEMY</h1>\n" +
+                "      <h1>SKILLEX LEARNING</h1>\n" +
                 "      <p>Official Student Enrollment & Course Fee Form</p>\n" +
                 "    </div>\n" +
                 "    <div class=\"body\">\n" +
                 "      <div class=\"badge\">🔒 Official Registration Notice</div>\n" +
                 "      <h2 style=\"margin:0 0 12px 0;font-size:18px;color:#0f172a;\">Hello " + studentName + ",</h2>\n" +
                 "      <p style=\"font-size:13px;line-height:1.6;color:#475569;margin:0 0 18px 0;\">\n" +
-                "        Congratulations on taking the next step! Your enrollment form for <strong>" + courseTitle + "</strong> has been generated by Skillex Academy. Please review your enrollment details below and complete your payment to activate your student account.\n" +
+                "        Congratulations on taking the next step! Your enrollment form for <strong>" + courseTitle + "</strong> has been generated by Skillex Learning. Please review your enrollment details below and complete your payment to activate your student account.\n" +
                 "      </p>\n" +
                 "      <div class=\"details\">\n" +
                 "        <div class=\"row\">\n" +
@@ -844,7 +844,7 @@ public class EmailServiceImpl implements EmailService {
                 "      </p>\n" +
                 "    </div>\n" +
                 "    <div class=\"footer\">\n" +
-                "      <p style=\"margin:0 0 6px 0;\">🔒 256-Bit SSL Encrypted &bull; Razorpay Secure Payment Gateway &bull; Skillex Academy</p>\n" +
+                "      <p style=\"margin:0 0 6px 0;\">🔒 256-Bit SSL Encrypted &bull; Razorpay Secure Payment Gateway &bull; Skillex Learning</p>\n" +
                 "      <p style=\"margin:0;\">Student portal privileges and attendance credentials activate automatically upon verified transaction.</p>\n" +
                 "    </div>\n" +
                 "  </div>\n" +
@@ -860,10 +860,10 @@ public class EmailServiceImpl implements EmailService {
             String feeFormatted,
             String paymentUrl) {
 
-        return "SKILLEX ACADEMY - STUDENT ENROLLMENT & PAYMENT FORM\n" +
+        return "SKILLEX LEARNING - STUDENT ENROLLMENT & PAYMENT FORM\n" +
                 "====================================================\n\n" +
                 "Dear " + studentName + ",\n\n" +
-                "Your enrollment registration for " + courseTitle + " at Skillex Academy has been created.\n\n" +
+                "Your enrollment registration for " + courseTitle + " at Skillex Learning has been created.\n\n" +
                 "ENROLLMENT DETAILS:\n" +
                 "- Student Name: " + studentName + "\n" +
                 "- Student ID Code: " + studentId + "\n" +
@@ -875,6 +875,6 @@ public class EmailServiceImpl implements EmailService {
                 paymentUrl + "\n\n" +
                 "Note: Your student account and portal privileges will activate automatically upon verified payment.\n\n" +
                 "Best regards,\n" +
-                "Skillex Academy Administration";
+                "Skillex Learning Administration";
     }
 }

@@ -189,9 +189,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onCloseMobile }) => {
                 <div className="flex flex-col overflow-hidden animate-in fade-in duration-200">
                   <span className="font-semibold text-base tracking-tight text-slate-900 dark:text-slate-100 leading-none whitespace-nowrap flex items-center">
                     <span>Skill</span>
-                    <span className="text-blue-600 dark:text-blue-400 font-bold">X</span>
-                    <span className="ml-1 text-slate-600 dark:text-slate-300 font-medium">
-                      Academy
+                    <span className="text-blue-600 dark:text-blue-400 font-bold">ex</span>
+                    <span className="ml-1.5 text-slate-600 dark:text-slate-300 font-medium">
+                      Learning
                     </span>
                   </span>
                   <span className="text-[10px] text-slate-500 tracking-wider font-medium uppercase mt-1 whitespace-nowrap">

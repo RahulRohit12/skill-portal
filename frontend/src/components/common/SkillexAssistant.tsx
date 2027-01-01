@@ -471,7 +471,7 @@ export const SkillexAssistant: React.FC = () => {
     const currentRouteInfo =
       PORTAL_ROUTES.find((r) => r.path === location.pathname)?.title || location.pathname;
 
-    const systemPrompt = `You are Skillex, the friendly AI mascot and portal guide for SkillX Academy.
+    const systemPrompt = `You are Skillex, the friendly AI mascot and portal guide for Skillex Learning.
 Student: ${user?.fullName || 'Student'} (${user?.role === 'ROLE_ADMIN' ? 'Admin' : 'Student'})
 Current Page: ${currentRouteInfo} (${location.pathname})
 

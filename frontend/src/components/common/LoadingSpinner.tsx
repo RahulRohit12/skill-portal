@@ -58,7 +58,7 @@ export const LoadingSpinner: React.FC<{ message?: string; fullPage?: boolean }> 
 
         <div className="text-center space-y-1.5">
           <div className="text-xs font-semibold tracking-[0.2em] uppercase text-zinc-900 dark:text-white">
-            SKILLX ACADEMY
+            SKILLEX LEARNING
           </div>
           <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">{message}</p>
         </div>

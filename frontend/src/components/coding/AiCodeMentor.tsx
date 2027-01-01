@@ -81,7 +81,7 @@ export const AiCodeMentor: React.FC<AiCodeMentorProps> = ({
     {
       id: 'welcome',
       sender: 'ai',
-      text: `Hello! I am your Skillex Real Gemini AI Code Mentor. Stuck on "${problemTitle}"? You can speak into your microphone 🎤 or type your question!`,
+      text: `Hello! I am your Skillex Learning Real Gemini AI Code Mentor. Stuck on "${problemTitle}"? You can speak into your microphone 🎤 or type your question!`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     },
   ]);
@@ -382,7 +382,7 @@ export const AiCodeMentor: React.FC<AiCodeMentorProps> = ({
   ): Promise<{ text: string; model: string }> => {
     const cleanKey = key.trim();
 
-    const systemPrompt = `You are an elite Computer Science Coding Mentor and Placement Coach at Skillex Academy.
+    const systemPrompt = `You are an elite Computer Science Coding Mentor and Placement Coach at Skillex Learning.
 Problem Title: ${problemTitle}
 Problem Description: ${problemDescription}
 Programming Language: ${language}
@@ -597,7 +597,7 @@ Your code threw: \`${lastExecutionError}\`
 - **Space Complexity**: **O(1)** if solved in-place, or **O(N)** if using auxiliary hash table storage.
 - **Recruiter Perspective**: At Google, Amazon, and Microsoft, demonstrating an optimization from O(N²) to O(N) is the key grading factor for SDE-1 roles.`;
     }
-    return `🤖 **Skillex Mentor Advice**:
+    return `🤖 **Skillex Learning Mentor Advice**:
 Regarding your question: "${userPromptText}"
 In **${language}**, make sure to:
 1. Validate inputs and handle edge boundaries.
@@ -629,7 +629,7 @@ Make the adjustments in your editor and click **Run Code** to verify against tes
 
           <div>
             <div className="flex items-center gap-1.5 flex-wrap">
-              <h4 className="text-xs font-black text-white">Skillex AI Code Mentor</h4>
+              <h4 className="text-xs font-black text-white">Skillex Learning AI Code Mentor</h4>
               <button
                 onClick={() => {
                   setKeyInput(apiKey);

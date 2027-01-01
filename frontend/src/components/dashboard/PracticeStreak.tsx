@@ -168,7 +168,7 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
   }, [mergedActivity, todayStr]);
 
   const handleShare = () => {
-    const shareText = `🔥 I am on a ${currentStreak}-day practice streak with ${totalSubmissions} correct submissions on Skillex Academy!`;
+    const shareText = `🔥 I am on a ${currentStreak}-day practice streak with ${totalSubmissions} correct submissions on Skillex Learning!`;
     if (navigator.clipboard) {
       navigator.clipboard.writeText(shareText);
       setCopiedShare(true);

@@ -35,7 +35,7 @@ export const JobSuitabilityModal: React.FC<JobSuitabilityModalProps> = ({
   const analysis = useMemo(() => {
     const textToScan = `${job.title} ${job.description || ''} ${job.requirements || ''} ${(job.tags || []).join(' ')}`.toLowerCase();
 
-    // Student's acquired skills from Skillex Academy
+    // Student's acquired skills from Skillex Learning
     const studentSkills = [
       { name: 'Core Java & OOPs', keywords: ['java', 'oops', 'object oriented'] },
       { name: 'Spring Boot & REST APIs', keywords: ['spring', 'spring boot', 'rest', 'api', 'microservice'] },
@@ -99,7 +99,7 @@ export const JobSuitabilityModal: React.FC<JobSuitabilityModalProps> = ({
                   Profile Match
                 </span>
               </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">Matched against your Skillex Academy profile</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">Matched against your Skillex Learning profile</p>
             </div>
           </div>
           <button

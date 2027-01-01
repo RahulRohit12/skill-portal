@@ -189,7 +189,7 @@ const buildProfileStarterResume = (profile: any, authUser: any): ResumeData => {
     projects: [
       {
         id: uid(),
-        title: 'Skillex Portal – AI-Powered Learning Management System',
+        title: 'Skillex Learning – AI-Powered Learning Management System',
         date: '2026',
         techStack: 'Java, JDBC, Spring Boot, MySQL, HTML, CSS, JavaScript',
         bullets: [
@@ -311,7 +311,7 @@ export const ResumeBuilderPage: React.FC = () => {
           ? prev.educations.map((ed, idx) => (idx === 0 ? { ...ed, institution: p.college } : ed))
           : prev.educations,
     }));
-    showToast('Synced your verified SkillX profile details.');
+    showToast('Synced your verified Skillex Learning profile details.');
   };
 
   const handleLoadStarter = () => {
@@ -1000,7 +1000,7 @@ export const ResumeBuilderPage: React.FC = () => {
             </span>
           </div>
           <p className="text-xs sm:text-sm text-zinc-400">
-            Build a crisp single-column A4 resume from your SkillX profile and download directly as PDF or Word.
+            Build a crisp single-column A4 resume from your Skillex Learning profile and download directly as PDF or Word.
           </p>
         </div>
 

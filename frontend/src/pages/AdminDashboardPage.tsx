@@ -149,7 +149,7 @@ export const AdminDashboardPage: React.FC = () => {
             <span>Admin Console</span>
           </div>
           <h1 className="text-lg sm:text-2xl font-semibold tracking-tight text-zinc-900 dark:text-white flex flex-wrap items-center gap-1.5">
-            <span>SkillX Academy</span>
+            <span>Skillex Learning</span>
             <span className="text-zinc-500 dark:text-zinc-400 font-normal text-sm sm:text-lg">Administration</span>
           </h1>
           <p className="text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">

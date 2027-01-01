@@ -2095,7 +2095,7 @@ Resume text:\n${raw.slice(0, 4500)}`;
       } else {
         const text = await extractTextFromFile(file);
         if (!text || text.trim().length < 15) {
-          setUploadError('Could not extract readable text from that PDF. Try pasting your resume text or using your SkillX profile.');
+          setUploadError('Could not extract readable text from that PDF. Try pasting your resume text or using your Skillex Learning profile.');
           setReadingResume(false);
           return;
         }
@@ -2112,9 +2112,9 @@ Resume text:\n${raw.slice(0, 4500)}`;
 Target Role: Java Full Stack Developer
 Skills: Java, Spring Boot, JDBC, MySQL, SQL, HTML5, CSS3, JavaScript, React, Git
 Projects:
-- Built Skillex AI-Powered Learning Management System using Java, JDBC, MySQL, HTML, CSS, JavaScript
+- Built Skillex Learning – AI-Powered Learning Management System using Java, JDBC, MySQL, HTML, CSS, JavaScript
 - Developed FinCore Core Banking System modeling Savings and Current accounts using Java OOP and MySQL transactions`;
-    processResumeContent(profileResume, 'SkillX Profile');
+    processResumeContent(profileResume, 'Skillex Learning Profile');
   };
 
   // Authentic Indian IT 7-Stage Progressive & Adaptive Interviewer Engine
@@ -2971,7 +2971,7 @@ Respond strictly in JSON: {${hasAudio ? '"heardTranscript":"clean verbatim trans
                 className="px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-[#1b1b1e] hover:bg-zinc-200 dark:hover:bg-[#232327] border border-zinc-200 dark:border-[#2a2a30] text-zinc-800 dark:text-zinc-200 font-medium flex items-center gap-1.5 cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                <span>Use My SkillX Profile</span>
+                <span>Use My Skillex Learning Profile</span>
               </button>
             </div>
 

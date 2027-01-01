@@ -205,7 +205,7 @@ public class EnrollmentRepository {
                 paymentId, signature, userId, record.enrollmentToken);
 
         // 5. Create Welcome Notification in portal feed
-        String notifTitle = "🎉 Welcome to Skillex Academy!";
+        String notifTitle = "🎉 Welcome to Skillex Learning!";
         String notifMsg = String.format("Payment verified successfully! You have been enrolled in %s (%s). Welcome aboard!",
                 record.courseTitle != null ? record.courseTitle : "Engineering Portal",
                 record.batchName != null ? record.batchName : "Cohort");

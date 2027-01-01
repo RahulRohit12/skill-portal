@@ -371,15 +371,15 @@ export const LoginPage: React.FC = () => {
           </div>
         </div>
 
-        {/* SKILLEX ACADEMY Name with Highlighted X */}
+        {/* SKILLEX LEARNING Name */}
         <div>
           <h1 className="text-2xl sm:text-5xl font-black tracking-tight text-white flex items-center justify-center">
             <span>SKILL</span>
-            <span className="text-[#00c2ff] text-3xl sm:text-6xl font-black drop-shadow-[0_0_25px_rgba(0,194,255,1)] mx-0.5">
-              X
+            <span className="text-[#00c2ff] text-3xl sm:text-6xl font-black drop-shadow-[0_0_25px_rgba(0,194,255,1)]">
+              EX
             </span>
-            <span className="ml-1.5 sm:ml-2 font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-400 text-xl sm:text-4xl">
-              ACADEMY
+            <span className="ml-2 sm:ml-3 font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-cyan-300 to-blue-400 text-xl sm:text-4xl">
+              LEARNING
             </span>
           </h1>
           <p className="text-[11px] sm:text-sm font-semibold text-slate-400 tracking-wider uppercase mt-0.5 sm:mt-1">
@@ -939,7 +939,7 @@ export const LoginPage: React.FC = () => {
               
               <img
                 src="/student5.png"
-                alt="SkillX Academy Student"
+                alt="Skillex Learning Student"
                 className="relative z-10 w-full h-auto max-h-[500px] sm:max-h-[540px] object-contain drop-shadow-[0_25px_50px_rgba(0,194,255,0.3)] hover:scale-[1.03] transition-transform duration-300 pointer-events-none select-none"
                 loading="eager"
               />
@@ -1013,7 +1013,7 @@ export const LoginPage: React.FC = () => {
 
       {/* Simple Clean Footer */}
       <footer className="relative z-10 max-w-5xl mx-auto w-full py-3 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-[#121722]/80">
-        <span>&copy; {new Date().getFullYear()} SKILLEX ACADEMY &bull; All rights reserved.</span>
+        <span>&copy; {new Date().getFullYear()} SKILLEX LEARNING &bull; All rights reserved.</span>
         <span className="text-[11px] text-slate-500">Enterprise Secure Authentication &bull; AES-256</span>
       </footer>
     </div>

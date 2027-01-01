@@ -196,7 +196,7 @@ export async function executeCode(
       return {
         success: false,
         stdout: '',
-        stderr: 'Please sign in to run code on the Skillex compiler server.',
+        stderr: 'Please sign in to run code on the Skillex Learning compiler server.',
         compileError: 'Authentication required (HTTP ' + status + '). Please sign in again.',
         runtimeMs: Date.now() - startTime,
         exitCode: 1,

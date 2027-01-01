@@ -557,7 +557,7 @@ export async function callUnifiedAi(req: UnifiedAiRequest): Promise<UnifiedAiRes
               Authorization: `Bearer ${config.openrouterKey.trim()}`,
               'Content-Type': 'application/json',
               'HTTP-Referer': typeof window !== 'undefined' ? window.location.origin : 'https://skill-portal-three.vercel.app',
-              'X-Title': 'SkillX Portal',
+              'X-Title': 'Skillex Learning',
             },
             body: JSON.stringify({
               model: safeFreeModel,

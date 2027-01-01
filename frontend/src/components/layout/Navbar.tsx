@@ -95,7 +95,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
             </div>
             <div className="flex flex-col">
               <span className="font-semibold text-base tracking-tight text-slate-900 dark:text-slate-100 flex items-center">
-                Skill<span className="text-blue-600 dark:text-blue-400 font-bold">X</span><span className="ml-1 text-slate-600 dark:text-slate-300 font-medium">Academy</span>
+                Skill<span className="text-blue-600 dark:text-blue-400 font-bold">ex</span><span className="ml-1.5 text-slate-600 dark:text-slate-300 font-medium">Learning</span>
               </span>
               <span className="text-[10px] text-slate-400 -mt-0.5 tracking-wider uppercase font-semibold">
                 Learning Today, Leading Tomorrow

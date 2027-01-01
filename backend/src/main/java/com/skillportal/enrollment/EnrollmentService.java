@@ -175,7 +175,7 @@ public class EnrollmentService {
         resp.setStudentName(record.fullName);
         resp.setStudentEmail(record.email);
         resp.setStudentPhone(record.phone != null ? record.phone : "");
-        resp.setCourseTitle(record.courseTitle != null ? record.courseTitle : "Skillex Academy Course");
+        resp.setCourseTitle(record.courseTitle != null ? record.courseTitle : "Skillex Learning Course");
 
         return resp;
     }
@@ -438,7 +438,7 @@ public class EnrollmentService {
         String feeFormatted = String.format("₹%,.2f", amount);
 
         String message = String.format(
-                "🎓 *Skillex Academy - Official Enrollment Form*\n\n" +
+                "🎓 *Skillex Learning - Official Enrollment Form*\n\n" +
                 "Hello *%s*,\n" +
                 "Your registration for *%s* (%s) has been generated.\n\n" +
                 "💰 Course Fee: *%s*\n\n" +
