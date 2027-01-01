@@ -1,5 +1,6 @@
 package com.skillportal.test;
 
+import com.skillportal.dashboard.DashboardService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -9,9 +10,11 @@ import java.util.List;
 public class TestService {
 
     private final TestRepository testRepository;
+    private final DashboardService dashboardService;
 
-    public TestService(TestRepository testRepository) {
+    public TestService(TestRepository testRepository, DashboardService dashboardService) {
         this.testRepository = testRepository;
+        this.dashboardService = dashboardService;
     }
 
     public List<TestDto.TestSummary> getAllTests(Long userId) {
@@ -30,7 +33,9 @@ public class TestService {
 
     @Transactional
     public TestDto.TestResultSummary submitTest(Long userId, Long attemptId) {
-        return testRepository.submitAttempt(userId, attemptId, false);
+        TestDto.TestResultSummary res = testRepository.submitAttempt(userId, attemptId, false);
+        dashboardService.clearCache(userId);
+        return res;
     }
 
     public TestDto.TestResultSummary getResult(Long userId, Long attemptId) {

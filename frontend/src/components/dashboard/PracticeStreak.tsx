@@ -1,80 +1,174 @@
-import React, { useState, useMemo } from 'react';
-import { Flame, Share2, Info, X, CheckCircle2, Award } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Flame, Share2, X, CheckCircle2 } from 'lucide-react';
+
+export function getLocalDateKey(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getUserStreakStorageKey(userId?: number | string | null): string {
+  return `skillportal_user_activity_v2_${userId ?? 'anon'}`;
+}
+
+/**
+ * Records a real, student-scoped submission event for today's local date so the
+ * dashboard streak and heatmap update immediately in real time without leaking across accounts.
+ */
+export function recordStudentSubmissionForToday(userId?: number | string | null): void {
+  if (!userId) return;
+  try {
+    localStorage.removeItem('skillportal_today_practiced');
+    const key = getUserStreakStorageKey(userId);
+    const today = getLocalDateKey();
+    const raw = localStorage.getItem(key);
+    const parsed: Record<string, number> = raw ? JSON.parse(raw) : {};
+    parsed[today] = (Number(parsed[today]) || 0) + 1;
+    localStorage.setItem(key, JSON.stringify(parsed));
+    window.dispatchEvent(new Event('skillex-streak-updated'));
+  } catch {}
+}
 
 interface PracticeStreakProps {
+  userId?: number | string | null;
+  heatmapData?: Record<string, number>;
   initialCurrentStreak?: number;
   initialLongestStreak?: number;
   initialTotalSubmissions?: number;
 }
 
 export const PracticeStreak: React.FC<PracticeStreakProps> = ({
-  initialCurrentStreak = 8,
-  initialLongestStreak = 8,
-  initialTotalSubmissions = 495,
+  userId,
+  heatmapData = {},
+  initialCurrentStreak = 0,
+  initialLongestStreak = 0,
+  initialTotalSubmissions = 0,
 }) => {
   const [showHowWeCount, setShowHowWeCount] = useState(false);
-  const [selectedYear] = useState('2026');
   const [copiedShare, setCopiedShare] = useState(false);
   const [hoveredDay, setHoveredDay] = useState<{ date: string; count: number } | null>(null);
+  const [localVersion, setLocalVersion] = useState(0);
 
-  // Check if student practiced today
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
-  const [practicedToday, setPracticedToday] = useState<boolean>(() => {
+  const todayStr = useMemo(() => getLocalDateKey(), []);
+  const currentYearLabel = useMemo(() => String(new Date().getFullYear()), []);
+
+  useEffect(() => {
     try {
-      const stored = localStorage.getItem('skillportal_today_practiced');
-      return stored === todayStr;
+      localStorage.removeItem('skillportal_today_practiced');
+    } catch {}
+    const onUpdate = () => setLocalVersion((v) => v + 1);
+    window.addEventListener('skillex-streak-updated', onUpdate);
+    return () => window.removeEventListener('skillex-streak-updated', onUpdate);
+  }, [userId]);
+
+  const localUserActivity = useMemo<Record<string, number>>(() => {
+    if (!userId) return {};
+    try {
+      const raw = localStorage.getItem(getUserStreakStorageKey(userId));
+      return raw ? JSON.parse(raw) : {};
     } catch {
-      return false;
+      return {};
     }
-  });
+  }, [userId, localVersion]);
 
-  const currentStreak = practicedToday ? initialCurrentStreak : Math.max(1, initialCurrentStreak);
-  const longestStreak = Math.max(currentStreak, initialLongestStreak);
+  // Merge authoritative backend per-student dates with today's optimistic local submission for THIS userId only
+  const mergedActivity = useMemo<Record<string, number>>(() => {
+    const merged: Record<string, number> = { ...heatmapData };
+    const localToday = Number(localUserActivity[todayStr] || 0);
+    if (localToday > 0) {
+      merged[todayStr] = Math.max(Number(merged[todayStr] || 0), localToday);
+    }
+    return merged;
+  }, [heatmapData, localUserActivity, todayStr]);
 
-  // Generate 52 weeks of calendar activity matching the image layout
-  const calendarData = useMemo(() => {
+  const practicedToday = (mergedActivity[todayStr] || 0) > 0;
+
+  const { currentStreak, longestStreak, totalSubmissions } = useMemo(() => {
+    const activeDates = Object.keys(mergedActivity)
+      .filter((k) => (mergedActivity[k] || 0) > 0)
+      .sort();
+    const activeSet = new Set(activeDates);
+
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(today.getDate() - 1);
+    const yesterdayStr = getLocalDateKey(yesterday);
+
+    let computedCurrent = 0;
+    if (activeSet.has(todayStr) || activeSet.has(yesterdayStr)) {
+      const cursor = new Date(activeSet.has(todayStr) ? today : yesterday);
+      while (activeSet.has(getLocalDateKey(cursor))) {
+        computedCurrent++;
+        cursor.setDate(cursor.getDate() - 1);
+      }
+    }
+
+    let computedLongest = 0;
+    let run = 0;
+    for (let i = 0; i < activeDates.length; i++) {
+      if (i === 0) {
+        run = 1;
+      } else {
+        const prev = new Date(`${activeDates[i - 1]}T00:00:00`);
+        prev.setDate(prev.getDate() + 1);
+        run = getLocalDateKey(prev) === activeDates[i] ? run + 1 : 1;
+      }
+      computedLongest = Math.max(computedLongest, run);
+    }
+
+    const heatmapSum = activeDates.reduce((acc, k) => acc + (mergedActivity[k] || 0), 0);
+    const effectiveCurrent = Math.max(initialCurrentStreak, computedCurrent);
+    const effectiveLongest = Math.max(initialLongestStreak, computedLongest, effectiveCurrent);
+    const effectiveTotal = Math.max(initialTotalSubmissions, heatmapSum);
+
+    return {
+      currentStreak: effectiveCurrent,
+      longestStreak: effectiveLongest,
+      totalSubmissions: effectiveTotal,
+    };
+  }, [mergedActivity, initialCurrentStreak, initialLongestStreak, initialTotalSubmissions, todayStr]);
+
+  // Build exact 52-week real-time grid ending today (NO simulated/random green boxes)
+  const { calendarData, monthLabels } = useMemo(() => {
     const weeks: Array<Array<{ date: string; count: number; isToday: boolean }>> = [];
     const today = new Date();
+    today.setHours(0, 0, 0, 0);
 
-    // 52 weeks = 364 days back
+    // Align grid ending on today's column cleanly (Mon=0 .. Sun=6 or chronological 7-day columns)
     for (let w = 51; w >= 0; w--) {
       const days: Array<{ date: string; count: number; isToday: boolean }> = [];
       for (let d = 0; d < 7; d++) {
         const dayOffset = w * 7 + (6 - d);
         const cellDate = new Date(today);
         cellDate.setDate(today.getDate() - dayOffset);
-        const dateKey = cellDate.toISOString().split('T')[0];
-        const isCurrentDay = dateKey === todayStr;
-
-        // Simulated activity pattern matching Image 1: recent clusters in Aug/Sep
-        let count = 0;
-        if (isCurrentDay && practicedToday) {
-          count = 4;
-        } else if (w < 8) {
-          // Recent weeks have high activity (August / September)
-          const seed = (w * 7 + d * 13) % 10;
-          if (seed > 3) {
-            count = (seed % 4) + 1;
-          }
-        } else if (w >= 12 && w <= 16) {
-          // Mid-year activity cluster (July)
-          const seed = (w * 3 + d * 5) % 10;
-          if (seed > 5) count = (seed % 3) + 1;
-        }
-
+        const dateKey = getLocalDateKey(cellDate);
         days.push({
           date: dateKey,
-          count,
-          isToday: isCurrentDay,
+          count: Number(mergedActivity[dateKey] || 0),
+          isToday: dateKey === todayStr,
         });
       }
       weeks.push(days);
     }
-    return weeks;
-  }, [practicedToday, todayStr]);
+
+    const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const labels: Array<{ weekIdx: number; label: string }> = [];
+    let lastMonth = -1;
+    weeks.forEach((week, idx) => {
+      const firstDay = new Date(`${week[0].date}T00:00:00`);
+      const m = firstDay.getMonth();
+      if (m !== lastMonth) {
+        labels.push({ weekIdx: idx, label: shortMonths[m] });
+        lastMonth = m;
+      }
+    });
+
+    return { calendarData: weeks, monthLabels: labels };
+  }, [mergedActivity, todayStr]);
 
   const handleShare = () => {
-    const shareText = `🔥 I am on a ${currentStreak}-day practice streak with ${initialTotalSubmissions} correct submissions on Skillex Academy! #CodingStreak #2026Fresher`;
+    const shareText = `🔥 I am on a ${currentStreak}-day practice streak with ${totalSubmissions} correct submissions on Skillex Academy!`;
     if (navigator.clipboard) {
       navigator.clipboard.writeText(shareText);
       setCopiedShare(true);
@@ -90,10 +184,11 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
     return 'bg-emerald-600 border border-emerald-700 dark:bg-[#4ade80] dark:border-[#86efac]';
   };
 
-  const months = ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'];
-
   return (
-    <div className="bg-[#111113] border border-[#1f1f24] rounded-2xl p-5 sm:p-6 space-y-5 relative">
+    <div
+      data-testid="practice-streak-card"
+      className="bg-[#111113] border border-[#1f1f24] rounded-2xl p-5 sm:p-6 space-y-5 relative"
+    >
       {/* Top Header Row */}
       <div className="flex items-center justify-between">
         <h3 className="text-base sm:text-lg font-black text-white tracking-tight">
@@ -116,16 +211,15 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
         </div>
       </div>
 
-      {/* Metrics Row (Flame + Stats + Year Pill) */}
+      {/* Metrics Row (Flame + Real-Time Student Stats + Year Pill) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div className="flex items-center gap-4 sm:gap-8 flex-wrap">
-          {/* Flame Icon Container */}
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
-              <Flame className="w-5 h-5 animate-streak-flame" />
+              <Flame className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-2xl sm:text-3xl font-black text-white leading-none">
+              <div data-testid="streak-current" className="text-2xl sm:text-3xl font-black text-white leading-none">
                 {currentStreak}
               </div>
               <div className="text-[11px] text-slate-400 font-medium mt-1">
@@ -136,9 +230,8 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
 
           <div className="h-8 w-px bg-[#1e2330] hidden sm:block" />
 
-          {/* Longest Streak */}
           <div>
-            <div className="text-2xl sm:text-3xl font-black text-white leading-none">
+            <div data-testid="streak-longest" className="text-2xl sm:text-3xl font-black text-white leading-none">
               {longestStreak}
             </div>
             <div className="text-[11px] text-slate-400 font-medium mt-1">
@@ -148,10 +241,9 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
 
           <div className="h-8 w-px bg-[#1e2330] hidden sm:block" />
 
-          {/* Total Submissions */}
           <div>
-            <div className="text-2xl sm:text-3xl font-black text-white leading-none">
-              {initialTotalSubmissions}
+            <div data-testid="streak-total" className="text-2xl sm:text-3xl font-black text-white leading-none">
+              {totalSubmissions}
             </div>
             <div className="text-[11px] text-slate-400 font-medium mt-1">
               Total Correct submissions
@@ -159,34 +251,36 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
           </div>
         </div>
 
-        {/* Year Pill (2026) */}
         <div className="self-end sm:self-center">
           <div className="px-3.5 py-1.5 rounded-full bg-[#141720] border border-[#232938] text-xs font-black text-slate-200">
-            {selectedYear}
+            {currentYearLabel}
           </div>
         </div>
       </div>
 
       {/* 52-Week Activity Heatmap */}
       <div className="space-y-1.5 overflow-x-auto pb-2 no-scrollbar">
-        {/* Month Labels */}
-        <div className="flex text-[10px] font-semibold text-slate-400 pl-8 pr-2 min-w-[700px] justify-between">
-          {months.map((m, idx) => (
-            <span key={idx}>{m}</span>
+        <div className="relative h-4 pl-8 min-w-[700px] text-[10px] font-semibold text-slate-400">
+          {monthLabels.map((item) => (
+            <span
+              key={`${item.weekIdx}-${item.label}`}
+              className="absolute top-0"
+              style={{ left: `calc(2rem + ${(item.weekIdx / 52) * 100}% * 0.96)` }}
+            >
+              {item.label}
+            </span>
           ))}
         </div>
 
-        {/* Calendar Grid with Day Labels on Left */}
         <div className="flex items-start gap-2 min-w-[700px]">
-          {/* Day Labels (Mon, Wed, Fri) */}
           <div className="flex flex-col justify-between h-[106px] text-[10px] font-semibold text-slate-500 shrink-0 pt-0.5">
             <span>Mon</span>
             <span>Wed</span>
             <span>Fri</span>
           </div>
 
-          {/* 52 Columns */}
           <div
+            data-testid="streak-heatmap-grid"
             className="grid grid-flow-col grid-rows-7 gap-[3.5px] flex-1"
             onMouseLeave={() => setHoveredDay(null)}
           >
@@ -194,8 +288,10 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
               week.map((day, dIdx) => (
                 <div
                   key={`${wIdx}-${dIdx}`}
+                  data-date={day.date}
+                  data-count={day.count}
                   onMouseEnter={() => setHoveredDay({ date: day.date, count: day.count })}
-                  title={`${day.date}: ${day.count} correct submissions${day.isToday ? ' (Today)' : ''}`}
+                  title={`${day.date}: ${day.count} submission${day.count === 1 ? '' : 's'}${day.isToday ? ' (Today)' : ''}`}
                   className={`w-3 h-3 rounded-[3px] transition-all duration-150 cursor-pointer hover:scale-125 hover:z-10 ${getCellColor(day.count)} ${
                     day.isToday
                       ? 'ring-2 ring-amber-500 ring-offset-1 ring-offset-white dark:ring-offset-[#111318]'
@@ -208,9 +304,8 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
         </div>
       </div>
 
-      {/* Footer Row (Status + Live Hovered Day + Legend) */}
+      {/* Footer Row */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-[#181c26] text-xs">
-        {/* Today's Practice Status */}
         <div className="flex flex-wrap items-center gap-2">
           {hoveredDay ? (
             <span className="px-2 py-0.5 rounded-lg bg-[#18181c] border border-[#2a2a32] text-slate-200 text-[11px] font-medium tabular-nums">
@@ -219,12 +314,12 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
           ) : practicedToday ? (
             <span className="flex items-center gap-1.5 text-emerald-400 font-bold">
               <span className="w-2 h-2 rounded-full bg-emerald-400" />
-              <span>Practiced today</span>
+              <span>Practiced today ({mergedActivity[todayStr]} solved)</span>
             </span>
           ) : (
             <span className="flex items-center gap-1.5 text-amber-500 font-bold">
               <span className="w-2 h-2 rounded-full bg-amber-500" />
-              <span>No practice yet today</span>
+              <span>No submission yet today</span>
             </span>
           )}
 
@@ -236,7 +331,6 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
           </button>
         </div>
 
-        {/* Less / More Legend */}
         <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
           <span>Less</span>
           <div className="w-2.5 h-2.5 rounded-[2px] bg-slate-100 border border-slate-200 dark:bg-[#181c24] dark:border-[#212634]" />
@@ -248,7 +342,6 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
         </div>
       </div>
 
-      {/* "How We Count" Modal */}
       {showHowWeCount && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
@@ -271,7 +364,7 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
               </div>
               <div>
                 <h3 className="text-sm font-black text-white">How We Count Practice Streaks</h3>
-                <p className="text-[11px] text-slate-400">Daily Coding Consistency Rule</p>
+                <p className="text-[11px] text-slate-400">Real-Time Per-Student Activity Rule</p>
               </div>
             </div>
 
@@ -279,19 +372,19 @@ export const PracticeStreak: React.FC<PracticeStreakProps> = ({
               <div className="flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 <p>
-                  <strong>Daily Practice Rule:</strong> Solve at least <strong>1 question or coding test case</strong> in your Assignments or Coding Labs each day.
+                  <strong>Real Submissions Only:</strong> A calendar day turns green only when you actually submit an accepted coding solution, solved MCQ, or test on that exact date.
                 </p>
               </div>
               <div className="flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 <p>
-                  <strong>Streak Extension:</strong> Your current streak automatically increments when your solution is accepted by the online judge.
+                  <strong>Individual Student Tracking:</strong> Each student account tracks its own independent streak, longest run, and daily submission count in real time.
                 </p>
               </div>
               <div className="flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 <p>
-                  <strong>Time Window:</strong> Submissions are tracked based on your local time zone from 00:00 to 23:59 daily.
+                  <strong>Daily Window:</strong> Submissions are grouped by date (00:00–23:59) so consecutive daily practice grows your streak automatically.
                 </p>
               </div>
             </div>

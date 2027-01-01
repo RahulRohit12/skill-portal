@@ -124,20 +124,23 @@ public class CodingService {
         // Record question attempt as SOLVED
         codingRepository.updateQuestionAttempt(userId, questionId, req.getAssignmentId(), "SOLVED", marks);
 
-        // Save submission record
-        codingRepository.saveSubmission(
-                userId,
-                questionId,
-                questionId,
-                req.getCode() != null ? req.getCode() : "// Solved via online execution",
-                req.getLanguage() != null ? req.getLanguage() : "JAVA",
-                "ACCEPTED",
-                1,
-                1,
-                req.getRuntimeMs() > 0 ? req.getRuntimeMs() : 120,
-                1024,
-                ""
-        );
+        // Save submission record only when a corresponding coding_problems row exists (skip FK failure for MCQs)
+        Long realProblemId = codingRepository.findCodingProblemIdByQuestionId(questionId);
+        if (realProblemId != null) {
+            codingRepository.saveSubmission(
+                    userId,
+                    realProblemId,
+                    questionId,
+                    req.getCode() != null ? req.getCode() : "// Solved via online execution",
+                    req.getLanguage() != null ? req.getLanguage() : "JAVA",
+                    "ACCEPTED",
+                    1,
+                    1,
+                    req.getRuntimeMs() > 0 ? req.getRuntimeMs() : 120,
+                    1024,
+                    ""
+            );
+        }
 
         if (!alreadySolved) {
             codingRepository.awardPointsAndLogProgress(userId, questionId, marks);

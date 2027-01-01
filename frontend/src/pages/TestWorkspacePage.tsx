@@ -16,10 +16,13 @@ import {
 import api from '../api/client';
 import { TestSession } from '../types';
 import { LoadingSpinner } from '../components/common/LoadingSpinner';
+import { useAuth } from '../context/AuthContext';
+import { recordStudentSubmissionForToday } from '../components/dashboard/PracticeStreak';
 
 export const TestWorkspacePage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [session, setSession] = useState<TestSession | null>(null);
   const [loading, setLoading] = useState(true);
@@ -124,6 +127,8 @@ export const TestWorkspacePage: React.FC = () => {
       const res = await api.post(`/tests/${session.testId}/submit`, {
         attemptId: session.attemptId,
       });
+      recordStudentSubmissionForToday(user?.id);
+      window.dispatchEvent(new Event('refresh-leaderboard'));
       navigate(`/tests/${session.testId}/result/${session.attemptId}`);
     } catch (err) {
       console.error('Test submit failed', err);

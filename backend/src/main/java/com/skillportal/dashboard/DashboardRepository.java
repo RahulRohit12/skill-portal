@@ -4,12 +4,15 @@ import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.sql.Timestamp;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 
 @Repository
 public class DashboardRepository {
 
+    private static final ZoneId IST_ZONE = ZoneId.of("Asia/Kolkata");
     private final JdbcTemplate jdbcTemplate;
 
     public DashboardRepository(JdbcTemplate jdbcTemplate) {
@@ -135,68 +138,130 @@ public class DashboardRepository {
         }
     }
 
+    private LocalDate toIstDate(Timestamp ts) {
+        return ts.toInstant().atZone(IST_ZONE).toLocalDate();
+    }
+
+    /**
+     * Builds exact day-by-day submission counts (IST calendar dates) strictly for this userId
+     * using real accepted coding submissions, solved non-coding question attempts, and submitted tests.
+     */
+    private TreeMap<LocalDate, Integer> getDailySubmissionCounts(Long userId, boolean last365DaysOnly) {
+        TreeMap<LocalDate, Integer> daily = new TreeMap<>();
+        if (userId == null) return daily;
+
+        String dateWindowCs = last365DaysOnly ? " AND submitted_at >= DATE_SUB(NOW(), INTERVAL 370 DAY)" : "";
+        String dateWindowQa = last365DaysOnly ? " AND submitted_at >= DATE_SUB(NOW(), INTERVAL 370 DAY)" : "";
+        String dateWindowTa = last365DaysOnly ? " AND submitted_at >= DATE_SUB(NOW(), INTERVAL 370 DAY)" : "";
+
+        // 1. Accepted Coding Submissions
+        String csSql = "SELECT submitted_at FROM coding_submissions WHERE user_id = ? AND status = 'ACCEPTED' AND submitted_at IS NOT NULL" + dateWindowCs;
+        jdbcTemplate.query(csSql, rs -> {
+            Timestamp ts = rs.getTimestamp("submitted_at");
+            if (ts != null) {
+                daily.merge(toIstDate(ts), 1, Integer::sum);
+            }
+        }, userId);
+
+        // 2. Solved Non-Coding Questions (MCQs / Quizzes not duplicated in coding_submissions)
+        String qaSql = "SELECT submitted_at FROM question_attempts qa WHERE user_id = ? AND status = 'SOLVED' AND submitted_at IS NOT NULL"
+                + dateWindowQa
+                + " AND NOT EXISTS (SELECT 1 FROM coding_problems cp WHERE cp.question_id = qa.question_id)";
+        jdbcTemplate.query(qaSql, rs -> {
+            Timestamp ts = rs.getTimestamp("submitted_at");
+            if (ts != null) {
+                daily.merge(toIstDate(ts), 1, Integer::sum);
+            }
+        }, userId);
+
+        // 3. Submitted / Evaluated Mock Tests
+        String taSql = "SELECT submitted_at FROM test_attempts WHERE user_id = ? AND submitted_at IS NOT NULL AND status IN ('SUBMITTED', 'AUTO_SUBMITTED', 'EVALUATED')" + dateWindowTa;
+        jdbcTemplate.query(taSql, rs -> {
+            Timestamp ts = rs.getTimestamp("submitted_at");
+            if (ts != null) {
+                daily.merge(toIstDate(ts), 1, Integer::sum);
+            }
+        }, userId);
+
+        return daily;
+    }
+
     public DashboardDto.StreakInfo getStreakInfo(Long userId) {
         DashboardDto.StreakInfo info = new DashboardDto.StreakInfo();
+        if (userId == null) {
+            info.setCurrentStreak(0);
+            info.setLongestStreak(0);
+            info.setCorrectSubmissions(0);
+            info.setTotalSubmissions(0);
+            return info;
+        }
 
-        // Count correct submissions
-        String correctSql = "SELECT COUNT(*) FROM coding_submissions WHERE user_id = ? AND status = 'ACCEPTED'";
-        Integer correct = jdbcTemplate.queryForObject(correctSql, Integer.class, userId);
-        info.setCorrectSubmissions(correct != null ? correct : 0);
+        // Exact count of real accepted coding submissions + solved non-coding MCQs
+        Integer correctCoding = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM coding_submissions WHERE user_id = ? AND status = 'ACCEPTED'",
+                Integer.class, userId);
+        Integer correctMcq = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM question_attempts qa WHERE user_id = ? AND status = 'SOLVED' AND NOT EXISTS (SELECT 1 FROM coding_problems cp WHERE cp.question_id = qa.question_id)",
+                Integer.class, userId);
+        int correctCount = (correctCoding != null ? correctCoding : 0) + (correctMcq != null ? correctMcq : 0);
+        info.setCorrectSubmissions(correctCount);
 
-        String totalSql = "SELECT COUNT(*) FROM coding_submissions WHERE user_id = ?";
-        Integer total = jdbcTemplate.queryForObject(totalSql, Integer.class, userId);
-        info.setTotalSubmissions(total != null ? total : 0);
+        Integer totalCoding = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM coding_submissions WHERE user_id = ?",
+                Integer.class, userId);
+        info.setTotalSubmissions((totalCoding != null ? totalCoding : 0) + (correctMcq != null ? correctMcq : 0));
 
-        // Calculate consecutive active days (streak) from progress_events
-        String datesSql = "SELECT DISTINCT DATE(created_at) AS act_date FROM progress_events " +
-                          "WHERE user_id = ? ORDER BY act_date DESC";
-        List<LocalDate> dates = jdbcTemplate.query(datesSql, (rs, rowNum) -> rs.getDate("act_date").toLocalDate(), userId);
-
-        if (dates.isEmpty()) {
+        // Calculate real consecutive active days strictly from actual submissions (zero fake floor)
+        TreeMap<LocalDate, Integer> dailyCounts = getDailySubmissionCounts(userId, false);
+        if (dailyCounts.isEmpty()) {
             info.setCurrentStreak(0);
             info.setLongestStreak(0);
             return info;
         }
 
-        LocalDate today = LocalDate.now();
-        int currentStreak = 0;
-        LocalDate expected = dates.contains(today) ? today : today.minusDays(1);
+        List<LocalDate> descDates = new ArrayList<>(dailyCounts.descendingKeySet());
+        LocalDate today = LocalDate.now(IST_ZONE);
+        LocalDate yesterday = today.minusDays(1);
 
-        for (LocalDate d : dates) {
-            if (d.equals(expected)) {
-                currentStreak++;
-                expected = expected.minusDays(1);
-            } else if (d.isBefore(expected)) {
-                break;
+        int currentStreak = 0;
+        if (dailyCounts.containsKey(today) || dailyCounts.containsKey(yesterday)) {
+            LocalDate expected = dailyCounts.containsKey(today) ? today : yesterday;
+            for (LocalDate d : descDates) {
+                if (d.equals(expected)) {
+                    currentStreak++;
+                    expected = expected.minusDays(1);
+                } else if (d.isBefore(expected)) {
+                    break;
+                }
             }
         }
-        info.setCurrentStreak(Math.max(currentStreak, 1)); // At least 1 if active recently
+        info.setCurrentStreak(currentStreak);
 
-        // Longest streak
-        int longest = 0;
+        int longest = 1;
         int temp = 1;
-        for (int i = 0; i < dates.size() - 1; i++) {
-            if (dates.get(i).minusDays(1).equals(dates.get(i + 1))) {
+        for (int i = 0; i < descDates.size() - 1; i++) {
+            if (descDates.get(i).minusDays(1).equals(descDates.get(i + 1))) {
                 temp++;
-            } else {
                 longest = Math.max(longest, temp);
+            } else {
                 temp = 1;
             }
         }
-        longest = Math.max(longest, temp);
-        info.setLongestStreak(Math.max(longest, info.getCurrentStreak()));
+        info.setLongestStreak(Math.max(longest, currentStreak));
 
         return info;
     }
 
     public List<DashboardDto.ActivityHeatmapDay> getActivityHeatmap(Long userId) {
-        String sql = "SELECT DATE(created_at) AS act_date, COUNT(*) AS cnt " +
-                     "FROM progress_events " +
-                     "WHERE user_id = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 365 DAY) " +
-                     "GROUP BY DATE(created_at) ORDER BY act_date ASC";
-
-        return jdbcTemplate.query(sql, (rs, rowNum) ->
-                new DashboardDto.ActivityHeatmapDay(rs.getString("act_date"), rs.getInt("cnt")), userId);
+        TreeMap<LocalDate, Integer> dailyCounts = getDailySubmissionCounts(userId, true);
+        LocalDate cutoff = LocalDate.now(IST_ZONE).minusDays(365);
+        List<DashboardDto.ActivityHeatmapDay> list = new ArrayList<>();
+        for (Map.Entry<LocalDate, Integer> entry : dailyCounts.entrySet()) {
+            if (!entry.getKey().isBefore(cutoff) && entry.getValue() > 0) {
+                list.add(new DashboardDto.ActivityHeatmapDay(entry.getKey().toString(), entry.getValue()));
+            }
+        }
+        return list;
     }
 
     public DashboardDto.LeaderboardSummary getLeaderboard(Long currentUserId) {
@@ -360,10 +425,8 @@ public class DashboardRepository {
         }
         dashboard.setStudent(profile);
 
-        // 2. Practice Days
-        String practiceDaysSql = "SELECT COUNT(DISTINCT DATE(created_at)) FROM progress_events WHERE user_id = ?";
-        Integer practiceDays = jdbcTemplate.queryForObject(practiceDaysSql, Integer.class, userId);
-        int pDays = practiceDays != null ? practiceDays : 0;
+        // 2. Practice Days (exact count of unique IST dates with real submissions for this student)
+        int pDays = getDailySubmissionCounts(userId, true).size();
 
         // 3. Streak Info
         DashboardDto.StreakInfo streak = getStreakInfo(userId);
@@ -425,7 +488,7 @@ public class DashboardRepository {
         DashboardDto.MetricsSummary metrics = getMetrics(userId);
 
         DashboardDto.PersonalLearningStatistics stats = new DashboardDto.PersonalLearningStatistics();
-        stats.setPracticeDays(Math.max(pDays, 1));
+        stats.setPracticeDays(pDays);
         stats.setCurrentStreak(streak.getCurrentStreak());
         stats.setLongestStreak(streak.getLongestStreak());
         stats.setPracticeTime(formattedPracticeTime);

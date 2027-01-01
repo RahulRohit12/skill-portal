@@ -38,6 +38,7 @@ import { assignmentStore, AssignmentQuestion } from '../services/assignmentStore
 import { executeCode, evaluateAllTestCases, TestCaseItem } from '../services/compilerService';
 import { AiCodeMentor } from '../components/coding/AiCodeMentor';
 import { parseVisualSequence } from '../utils/problemVisualParser';
+import { recordStudentSubmissionForToday } from '../components/dashboard/PracticeStreak';
 
 export const CodingWorkspacePage: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -659,6 +660,7 @@ class Solution {
 
         if (allPassed) {
           assignmentStore.markSolved(questionId);
+          recordStudentSubmissionForToday(user?.id);
           confetti({
             particleCount: 120,
             spread: 80,
@@ -732,6 +734,7 @@ class Solution {
 
       if (evalRes.status === 'ACCEPTED') {
         assignmentStore.markSolved(questionId);
+        recordStudentSubmissionForToday(user?.id);
         confetti({
           particleCount: 120,
           spread: 80,
@@ -767,14 +770,16 @@ class Solution {
         ...prev,
       ]);
 
-      // Async log to backend if reachable
-      api.post('/coding/submissions', {
-        problemId: problem?.id || problemId,
-        questionId: questionId,
-        language: activeExecLang === 'python' ? 'PYTHON' : 'JAVA',
-        code: code,
-        assignmentId: assignmentId,
-      }).catch(() => {});
+      // Log failed attempt via /coding/submissions (ACCEPTED is already persisted cleanly by /coding/record-solved above)
+      if (evalRes.status !== 'ACCEPTED') {
+        api.post('/coding/submissions', {
+          problemId: problem?.id || problemId,
+          questionId: questionId,
+          language: activeExecLang === 'python' ? 'PYTHON' : 'JAVA',
+          code: code,
+          assignmentId: assignmentId,
+        }).catch(() => {});
+      }
 
     } catch (err: any) {
       setSubmitResult({
@@ -849,6 +854,7 @@ class Solution {
 
     if (isCorrect) {
       assignmentStore.markSolved(questionId);
+      recordStudentSubmissionForToday(user?.id);
       confetti({
         particleCount: 90,
         spread: 70,

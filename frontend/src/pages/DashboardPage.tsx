@@ -158,7 +158,7 @@ export const DashboardPage: React.FC = () => {
     skills: 'Core Java',
   });
 
-  const [, setHeatmapData] = useState<Record<string, number>>({});
+  const [heatmapData, setHeatmapData] = useState<Record<string, number>>({});
   const [showQrModal, setShowQrModal] = useState(false);
   const [showAllLeaderboard, setShowAllLeaderboard] = useState(false);
   const [allStudentsList, setAllStudentsList] = useState<LeaderboardItem[]>([]);
@@ -219,6 +219,17 @@ export const DashboardPage: React.FC = () => {
     }
   }, []);
 
+  useEffect(() => {
+    setHeatmapData({});
+    setStudentStats((prev) => ({
+      ...prev,
+      practiceDays: 0,
+      currentStreak: 0,
+      longestStreak: 0,
+      correctSubmissions: 0,
+    }));
+  }, [user?.id]);
+
   const fetchPersonalDashboard = useCallback(async () => {
     try {
       const [overviewRes, personalRes] = await Promise.allSettled([
@@ -226,16 +237,25 @@ export const DashboardPage: React.FC = () => {
         api.get('/student/dashboard', { skipCache: true } as any),
       ]);
 
+      const mergedMap: Record<string, number> = {};
+      let overviewHasCorrectCount = false;
+
       if (overviewRes.status === 'fulfilled' && overviewRes.value.data?.data) {
         const ov = overviewRes.value.data.data;
         const m = ov.metrics || {};
         const st = ov.streak || {};
         const rl = ov.resumeLearning || {};
+        if (st.correctSubmissions != null) overviewHasCorrectCount = true;
+        if (Array.isArray(ov.heatmap)) {
+          ov.heatmap.forEach((item: { date: string; count: number }) => {
+            if (item?.date && item.count > 0) mergedMap[item.date] = item.count;
+          });
+        }
         setStudentStats((prev) => ({
           ...prev,
-          currentStreak: st.currentStreak ?? prev.currentStreak,
-          longestStreak: st.longestStreak ?? prev.longestStreak,
-          correctSubmissions: st.correctSubmissions ?? m.solvedQuestions ?? prev.correctSubmissions,
+          currentStreak: st.currentStreak ?? 0,
+          longestStreak: st.longestStreak ?? 0,
+          correctSubmissions: st.correctSubmissions ?? m.solvedQuestions ?? 0,
           courseProgress: Math.round(m.courseProgressPercentage ?? prev.courseProgress),
           assignmentProgress: Math.round(m.assignmentProgressPercentage ?? prev.assignmentProgress),
           testProgress: Math.round(m.testAveragePercentage ?? prev.testProgress),
@@ -247,26 +267,30 @@ export const DashboardPage: React.FC = () => {
       if (personalRes.status === 'fulfilled' && personalRes.value.data?.data) {
         const sData = personalRes.value.data.data;
         const stats = sData.statistics || {};
+        if (Array.isArray(sData.activityHeatmap)) {
+          sData.activityHeatmap.forEach((item: { date: string; count: number }) => {
+            if (item?.date && item.count > 0) {
+              mergedMap[item.date] = Math.max(mergedMap[item.date] || 0, item.count);
+            }
+          });
+        }
         setStudentStats((prev) => ({
           ...prev,
-          practiceDays: stats.practiceDays ?? prev.practiceDays,
+          practiceDays: stats.practiceDays ?? Object.keys(mergedMap).length,
           currentStreak: stats.currentStreak ?? prev.currentStreak,
           longestStreak: stats.longestStreak ?? prev.longestStreak,
-          correctSubmissions: stats.problemsSolved ?? prev.correctSubmissions,
+          correctSubmissions: overviewHasCorrectCount
+            ? prev.correctSubmissions
+            : (stats.problemsSolved ?? prev.correctSubmissions),
           courseProgress: Math.round(stats.courseProgressPercentage ?? stats.courseProgress ?? prev.courseProgress),
           assignmentProgress: Math.round(stats.overallPercentage ?? prev.assignmentProgress),
           testProgress: Math.round(stats.testAveragePercentage ?? prev.testProgress),
           resumeTitle: sData.resumeLearning?.topicTitle || prev.resumeTitle,
           resumeProgress: Math.round(sData.resumeLearning?.watchedPercentage ?? prev.resumeProgress),
         }));
-        const map: Record<string, number> = {};
-        if (Array.isArray(sData.activityHeatmap)) {
-          sData.activityHeatmap.forEach((item: { date: string; count: number }) => {
-            if (item && item.date) map[item.date] = item.count;
-          });
-        }
-        setHeatmapData(map);
       }
+
+      setHeatmapData(mergedMap);
     } catch {
     } finally {
       setLoading(false);
@@ -594,9 +618,11 @@ export const DashboardPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Card 2: Practice Streak Heatmap */}
+          {/* Card 2: Practice Streak Heatmap (100% Real-Time Per-Student Data) */}
           <div id="streak-section" className="animate-fade-up" style={{ animationDelay: '120ms' }}>
             <PracticeStreak
+              userId={user?.id}
+              heatmapData={heatmapData}
               initialCurrentStreak={studentStats.currentStreak}
               initialLongestStreak={studentStats.longestStreak}
               initialTotalSubmissions={studentStats.correctSubmissions}

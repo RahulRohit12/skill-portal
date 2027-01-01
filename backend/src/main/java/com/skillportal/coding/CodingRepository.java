@@ -127,6 +127,18 @@ public class CodingRepository {
         }
     }
 
+    public Long findCodingProblemIdByQuestionId(Long questionId) {
+        try {
+            return jdbcTemplate.queryForObject(
+                    "SELECT id FROM coding_problems WHERE question_id = ? ORDER BY id ASC LIMIT 1",
+                    Long.class,
+                    questionId
+            );
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     public int getQuestionMarks(Long questionId) {
         String sql = "SELECT marks FROM questions WHERE id = ?";
         try {
