@@ -1885,6 +1885,88 @@ public class AdminRepository {
         return "";
     }
 
+    /**
+     * Ensures the canonical Demo Student account (diggaviprajwal55@gmail.com) exists,
+     * is ACTIVE and undeleted, has a students profile row, and is enrolled in a domain.
+     */
+    public void ensureDemoStudentExists(String passwordHash) {
+        String demoEmail = "diggaviprajwal55@gmail.com";
+        Long existingUserId = null;
+        try {
+            existingUserId = jdbcTemplate.queryForObject(
+                    "SELECT id FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1",
+                    Long.class, demoEmail);
+        } catch (EmptyResultDataAccessException ignored) {}
+
+        Long defaultCourseId = null;
+        try {
+            defaultCourseId = jdbcTemplate.queryForObject(
+                    "SELECT id FROM courses WHERE is_deleted = FALSE ORDER BY id ASC LIMIT 1",
+                    Long.class);
+        } catch (EmptyResultDataAccessException ignored) {}
+
+        if (existingUserId != null) {
+            jdbcTemplate.update(
+                    "UPDATE users SET password_hash = ?, role = 'ROLE_STUDENT', status = 'ACTIVE', " +
+                    "is_deleted = FALSE, failed_login_attempts = 0, locked_until = NULL WHERE id = ?",
+                    passwordHash, existingUserId);
+
+            Long studentId = null;
+            try {
+                studentId = jdbcTemplate.queryForObject(
+                        "SELECT id FROM students WHERE user_id = ? LIMIT 1",
+                        Long.class, existingUserId);
+            } catch (EmptyResultDataAccessException ignored) {}
+
+            if (studentId == null) {
+                String code = !existsByStudentCode("STU-2026-001")
+                        ? "STU-2026-001"
+                        : (!existsByStudentCode("STU-2026-DEMO") ? "STU-2026-DEMO" : "STU-2026-" + existingUserId);
+                Long batchId = resolveOrCreateBatchForCourse(defaultCourseId);
+                String qrToken = "QR-" + java.util.UUID.randomUUID().toString().replace("-", "").toUpperCase();
+                KeyHolder skh = new GeneratedKeyHolder();
+                final Long uid = existingUserId;
+                jdbcTemplate.update(con -> {
+                    PreparedStatement ps = con.prepareStatement(
+                            "INSERT INTO students (user_id, student_id_number, phone, college, semester_or_year, batch_id, total_points, qr_token, qr_status, qr_generated_at) " +
+                            "VALUES (?, ?, '+91 9876543210', 'Skillex Learning Cohort', '2026 Passout', ?, 0, ?, 'ACTIVE', CURRENT_TIMESTAMP)",
+                            Statement.RETURN_GENERATED_KEYS);
+                    ps.setLong(1, uid);
+                    ps.setString(2, code);
+                    if (batchId != null) ps.setLong(3, batchId); else ps.setNull(3, java.sql.Types.BIGINT);
+                    ps.setString(4, qrToken);
+                    return ps;
+                }, skh);
+                studentId = Objects.requireNonNull(skh.getKey()).longValue();
+            }
+
+            if (defaultCourseId != null) {
+                Integer enrCount = jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM enrollments WHERE student_id = ?",
+                        Integer.class, studentId);
+                if (enrCount == null || enrCount == 0) {
+                    syncStudentPrimaryEnrollment(studentId, defaultCourseId);
+                }
+            }
+            return;
+        }
+
+        String code = !existsByStudentCode("STU-2026-001")
+                ? "STU-2026-001"
+                : (!existsByStudentCode("STU-2026-DEMO") ? "STU-2026-DEMO" : "STU-2026-" + (System.currentTimeMillis() % 100000));
+
+        AdminDto.StudentCreateRequest dto = new AdminDto.StudentCreateRequest();
+        dto.setFullName("Shiva Kumar");
+        dto.setEmail(demoEmail);
+        dto.setStudentCode(code);
+        dto.setPhone("+91 9876543210");
+        dto.setCollege("Skillex Learning Cohort");
+        dto.setSemesterOrYear("2026 Passout");
+        dto.setCourseId(defaultCourseId);
+        dto.setStatus("ACTIVE");
+        createStudent(dto, passwordHash);
+    }
+
     private int queryCount(String sql) {
         Integer c = jdbcTemplate.queryForObject(sql, Integer.class);
         return c != null ? c : 0;

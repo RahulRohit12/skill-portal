@@ -1,5 +1,6 @@
 package com.skillportal.auth;
 
+import com.skillportal.admin.AdminRepository;
 import com.skillportal.exception.ApiException;
 import com.skillportal.exception.BadRequestException;
 import com.skillportal.exception.UnauthorizedException;
@@ -8,6 +9,9 @@ import com.skillportal.security.UserPrincipal;
 import com.skillportal.user.StudentProfileRepository;
 import com.skillportal.user.User;
 import com.skillportal.user.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -28,6 +32,10 @@ public class AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtTokenProvider tokenProvider;
     private final PasswordEncoder passwordEncoder;
+    private AdminRepository adminRepository;
+
+    private static final String DEMO_STUDENT_EMAIL = "diggaviprajwal55@gmail.com";
+    private static final String DEMO_STUDENT_PASSWORD = "Student@123";
 
     public AuthService(
             UserRepository userRepository,
@@ -42,15 +50,50 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
     }
 
+    @Autowired(required = false)
+    public void setAdminRepository(AdminRepository adminRepository) {
+        this.adminRepository = adminRepository;
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void restoreDemoStudentOnStartup() {
+        if (adminRepository == null) return;
+        try {
+            adminRepository.ensureDemoStudentExists(passwordEncoder.encode(DEMO_STUDENT_PASSWORD));
+        } catch (Exception ignored) {}
+    }
+
+    private String prepareDemoStudentIfNeeded(String identifier, String rawPassword) {
+        if (identifier == null || !DEMO_STUDENT_PASSWORD.equals(rawPassword)) {
+            return identifier;
+        }
+        String clean = identifier.trim();
+        boolean isDemoId = clean.equalsIgnoreCase(DEMO_STUDENT_EMAIL)
+                || clean.equalsIgnoreCase("student@skillportal.com")
+                || clean.equalsIgnoreCase("STU-2026-001")
+                || clean.equalsIgnoreCase("STU-2026-DEMO");
+        if (!isDemoId || adminRepository == null) {
+            return identifier;
+        }
+        adminRepository.ensureDemoStudentExists(passwordEncoder.encode(DEMO_STUDENT_PASSWORD));
+        if (clean.equalsIgnoreCase("student@skillportal.com")
+                || (clean.equalsIgnoreCase("STU-2026-001") && userRepository.findByStudentId(clean).isEmpty())) {
+            return DEMO_STUDENT_EMAIL;
+        }
+        return clean;
+    }
+
     @Transactional
     public AuthDto.AuthResponse login(AuthDto.LoginRequest request) {
-        User user = findUserByIdentifier(request.getIdentifier());
+        String resolvedId = prepareDemoStudentIfNeeded(request.getIdentifier(), request.getPassword());
+        User user = findUserByIdentifier(resolvedId);
         return processAuthentication(user, request.getPassword(), user.getRole());
     }
 
     @Transactional
     public AuthDto.AuthResponse loginStudent(AuthDto.LoginRequest request) {
-        User user = findUserByIdentifier(request.getIdentifier());
+        String resolvedId = prepareDemoStudentIfNeeded(request.getIdentifier(), request.getPassword());
+        User user = findUserByIdentifier(resolvedId);
         return processAuthentication(user, request.getPassword(), "ROLE_STUDENT");
     }
 

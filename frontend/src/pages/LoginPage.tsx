@@ -191,23 +191,17 @@ export const LoginPage: React.FC = () => {
     };
   }, [googleClientId, authTab, pendingGoogle]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!identifier.trim() || !password) {
-      setError('Please enter your email/student ID and password.');
-      return;
-    }
-
+  const executeLogin = async (mode: 'student' | 'admin', loginId: string, pass: string, customInfo?: string) => {
     setError(null);
-    setInfoMsg(null);
+    setInfoMsg(customInfo || null);
     setLoading(true);
 
     try {
-      if (isAdminTab) {
-        await loginAdmin(identifier.trim(), password);
+      if (mode === 'admin') {
+        await loginAdmin(loginId.trim(), pass);
         navigate('/admin');
       } else {
-        await loginStudent(identifier.trim(), password);
+        await loginStudent(loginId.trim(), pass);
         navigate('/');
       }
     } catch (err: any) {
@@ -235,6 +229,15 @@ export const LoginPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!identifier.trim() || !password) {
+      setError('Please enter your email/student ID and password.');
+      return;
+    }
+    await executeLogin(isAdminTab ? 'admin' : 'student', identifier, password);
   };
 
   const handleRegisterSubmit = async (e: React.FormEvent) => {
@@ -321,13 +324,17 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const fillStudentDemo = () => {
+  const fillStudentDemo = async () => {
     setAuthTab('student');
     setPendingGoogle(null);
     setIdentifier('diggaviprajwal55@gmail.com');
     setPassword('Student@123');
-    setError(null);
-    setInfoMsg('Filled Demo Student credentials (Student ID: STU-2026-001). Click Sign In.');
+    await executeLogin(
+      'student',
+      'diggaviprajwal55@gmail.com',
+      'Student@123',
+      'Signing in as Demo Student (STU-2026-001)...'
+    );
   };
 
   const fillAdminDemo = () => {
