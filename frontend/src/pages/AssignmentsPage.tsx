@@ -177,6 +177,19 @@ const DEFAULT_ASSIGNMENTS: AssignmentItem[] = [
   },
 ];
 
+function getAssignmentDisplayPriority(title: string): number {
+  const t = (title || '').trim().toLowerCase();
+  if (t === 'programming') return 0;
+  if (t === 'sql' || t === 'mysql' || /\bsql\b/.test(t)) return 1;
+  if (t === 'html' || t === 'html & css' || t === 'html/css' || /\bhtml\b/.test(t)) return 2;
+  if (t === 'css' || /\bcss\b/.test(t)) return 3;
+  return 100;
+}
+
+function sortAssignmentsByPriority(items: AssignmentItem[]): AssignmentItem[] {
+  return [...items].sort((a, b) => getAssignmentDisplayPriority(a.title) - getAssignmentDisplayPriority(b.title));
+}
+
 function isAssignmentAllowedForTrack(title: string, courseTitles: string[]): boolean {
   if (courseTitles.length === 0) return true;
   const normalizedCourses = courseTitles.map((c) => c.toLowerCase());
@@ -202,7 +215,9 @@ function isAssignmentAllowedForTrack(title: string, courseTitles: string[]): boo
 export const AssignmentsPage: React.FC = () => {
   const { user } = useAuth();
   const isAdminOrInstructor = user?.role === 'ROLE_ADMIN' || user?.role === 'ROLE_INSTRUCTOR';
-  const [assignments, setAssignments] = useState<AssignmentItem[]>(DEFAULT_ASSIGNMENTS);
+  const [assignments, setAssignments] = useState<AssignmentItem[]>(() =>
+    sortAssignmentsByPriority(DEFAULT_ASSIGNMENTS)
+  );
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'all' | 'in_progress' | 'completed'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -263,18 +278,19 @@ export const AssignmentsPage: React.FC = () => {
               combined.push(def);
             }
           });
-          setAssignments(
-            isAdminOrInstructor
-              ? combined
-              : combined.filter((a) => isAssignmentAllowedForTrack(a.title, courseTitles))
-          );
+          const visibleList = isAdminOrInstructor
+            ? combined
+            : combined.filter((a) => isAssignmentAllowedForTrack(a.title, courseTitles));
+          setAssignments(sortAssignmentsByPriority(visibleList));
         } else if (!isAdminOrInstructor && courseTitles.length > 0) {
           setAssignments(
-            DEFAULT_ASSIGNMENTS.filter((a) => isAssignmentAllowedForTrack(a.title, courseTitles))
+            sortAssignmentsByPriority(
+              DEFAULT_ASSIGNMENTS.filter((a) => isAssignmentAllowedForTrack(a.title, courseTitles))
+            )
           );
         } else if (!isAdminOrInstructor) {
           // Default fallback still keeps domain tracks isolated conservatively (hide Python-specific when Java default)
-          setAssignments(DEFAULT_ASSIGNMENTS.filter((a) => a.id !== 10));
+          setAssignments(sortAssignmentsByPriority(DEFAULT_ASSIGNMENTS.filter((a) => a.id !== 10)));
         }
       })
       .finally(() => setLoading(false));
